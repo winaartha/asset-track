@@ -11,12 +11,16 @@ import asyncio
 import sys
 from logging.config import fileConfig
 
-from sqlalchemy import MetaData, pool
+from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+
+# Importing app.db.base registers all models on Base.metadata so Alembic can
+# diff the full schema.
 from app.core.config import get_settings
+from app.db.base import Base
 
 config = context.config
 
@@ -26,11 +30,10 @@ if config.config_file_name is not None:
 # Inject the migration URL (owner role) from application settings.
 config.set_main_option("sqlalchemy.url", get_settings().migration_database_url)
 
-# Shared metadata for autogenerate/check. Later modules import their models and
-# attach them to this MetaData (or a Base.metadata) so Alembic can diff them.
-# Kept empty until task 2.x introduces the first model, but non-None so that
-# `alembic check` works (it requires a MetaData/sequence).
-target_metadata = MetaData()
+# Autogenerate/check diff against the shared declarative Base metadata. Empty
+# until task 2.x introduces the first model, but non-None so `alembic check`
+# works and always reflects the real models rather than a throwaway MetaData.
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
