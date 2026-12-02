@@ -2,19 +2,56 @@
 
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
-Folder ini masih berupa *placeholder* hasil task `1.1`. Pemasangan proyek
-Python, konfigurasi SQLAlchemy async, Alembic, dan RLS engine dikerjakan pada
-task `2.x` di [`openspec/changes/01-platform-foundation/tasks.md`](../../openspec/changes/01-platform-foundation/tasks.md).
+Kerangka proyek (task `2.1`) sudah tersedia. Layer berikutnya
+(`config`, `database` + helper RLS, exception handler, adapter storage/email,
+health check) diimplementasikan pada task `2.2`–`2.4`.
 
-Rencana struktur:
+## Struktur
 
 ```
 apps/api/
 ├── app/
-│   ├── main.py          # entrypoint FastAPI
-│   ├── core/            # config, database, security, exception handlers
-│   └── modules/         # domain modules (auth, assets, borrowing, ...)
-├── tests/               # pytest (integration RLS, health check)
-├── alembic/             # migrasi database
+│   ├── main.py          # entrypoint FastAPI (create_app + lifespan)
+│   ├── core/
+│   │   ├── config.py    # pydantic-settings (runtime & migration DB URL)
+│   │   └── database.py  # async engine + session factory
+│   └── modules/         # domain modules; router.py mengagregasi APIRouter
+├── alembic/             # migrasi (env.py async, URL dari settings)
+├── alembic.ini
+├── tests/               # pytest
 └── pyproject.toml
 ```
+
+## Setup
+
+```bash
+cd apps/api
+py -3.12 -m venv .venv
+# Windows: .venv\Scripts\python -m pip install -e ".[dev]"
+# POSIX:   .venv/bin/python -m pip install -e ".[dev]"
+```
+
+## Menjalankan
+
+Dari root repo: `npm run dev:api` (lintas OS, lihat `scripts/run-api.mjs`).
+Atau langsung:
+
+```bash
+cd apps/api
+.venv/bin/python -m uvicorn app.main:app --reload   # Windows: .venv\Scripts\python
+```
+
+## Migrasi (Alembic)
+
+Migrasi memakai role owner/migration (`MIGRATION_DATABASE_URL`), bukan `app_user`.
+
+```bash
+cd apps/api
+.venv/bin/python -m alembic revision -m "init"     # buat revisi
+.venv/bin/python -m alembic upgrade head           # terapkan
+.venv/bin/python -m alembic check                  # bandingkan model vs DB
+```
+
+Sampai model domain pertama diperkenalkan (task `2.x`), `target_metadata`
+sengaja `None`, sehingga `alembic check` akan melaporkan "No new upgrade
+operations detected."
