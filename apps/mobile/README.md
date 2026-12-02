@@ -5,7 +5,9 @@ Aplikasi **React Native + Expo + TypeScript** (Expo Router) untuk AssetTrack.
 Fondasi navigasi (task `3.1`) dan data layer (task `3.2`) sudah tersedia: proyek
 Expo, Expo Router, tiga route group utama, deep link scheme `assettrack://`,
 TanStack Query, Zustand (auth + tema), token di secure storage, dan HTTP client
-dengan bearer token + error envelope. Komponen UI menyusul pada task `3.4`.
+dengan bearer token + error envelope. Task `3.3` menambahkan tipe DTO/endpoint
+type-safe dari OpenAPI (`@asset-track/api-client`). Komponen UI menyusul pada
+task `3.4`.
 
 ## Struktur
 
@@ -33,6 +35,7 @@ apps/mobile/
 │   ├── constants/              # theme.ts (light/dark), env.ts
 │   ├── hooks/use-theme.ts      # palet aktif (mode + preferensi OS)
 │   ├── lib/
+│   │   ├── api.ts              # endpoint typed dari @asset-track/api-client
 │   │   ├── api-client.ts       # instance HTTP client aplikasi
 │   │   ├── api-error.ts        # ApiError + parsing error envelope
 │   │   ├── http.ts             # fetch wrapper (token, refresh, query)
@@ -115,6 +118,18 @@ const page = await apiClient.get<Paginated<Asset>>("/assets", {
   sesuai envelope backend `{"error": {"code", "message", "details"}}`, termasuk
   respons non-JSON (proxy/gateway) dan kegagalan jaringan (`NETWORK_ERROR`).
 - Module `02-auth-and-rbac` cukup mendaftarkan `setTokenRefreshHandler()`.
+
+**Typed API client** — tipe DTO dan endpoint di-generate dari OpenAPI FastAPI
+ke `packages/api-client` (task `3.3`) dan dipakai lewat `src/lib/api.ts`:
+
+```ts
+import { api } from "@/lib/api";
+
+const health = await api.health.get(); // HealthResponse
+```
+
+Jalankan `npm run generate:api-client` dari root repo setelah schema API
+berubah; `API_ROUTES` divalidasi terhadap schema generated saat compile-time.
 
 ## Route & Deep Link
 

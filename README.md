@@ -56,7 +56,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 
 Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
 
-Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (task `1.2`), role RLS `app_user` (task `1.3`), dan kerangka backend FastAPI (task `2.1`) sudah tersedia. Langkah berikutnya: `core/config.py`, `core/database.py`, dan helper RLS (task `2.2`).
+Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (`1.2`), role RLS `app_user` (`1.3`), backend FastAPI dengan RLS + error envelope + storage/email/health (`2.1`–`2.4`), serta fondasi mobile Expo Router, state management, dan HTTP client (`3.1`–`3.2`) sudah tersedia. Task `3.3` menambahkan pipeline codegen OpenAPI → TypeScript. Langkah berikutnya: komponen UI reusable (task `3.4`).
 
 ---
 
@@ -65,14 +65,15 @@ Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (task `1.2`), role 
 ```text
 asset-track/
 ├── apps/
-│   ├── api/              # FastAPI Modular Monolith (Python 3.12+) — kerangka dari task 2.1
-│   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — scaffold dari task 3.1
+│   ├── api/              # FastAPI Modular Monolith (Python 3.12+)
+│   │   └── scripts/export_openapi.py  # dump /openapi.json tanpa server
+│   └── mobile/           # React Native + Expo + TypeScript (Expo Router)
 ├── packages/
-│   └── api-client/       # Klien TypeScript hasil codegen OpenAPI — placeholder, dikerjakan di task 3.3
+│   └── api-client/       # Tipe & endpoint client hasil codegen OpenAPI
 ├── docker/
 │   └── postgres/init/    # Script SQL init PostgreSQL (task 1.3)
 ├── scripts/
-│   ├── generate-api-client.mjs   # Placeholder script `generate:api-client`
+│   ├── generate-api-client.mjs   # Entry point `npm run generate:api-client`
 │   └── run-api.mjs               # Launcher dev API lintas OS
 ├── docs/                 # Style guide & dokumen SDD
 ├── openspec/             # Spesifikasi SDD modular (9 modul)
@@ -110,5 +111,5 @@ Bucket MinIO (`MINIO_BUCKET`) dibuat otomatis oleh service sekali-jalan `minio-i
 |---|---|
 | `npm run dev:mobile` | Menjalankan aplikasi Expo (`apps/mobile`, task `3.1`) |
 | `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
-| `npm run generate:api-client` | Placeholder pipeline codegen OpenAPI → `packages/api-client` |
+| `npm run generate:api-client` | Regenerasi tipe TypeScript dari OpenAPI FastAPI → `packages/api-client/src/generated/schema.d.ts` (lihat `packages/api-client/README.md`) |
 | `npm run lint` / `npm run typecheck` / `npm test` | Menjalankan lint/typecheck/test di seluruh workspace |
