@@ -1,0 +1,35 @@
+# Design
+
+## Context
+
+Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC harus selaras dengan mekanisme `Strict Single-Company` (`1 user = 1 company`) dan `Single-Office` untuk staf cabang tanpa menggunakan role `Employee` atau `Office Member`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Menyediakan alur lengkap onboarding `Register -> Verify Email -> Login -> Refresh -> Logout -> Reset Password`.
+- Menjalankan hash password Argon2id/bcrypt dan penyimpanan hash `refresh_tokens` di PostgreSQL.
+- Menyediakan RBAC guard terpusat (`require_roles`, `require_office_scope`) serta aturan hierarki role untuk mencegah *privilege escalation*.
+
+**Non-Goals:**
+- Tidak mendukung OAuth sosial/SSO atau multi-company switching pada Versi 1.0.
+
+## Decisions
+
+1. **JWT Access Token (15 menit) + Rotating Refresh Token (7–30 hari)**
+   - *Rasional*: Payload JWT membawa `sub` (user_id), `role`, `company_id`, dan `office_id`. Refresh token disimpan ter-hash (`SHA-256`) di tabel `refresh_tokens` agar mendukung *token revocation* saat logout atau reset password.
+   - *Alternatif*: Stateless refresh token tanpa DB (ditolak karena tidak bisa mencabut sesi ketika password direset atau user dinonaktifkan).
+
+2. **Bootstrap Atomik saat Registrasi**
+   - *Rasional*: Endpoint `POST /api/v1/auth/register` mengeksekusi transaksi dengan `bypass_rls='on'` untuk membuat `companies`, `offices` (`is_primary=true`), `subscriptions` (Free plan), 4 `asset_categories` default, dan `users` (`company_owner`), lalu mengirim email verifikasi secara asinkron.
+
+3. **Hierarki Kewenangan Undangan & Mutasi Role**
+   - `company_owner`: boleh mengundang/mengubah `company_admin`, `office_admin`, `inventory_manager` di seluruh kantor perusahaan.
+   - `company_admin`: hanya boleh mengundang/mengubah `office_admin` dan `inventory_manager` (dilarang menyentuh `company_owner` atau sesama/promosi ke `company_owner`).
+   - `office_admin`: hanya boleh mengundang/mengubah `inventory_manager` di `office_id` miliknya sendiri.
+   - `inventory_manager`: tidak punya akses manajemen user.
+   - Tidak ada endpoint company yang menerima role `super_admin`.
+
+## Risks / Trade-offs
+
+- **User yang dinonaktifkan masih memegang Access Token hingga 15 menit** → Mitigasi: `get_current_user` memvalidasi `is_active` pengguna dan status perusahaan melalui query/cache singkat, atau masa aktif access token dibuat pendek (15 menit) dengan interceptor refresh otomatis di mobile.

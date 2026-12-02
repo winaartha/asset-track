@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Language: id
+  All artifacts must be written in id.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Project: AssetTrack — Multi-Tenant Mobile Fixed Asset Management SaaS.
+  Tech Stack:
+    - Mobile: React Native, TypeScript, Expo, Expo Router, TanStack Query, Zustand, React Hook Form + Zod.
+    - Backend: Python 3.12+, FastAPI (Modular Monolith), Pydantic v2, SQLAlchemy 2.0 (async), Alembic.
+    - Database & Infra: PostgreSQL 16+ (Shared Schema + company_id + Row-Level Security), MinIO/S3, Mailpit (local SMTP), Redis.
+  Core Architectural Constraints:
+    - Strict Single-Company user membership (except platform super_admin).
+    - Single-Office binding for office_admin and inventory_manager.
+    - Non-superuser DB role (app_user) so PostgreSQL RLS is enforced on every query.
+    - Currency values use NUMERIC(15,2) / Python Decimal.
+    - Asset Transfer (permanent ownership change) is deferred to Phase 2.

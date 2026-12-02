@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssetTrack — Mobile UI Design System & Style Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Brand */
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --primary-border: #BFDBFE;
+      --secondary: #0D9488;
+      --secondary-soft: #F0FDFA;
+      --accent-indigo: #4F46E5;
+
+      /* Surfaces & Text (Light) */
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      /* Semantic */
+      --success: #16A34A;
+      --success-bg: #DCFCE7;
+      --success-border: #86EFAC;
+      --warning: #D97706;
+      --warning-bg: #FEF3C7;
+      --warning-border: #FCD34D;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --danger-border: #FCA5A5;
+      --info: #0284C7;
+      --info-bg: #E0F2FE;
+      --info-border: #7DD3FC;
+      --neutral: #64748B;
+      --neutral-bg: #F1F5F9;
+      --neutral-border: #CBD5E1;
+
+      /* Radii & Shadows */
+      --r-xs: 6px;
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --r-xl: 20px;
+      --r-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.12);
+
+      /* Fonts */
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --primary: #3B82F6;
+      --primary-hover: #60A5FA;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(59, 130, 246, 0.35);
+      --secondary: #14B8A6;
+      --secondary-soft: rgba(20, 184, 166, 0.15);
+
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-alt: #1E293B;
+      --border: #1F2937;
+      --border-strong: #334155;
+      --text-primary: #F8FAFC;
+      --text-secondary: #CBD5E1;
+      --text-muted: #64748B;
+
+      --success: #22C55E;
+      --success-bg: rgba(34, 197, 94, 0.16);
+      --success-border: rgba(34, 197, 94, 0.35);
+      --warning: #F59E0B;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --warning-border: rgba(245, 158, 11, 0.35);
+      --danger: #EF4444;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --danger-border: rgba(239, 68, 68, 0.35);
+      --info: #38BDF8;
+      --info-bg: rgba(56, 189, 248, 0.16);
+      --info-border: rgba(56, 189, 248, 0.35);
+      --neutral: #94A3B8;
+      --neutral-bg: rgba(148, 163, 184, 0.14);
+      --neutral-border: rgba(148, 163, 184, 0.3);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      font-size: 15px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563EB, #0D9488);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-left: 10px;
+    }
+
+    .nav-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-links a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .theme-toggle {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .main {
+      padding: 36px 48px 80px;
+      max-width: 1180px;
+      width: 100%;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #0D9488 100%);
+      color: #FFFFFF;
+      border-radius: var(--r-xl);
+      padding: 34px 36px;
+      margin-bottom: 36px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: var(--r-full);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      max-width: 720px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 15px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .hero-meta span {
+      background: rgba(15, 23, 42, 0.22);
+      padding: 5px 12px;
+      border-radius: var(--r-sm);
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 52px;
+      scroll-margin-top: 24px;
+    }
+
+    .sec-head {
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sec-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .sec-head h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .sec-head p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* Grid Helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .muted { color: var(--text-secondary); font-size: 13.5px; }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Swatches */
+    .swatch {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .swatch:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .swatch-color { height: 74px; position: relative; }
+    .swatch-body { padding: 12px; }
+    .swatch-name { font-weight: 600; font-size: 13.5px; }
+    .swatch-token { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .swatch-hex { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 4px; }
+
+    /* Badges & Pills */
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--r-full);
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .b-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .b-warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .b-danger  { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .b-info    { background: var(--info-bg); color: var(--info); border-color: var(--info-border); }
+    .b-primary { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+    .b-neutral { background: var(--neutral-bg); color: var(--neutral); border-color: var(--neutral-border); }
+    .b-purple  { background: rgba(124, 58, 237, 0.12); color: #7C3AED; border-color: rgba(124, 58, 237, 0.3); }
+    .b-gold    { background: rgba(234, 179, 8, 0.15); color: #B45309; border-color: rgba(234, 179, 8, 0.4); }
+    [data-theme="dark"] .b-purple { color: #A78BFA; }
+    [data-theme="dark"] .b-gold { color: #FBBF24; }
+
+    /* Typography Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    /* Buttons Preview */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--r-sm);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+    .btn-outline { background: transparent; color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .btn-disabled { background: var(--surface-alt); color: var(--text-muted); border-color: var(--border); cursor: not-allowed; }
+
+    /* Inputs Preview */
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .req { color: var(--danger); }
+    .input {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      width: 100%;
+    }
+    .input-error { border-color: var(--danger); background: var(--danger-bg); }
+    .helper { font-size: 12px; color: var(--text-muted); }
+    .error-msg { font-size: 12px; color: var(--danger); font-weight: 500; }
+
+    /* Mobile Mockups */
+    .phone-frame {
+      width: 100%;
+      max-width: 375px;
+      background: var(--bg);
+      border: 6px solid #1E293B;
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin: 0 auto;
+    }
+    .phone-status {
+      background: var(--surface);
+      padding: 8px 18px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .phone-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .phone-tabs {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px 10px;
+      text-align: center;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      align-items: center;
+    }
+    .phone-tabs .active-tab { color: var(--primary); font-weight: 700; }
+    .qr-fab {
+      width: 44px;
+      height: 44px;
+      margin: -18px auto 2px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+      border: 3px solid var(--surface);
+    }
+
+    /* Asset Card & KPI Card */
+    .asset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px;
+      display: flex;
+      gap: 12px;
+    }
+    .asset-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: var(--r-sm);
+      background: linear-gradient(135deg, var(--primary-soft), var(--secondary-soft));
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: var(--r-full);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill { height: 100%; border-radius: var(--r-full); background: var(--primary); }
+
+    /* Skeleton Shimmer */
+    .skel {
+      height: 14px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--surface-alt) 25%, var(--border) 50%, var(--surface-alt) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* QR Scanner Mock */
+    .qr-viewport {
+      background: #0F172A;
+      color: #F8FAFC;
+      border-radius: var(--r-lg);
+      padding: 28px 20px;
+      text-align: center;
+      position: relative;
+    }
+    .qr-reticle {
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 16px;
+      border: 2px dashed rgba(148, 163, 184, 0.45);
+      border-radius: 16px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .qr-reticle::before, .qr-reticle::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 16px;
+      border: 3px solid #3B82F6;
+      clip-path: polygon(0 0, 26% 0, 26% 100%, 0 100%, 0 74%, 100% 74%, 100% 100%, 74% 100%, 74% 0, 100% 0, 100% 26%, 0 26%);
+    }
+
+    /* Code Block */
+    .code-wrap { position: relative; }
+    pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 20px;
+      border-radius: var(--r-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      border: 1px solid #1E293B;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 6px 12px;
+      border-radius: var(--r-xs);
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--r-sm);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 24px 18px 60px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">AT</div>
+        <div>
+          <div class="brand-title">AssetTrack UI</div>
+          <div class="brand-sub">Design System v1.0</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Fondasi</div>
+        <ul class="nav-links">
+          <li><a href="#principles">1. Prinsip & Identitas</a></li>
+          <li><a href="#colors">2. Palet Warna & Token</a></li>
+          <li><a href="#badges">3. Domain Badges (Status & Role)</a></li>
+          <li><a href="#typography">4. Tipografi & Angka Tabular</a></li>
+          <li><a href="#spacing">5. Spacing, Radius & Shadow</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Komponen & Pola Mobile</div>
+        <ul class="nav-links">
+          <li><a href="#components">6. Tombol, Input & Kartu</a></li>
+          <li><a href="#states">7. 6 State UI Wajib</a></li>
+          <li><a href="#mobile-patterns">8. Navigasi & QR Scanner</a></li>
+          <li><a href="#tokens-code">9. Kode Token React Native</a></li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="theme-toggle" id="themeToggle" type="button">
+          <span>Mode Tampilan</span>
+          <span id="themeLabel">☀️ Light</span>
+        </button>
+        <div class="muted" style="font-size: 11.5px;">
+          Klik swatch warna untuk menyalin nilai hex.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="hero">
+        <span class="hero-tag">Design System &bull; React Native + Expo</span>
+        <h1>AssetTrack Mobile UI Style Guide</h1>
+        <p>
+          Panduan lengkap sistem visual, palet warna semantik, tipografi, komponen antarmuka, pemisahan visual Kondisi vs Status, serta 6 UI states wajib untuk pengembangan aplikasi mobile <strong>AssetTrack</strong>.
+        </p>
+        <div class="hero-meta">
+          <span>Target: iOS &amp; Android (Expo)</span>
+          <span>Base Grid: 4px / 8px</span>
+          <span>Touch Target Min: 44 &times; 44 px</span>
+          <span>Support: Light &amp; Dark Mode</span>
+        </div>
+      </header>
+
+      <!-- 1. Principles -->
+      <section id="principles">
+        <div class="sec-head">
+          <div class="sec-eyebrow">01 &bull; Foundation</div>
+          <h2>Prinsip Desain & Identitas Visual</h2>
+          <p>Dirancang untuk penggunaan operasional kantor dan gudang melalui perangkat mobile dengan kejelasan informasi tinggi.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. Modern &amp; Minimalis</h3>
+            <p class="muted">Permukaan bersih dengan banyak ruang napas (<em>whitespace</em>), kontras teks tajam, dan hierarki kartu yang konsisten di seluruh 16 modul layar.</p>
+          </div>
+          <div class="card">
+            <h3>2. Pemisahan Visual Tegas</h3>
+            <p class="muted"><strong>Kondisi Fisik</strong> dan <strong>Status Operasional</strong> selalu tampil dalam dua pill terpisah agar petugas tidak pernah keliru meminjam aset rusak.</p>
+          </div>
+          <div class="card">
+            <h3>3. Ergonomis Mobile &amp; Lapangan</h3>
+            <p class="muted">Target sentuh minimal 44px, tombol CTA primer mudah dijangkau ibu jari, serta angka Rupiah &amp; kode aset memakai font tabular/monospace.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Colors -->
+      <section id="colors">
+        <div class="sec-head">
+          <div class="sec-eyebrow">02 &bull; Color System</div>
+          <h2>Palet Warna & Token Semantik</h2>
+          <p>Klik kartu warna mana saja untuk menyalin kode hex ke clipboard.</p>
+        </div>
+
+        <h3 style="margin-bottom: 12px; font-size: 15px;">Brand &amp; Aksen Utama</h3>
+        <div class="grid-4" style="margin-bottom: 24px;">
+          <div class="swatch" data-copy="#2563EB">
+            <div class="swatch-color" style="background:#2563EB"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Primary Cobalt</div>
+              <div class="swatch-token">colors.primary</div>
+              <div class="swatch-hex">#2563EB</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#1D4ED8">
+            <div class="swatch-color" style="background:#1D4ED8"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Primary Pressed</div>
+              <div class="swatch-token">colors.primaryDark</div>
+              <div class="swatch-hex">#1D4ED8</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#0D9488">
+            <div class="swatch-color" style="background:#0D9488"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Secondary Teal</div>
+              <div class="swatch-token">colors.secondary</div>
+              <div class="swatch-hex">#0D9488</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#4F46E5">
+            <div class="swatch-color" style="background:#4F46E5"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Pro / Accent Indigo</div>
+              <div class="swatch-token">colors.accent</div>
+              <div class="swatch-hex">#4F46E5</div>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 12px; font-size: 15px;">Neutral &amp; Surface (Light Mode Base)</h3>
+        <div class="grid-4" style="margin-bottom: 24px;">
+          <div class="swatch" data-copy="#F8FAFC">
+            <div class="swatch-color" style="background:#F8FAFC; border-bottom:1px solid #E2E8F0"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">App Background</div>
+              <div class="swatch-token">colors.background</div>
+              <div class="swatch-hex">#F8FAFC</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#FFFFFF">
+            <div class="swatch-color" style="background:#FFFFFF; border-bottom:1px solid #E2E8F0"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Card Surface</div>
+              <div class="swatch-token">colors.surface</div>
+              <div class="swatch-hex">#FFFFFF</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#0F172A">
+            <div class="swatch-color" style="background:#0F172A"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Text Primary</div>
+              <div class="swatch-token">colors.textPrimary</div>
+              <div class="swatch-hex">#0F172A</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#475569">
+            <div class="swatch-color" style="background:#475569"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Text Secondary</div>
+              <div class="swatch-token">colors.textSecondary</div>
+              <div class="swatch-hex">#475569</div>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 12px; font-size: 15px;">Semantic Status Colors</h3>
+        <div class="grid-4">
+          <div class="swatch" data-copy="#16A34A">
+            <div class="swatch-color" style="background:#16A34A"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Success / Good</div>
+              <div class="swatch-token">colors.success</div>
+              <div class="swatch-hex">#16A34A</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#D97706">
+            <div class="swatch-color" style="background:#D97706"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Warning / Repair</div>
+              <div class="swatch-token">colors.warning</div>
+              <div class="swatch-hex">#D97706</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#DC2626">
+            <div class="swatch-color" style="background:#DC2626"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Danger / Damaged / Lost</div>
+              <div class="swatch-token">colors.danger</div>
+              <div class="swatch-hex">#DC2626</div>
+            </div>
+          </div>
+          <div class="swatch" data-copy="#0284C7">
+            <div class="swatch-color" style="background:#0284C7"></div>
+            <div class="swatch-body">
+              <div class="swatch-name">Info / Borrowed</div>
+              <div class="swatch-token">colors.info</div>
+              <div class="swatch-hex">#0284C7</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Domain Badges -->
+      <section id="badges">
+        <div class="sec-head">
+          <div class="sec-eyebrow">03 &bull; Domain Taxonomy</div>
+          <h2>Badge Standar Domain AssetTrack</h2>
+          <p>Mapping warna baku untuk Kondisi Fisik, Status Operasional, Transaksi Peminjaman, Role RBAC, dan Paket Subscription.</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Kondisi Fisik Aset (<code>condition</code>)</h3>
+            <p class="muted" style="margin-bottom: 12px;">Menunjukkan keadaan fisik barang. Gunakan ikon/titik solid.</p>
+            <div class="badge-row">
+              <span class="badge b-success"><span class="dot"></span> Good (Baik)</span>
+              <span class="badge b-danger"><span class="dot"></span> Damaged (Rusak)</span>
+              <span class="badge b-warning"><span class="dot"></span> Under Repair (Diperbaiki)</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Status Operasional (<code>operational_status</code>)</h3>
+            <p class="muted" style="margin-bottom: 12px;">Menunjukkan ketersediaan pemakaian &amp; peminjaman.</p>
+            <div class="badge-row">
+              <span class="badge b-success">Available</span>
+              <span class="badge b-info">Borrowed</span>
+              <span class="badge b-warning">Under Maintenance</span>
+              <span class="badge b-neutral">Retired</span>
+              <span class="badge b-danger">Lost</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Status Peminjaman Antarkantor</h3>
+            <p class="muted" style="margin-bottom: 12px;">State transaksi <code>borrowing_requests</code> &amp; <code>borrowing_items</code>.</p>
+            <div class="badge-row">
+              <span class="badge b-warning">Pending Approval</span>
+              <span class="badge b-primary">Approved</span>
+              <span class="badge b-info">Ready for Handover</span>
+              <span class="badge b-info">Borrowed</span>
+              <span class="badge b-purple">Partially Returned</span>
+              <span class="badge b-danger">Overdue</span>
+              <span class="badge b-success">Completed</span>
+              <span class="badge b-neutral">Rejected / Cancelled / Expired</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Role RBAC &amp; Paket Subscription</h3>
+            <p class="muted" style="margin-bottom: 12px;">Identitas kewenangan pengguna dan tingkatan paket.</p>
+            <div class="badge-row" style="margin-bottom: 10px;">
+              <span class="badge b-purple">Super Admin</span>
+              <span class="badge b-primary">Company Owner</span>
+              <span class="badge b-info">Company Admin</span>
+              <span class="badge b-success">Office Admin</span>
+              <span class="badge b-neutral">Inventory Manager</span>
+            </div>
+            <div class="badge-row">
+              <span class="badge b-neutral">Free Tier</span>
+              <span class="badge b-primary">Pro Tier</span>
+              <span class="badge b-gold">Enterprise Tier</span>
+              <span class="badge b-danger">Past Due / Soft Lock</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Typography -->
+      <section id="typography">
+        <div class="sec-head">
+          <div class="sec-eyebrow">04 &bull; Typography</div>
+          <h2>Skala Tipografi &amp; Font Pairing</h2>
+          <p><strong>Plus Jakarta Sans</strong> untuk judul, <strong>Inter</strong> untuk teks UI, dan <strong>JetBrains Mono</strong> untuk kode aset/serial. Angka keuangan wajib memakai <code>tabular-nums</code>.</p>
+        </div>
+        <div class="card" style="padding: 0; overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Font &amp; Ukuran</th>
+                <th>Line Height / Weight</th>
+                <th>Penggunaan</th>
+                <th>Pratinjau</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">display</td>
+                <td class="mono">28px</td>
+                <td class="mono">34px / 800</td>
+                <td>Angka KPI besar &amp; Hero Onboarding</td>
+                <td><span style="font-family:var(--font-display); font-size:24px; font-weight:800;" class="tabular">Rp148.500.000</span></td>
+              </tr>
+              <tr>
+                <td class="mono">h1</td>
+                <td class="mono">22px</td>
+                <td class="mono">28px / 700</td>
+                <td>Judul Layar Utama (Header Screen)</td>
+                <td><span style="font-family:var(--font-display); font-size:20px; font-weight:700;">Daftar Aset Kantor</span></td>
+              </tr>
+              <tr>
+                <td class="mono">h2</td>
+                <td class="mono">18px</td>
+                <td class="mono">24px / 700</td>
+                <td>Judul Section / Kartu Dashboard</td>
+                <td><span style="font-family:var(--font-display); font-size:17px; font-weight:700;">Ringkasan Penyusutan</span></td>
+              </tr>
+              <tr>
+                <td class="mono">h3</td>
+                <td class="mono">16px</td>
+                <td class="mono">22px / 600</td>
+                <td>Nama Aset pada Card &amp; Dialog Title</td>
+                <td><span style="font-weight:600; font-size:16px;">MacBook Pro 14&quot; M3</span></td>
+              </tr>
+              <tr>
+                <td class="mono">body</td>
+                <td class="mono">15px</td>
+                <td class="mono">22px / 400</td>
+                <td>Teks utama, deskripsi, input form</td>
+                <td><span style="font-size:15px;">Aset dalam kondisi baik dan siap dipinjam.</span></td>
+              </tr>
+              <tr>
+                <td class="mono">bodySm</td>
+                <td class="mono">13px</td>
+                <td class="mono">18px / 500</td>
+                <td>Metadata kantor, tanggal, subjudul</td>
+                <td><span class="muted">Milik: Bali Office &bull; Lokasi: Jakarta Office</span></td>
+              </tr>
+              <tr>
+                <td class="mono">caption</td>
+                <td class="mono">11.5px</td>
+                <td class="mono">16px / 600</td>
+                <td>Badge, Tab label, Helper text</td>
+                <td><span style="font-size:11.5px; font-weight:600; color:var(--text-muted);">DIPERBARUI 2 MENIT LALU</span></td>
+              </tr>
+              <tr>
+                <td class="mono">code</td>
+                <td class="mono">13px</td>
+                <td class="mono">18px / 500</td>
+                <td>Asset Code, Serial Number, QR ID</td>
+                <td><span class="mono" style="background:var(--surface-alt); padding:2px 6px; border-radius:4px;">AST-BALI-0042</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. Spacing, Radii & Shadow -->
+      <section id="spacing">
+        <div class="sec-head">
+          <div class="sec-eyebrow">05 &bull; Layout &amp; Geometry</div>
+          <h2>Spacing Scale, Border Radius &amp; Elevation</h2>
+          <p>Sistem kelipatan 4px menjaga kerapatan visual tetap konsisten pada layar 360px hingga tablet.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Spacing Tokens</h3>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">xs: 4px</span><div style="height:10px; width:4px; background:var(--primary); border-radius:2px;"></div></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">sm: 8px</span><div style="height:10px; width:8px; background:var(--primary); border-radius:2px;"></div></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">md: 12px</span><div style="height:10px; width:12px; background:var(--primary); border-radius:2px;"></div></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">lg: 16px</span><div style="height:10px; width:16px; background:var(--primary); border-radius:2px;"></div><span class="muted">Screen/Card padding</span></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">xl: 24px</span><div style="height:10px; width:24px; background:var(--primary); border-radius:2px;"></div><span class="muted">Section gap</span></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="width:72px;">2xl: 32px</span><div style="height:10px; width:32px; background:var(--primary); border-radius:2px;"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Border Radius</h3>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+              <div style="padding:12px; border:1px solid var(--border-strong); border-radius:8px; text-align:center;" class="mono">sm: 8px<br/><span class="muted">Buttons/Inputs</span></div>
+              <div style="padding:12px; border:1px solid var(--border-strong); border-radius:12px; text-align:center;" class="mono">md: 12px<br/><span class="muted">Cards</span></div>
+              <div style="padding:12px; border:1px solid var(--border-strong); border-radius:16px; text-align:center;" class="mono">lg: 16px<br/><span class="muted">Modals/Sheets</span></div>
+              <div style="padding:12px; border:1px solid var(--border-strong); border-radius:9999px; text-align:center;" class="mono">full: 9999<br/><span class="muted">Badges/FAB</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Elevation (iOS &amp; Android)</h3>
+            <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+              <div style="padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+                <div class="mono">sm (elevation: 1)</div>
+                <div class="muted">List Card default</div>
+              </div>
+              <div style="padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-md);">
+                <div class="mono">md (elevation: 3)</div>
+                <div class="muted">KPI Highlight / Sticky Header</div>
+              </div>
+              <div style="padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-lg);">
+                <div class="mono">lg (elevation: 8)</div>
+                <div class="muted">Modal / Bottom Sheet / QR FAB</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Components -->
+      <section id="components">
+        <div class="sec-head">
+          <div class="sec-eyebrow">06 &bull; UI Kit</div>
+          <h2>Komponen Inti Mobile</h2>
+          <p>Seluruh komponen dirancang untuk digunakan berulang (*reusable components*) pada React Native.</p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <!-- Buttons -->
+          <div class="card">
+            <h3>Buttons (Min Height 44px)</h3>
+            <p class="muted" style="margin-bottom: 14px;">Gunakan maksimal 1 tombol Primary per layar atau modal.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button class="btn btn-primary" type="button">Simpan Aset</button>
+              <button class="btn btn-soft" type="button">Ajukan Pinjam</button>
+              <button class="btn btn-outline" type="button">Filter (2)</button>
+              <button class="btn btn-danger" type="button">Arsipkan</button>
+              <button class="btn btn-danger-soft" type="button">Tolak Request</button>
+              <button class="btn btn-disabled" type="button" disabled>Kuota Penuh</button>
+            </div>
+          </div>
+
+          <!-- Form Inputs -->
+          <div class="card">
+            <h3>Form Controls &amp; Validation</h3>
+            <div class="field">
+              <label>Nama Aset <span class="req">*</span></label>
+              <input class="input" type="text" value="MacBook Pro 14 M3 Pro" readonly />
+              <span class="helper">Contoh: Laptop, Monitor, Kendaraan Operasional</span>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Harga Perolehan (IDR) <span class="req">*</span></label>
+              <input class="input input-error tabular" type="text" value="Rp -500.000" readonly />
+              <span class="error-msg">Harga perolehan tidak boleh bernilai negatif.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Domain Cards -->
+        <div class="grid-2">
+          <!-- Asset Card -->
+          <div class="card">
+            <h3>Asset List Card</h3>
+            <p class="muted" style="margin-bottom: 12px;">Menampilkan identitas aset, kepemilikan vs lokasi fisik, serta dual-badge.</p>
+            <div class="asset-card">
+              <div class="asset-thumb">IMG</div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; justify-content:space-between; gap:8px; align-items:start;">
+                  <div>
+                    <div style="font-weight:700; font-size:14.5px;">MacBook Pro 14&quot; M3</div>
+                    <div class="mono" style="color:var(--text-muted);">AST-BALI-0012 &bull; Elektronik &amp; IT</div>
+                  </div>
+                  <div class="tabular" style="font-weight:700; font-size:13px; color:var(--primary);">Rp13.619.934</div>
+                </div>
+                <div class="badge-row" style="margin-top:8px;">
+                  <span class="badge b-success"><span class="dot"></span> Good</span>
+                  <span class="badge b-info">Borrowed</span>
+                </div>
+                <div class="muted" style="font-size:12px; margin-top:6px;">
+                  Milik: <strong>Bali Office</strong> &rarr; Lokasi saat ini: <strong>Jakarta Office</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Depreciation + Quota Card -->
+          <div class="card">
+            <h3>Depreciation &amp; Quota Meter Card</h3>
+            <p class="muted" style="margin-bottom: 12px;">Menyajikan metrik finansial tabular dan progres kuota subscription.</p>
+            <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; font-size:13px;">
+                <span class="muted">Nilai Buku Saat Ini</span>
+                <span class="mono" style="color:var(--secondary);">Straight-Line</span>
+              </div>
+              <div class="tabular" style="font-family:var(--font-display); font-size:21px; font-weight:800; margin:2px 0;">Rp13.619.934</div>
+              <div style="display:flex; justify-content:space-between; font-size:12px;" class="muted tabular">
+                <span>Perolehan: Rp15.000.000</span>
+                <span>Akumulasi: -Rp1.380.066</span>
+              </div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:8px; border-top:1px dashed var(--border-strong); padding-top:6px;">
+                * Estimasi manajerial internal; bukan laporan akuntansi/pajak resmi.
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:600;">
+                <span>Kuota Aset (Paket Pro)</span>
+                <span class="tabular">142 / 500 Aset</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:28.4%;"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Six Mandatory UI States -->
+      <section id="states">
+        <div class="sec-head">
+          <div class="sec-eyebrow">07 &bull; NFR-11 Mandatory States</div>
+          <h2>6 State UI Wajib di Setiap Layar</h2>
+          <p>Sesuai spesifikasi PRD, seluruh modul layar wajib menangani keenam state berikut secara konsisten.</p>
+        </div>
+
+        <div class="grid-3">
+          <!-- 1. Loading -->
+          <div class="card">
+            <h3>1. Loading State</h3>
+            <p class="muted" style="margin-bottom: 12px;">Gunakan skeleton shimmer sesuai bentuk kartu agar tidak terjadi <em>layout shift</em>.</p>
+            <div style="border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; gap:10px; align-items:center;">
+              <div class="skel" style="width:46px; height:46px; border-radius:8px; flex-shrink:0;"></div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                <div class="skel" style="width:75%;"></div>
+                <div class="skel" style="width:50%; height:10px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Empty -->
+          <div class="card">
+            <h3>2. Empty State</h3>
+            <p class="muted" style="margin-bottom: 12px;">Berisi ikon, judul informatif, penjelasan singkat, dan 1 tombol aksi.</p>
+            <div style="border:1px dashed var(--border-strong); border-radius:10px; padding:16px; text-align:center;">
+              <div style="font-size:22px; margin-bottom:4px;">📦</div>
+              <div style="font-weight:700; font-size:14px;">Belum Ada Aset Terdaftar</div>
+              <div class="muted" style="font-size:12px; margin:4px 0 10px;">Mulai catat aset tetap kantor Anda untuk memantau kondisi dan penyusutan.</div>
+              <button class="btn btn-primary btn-sm" type="button">+ Tambah Aset</button>
+            </div>
+          </div>
+
+          <!-- 3. Error -->
+          <div class="card">
+            <h3>3. Error State</h3>
+            <p class="muted" style="margin-bottom: 12px;">Tampilkan pesan ramah pengguna dan tombol coba lagi tanpa menimpa layout seluruh tab.</p>
+            <div style="background:var(--danger-bg); border:1px solid var(--danger-border); border-radius:10px; padding:14px; text-align:center;">
+              <div style="font-weight:700; font-size:13.5px; color:var(--danger);">Gagal Memuat Data Aset</div>
+              <div style="font-size:12px; color:var(--danger); opacity:0.9; margin:4px 0 10px;">Periksa koneksi internet Anda lalu coba muat ulang.</div>
+              <button class="btn btn-danger btn-sm" type="button">Coba Lagi</button>
+            </div>
+          </div>
+
+          <!-- 4. Form Validation -->
+          <div class="card">
+            <h3>4. Form Validation State</h3>
+            <p class="muted" style="margin-bottom: 12px;">Validasi instan (Zod) menandai field bermasalah dengan warna merah dan pesan spesifik.</p>
+            <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+              <div class="field" style="margin-bottom:0;">
+                <label>Nilai Residu</label>
+                <input class="input input-error tabular" type="text" value="Rp20.000.000" readonly />
+                <span class="error-msg">Nilai residu tidak boleh melebihi harga perolehan (Rp15.000.000).</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Confirmation Dialog -->
+          <div class="card">
+            <h3>5. Confirmation Dialog</h3>
+            <p class="muted" style="margin-bottom: 12px;">Wajib muncul sebelum aksi kritikal: Arsip, Retired/Lost, Downgrade, Cancel Pinjaman.</p>
+            <div style="border:1px solid var(--border-strong); border-radius:12px; padding:14px; box-shadow:var(--shadow-md);">
+              <div style="font-weight:700; font-size:14px;">Tandai Aset Hilang?</div>
+              <div class="muted" style="font-size:12px; margin:4px 0 12px;">Penyusutan aset akan otomatis dihentikan per hari ini dan notifikasi dikirim ke admin.</div>
+              <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn btn-outline btn-sm" type="button">Batal</button>
+                <button class="btn btn-danger btn-sm" type="button">Ya, Tandai Lost</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Permission / Entitlement Lock -->
+          <div class="card">
+            <h3>6. Permission &amp; Entitlement Lock</h3>
+            <p class="muted" style="margin-bottom: 12px;">Menjelaskan alasan terkunci (Role RBAC atau batas Paket/Soft Lock) beserta CTA Upgrade.</p>
+            <div style="background:var(--warning-bg); border:1px solid var(--warning-border); border-radius:10px; padding:14px;">
+              <div style="font-weight:700; font-size:13.5px; color:var(--warning);">Fitur Peminjaman Terkunci</div>
+              <div style="font-size:12px; color:var(--text-primary); margin:4px 0 10px;">Peminjaman antarkantor tersedia mulai paket <strong>Pro</strong>.</div>
+              <button class="btn btn-primary btn-sm" type="button">Lihat Paket Pro</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Mobile Patterns & QR Scanner -->
+      <section id="mobile-patterns">
+        <div class="sec-head">
+          <div class="sec-eyebrow">08 &bull; Mobile Architecture UX</div>
+          <h2>Pola Navigasi &amp; Layar QR Scanner</h2>
+          <p>Struktur Bottom Tab Bar 5-slot dengan tombol tengah khusus pemindaian QR serta overlay kamera berpanduan visual.</p>
+        </div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Phone Frame -->
+          <div class="phone-frame">
+            <div class="phone-status">
+              <span>09:35</span>
+              <span>Bali Office &bull; Pro</span>
+            </div>
+            <div class="phone-body">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-family:var(--font-display); font-weight:800; font-size:18px;">Office Dashboard</div>
+                  <div class="muted" style="font-size:12px;">PT Nusantara Kreatif &bull; Bali</div>
+                </div>
+                <span class="badge b-primary">Office Admin</span>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="card" style="padding:12px;">
+                  <div class="muted" style="font-size:11.5px;">Aset Tersedia</div>
+                  <div class="tabular" style="font-family:var(--font-display); font-size:20px; font-weight:800; color:var(--success);">48</div>
+                </div>
+                <div class="card" style="padding:12px;">
+                  <div class="muted" style="font-size:11.5px;">Sedang Dipinjam</div>
+                  <div class="tabular" style="font-family:var(--font-display); font-size:20px; font-weight:800; color:var(--info);">6</div>
+                </div>
+              </div>
+
+              <div class="card" style="padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <span style="font-weight:700; font-size:13px;">Butuh Persetujuan (1)</span>
+                  <span class="badge b-warning">Pending</span>
+                </div>
+                <div class="muted" style="font-size:12px;">Jakarta Office meminta 2 Laptop dari Bali Office</div>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button class="btn btn-primary btn-sm" style="flex:1;" type="button">Tinjau</button>
+                  <button class="btn btn-outline btn-sm" type="button">Detail</button>
+                </div>
+              </div>
+            </div>
+            <div class="phone-tabs">
+              <div class="active-tab">Home</div>
+              <div>Aset</div>
+              <div>
+                <div class="qr-fab">QR</div>
+                Scan
+              </div>
+              <div>Pinjam</div>
+              <div>Menu</div>
+            </div>
+          </div>
+
+          <!-- QR Scanner Spec -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="qr-viewport">
+              <div style="font-size:13px; font-weight:600; margin-bottom:16px;">Arahkan Kamera ke Label QR Aset</div>
+              <div class="qr-reticle">
+                <span class="mono" style="font-size:11px; color:#93C5FD;">assettrack://assets/&lt;uuid&gt;</span>
+              </div>
+              <div style="display:inline-block; background:rgba(255,255,255,0.12); padding:6px 14px; border-radius:9999px; font-size:12px;">
+                Otomatis mencocokkan aset perusahaan Anda
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Catatan Navigasi Expo Router</h3>
+              <ul style="padding-left:18px; color:var(--text-secondary); font-size:13.5px; display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+                <li><strong>Route Group <code>(auth)</code></strong>: Login, Register, Verify Email, Reset Password.</li>
+                <li><strong>Route Group <code>(app)/(tabs)</code></strong>: Dashboard, Assets, QR FAB, Borrowings, More (Reports, Notifications, Users, Subscription, Settings).</li>
+                <li><strong>Route Group <code>(super-admin)</code></strong>: Tampil eksklusif jika <code>user.role === 'super_admin'</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Code Tokens -->
+      <section id="tokens-code">
+        <div class="sec-head">
+          <div class="sec-eyebrow">09 &bull; Developer Handoff</div>
+          <h2>Token Siap Pakai untuk React Native (<code>theme.ts</code>)</h2>
+          <p>Salin struktur token berikut ke <code>apps/mobile/src/theme/tokens.ts</code> saat memulai implementasi.</p>
+        </div>
+
+        <div class="code-wrap">
+          <button class="copy-btn" id="copyCodeBtn" type="button">Salin Kode</button>
+          <pre id="themeCodeBlock">export const palette = {
+  primary: '#2563EB',
+  primaryDark: '#1D4ED8',
+  primarySoft: '#EFF6FF',
+  secondary: '#0D9488',
+  accentIndigo: '#4F46E5',
+
+  success: '#16A34A',
+  successBg: '#DCFCE7',
+  warning: '#D97706',
+  warningBg: '#FEF3C7',
+  danger: '#DC2626',
+  dangerBg: '#FEE2E2',
+  info: '#0284C7',
+  infoBg: '#E0F2FE',
+  neutral: '#64748B',
+  neutralBg: '#F1F5F9',
+} as const;
+
+export const lightColors = {
+  background: '#F8FAFC',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F1F5F9',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#94A3B8',
+  ...palette,
+} as const;
+
+export const darkColors = {
+  background: '#0B1120',
+  surface: '#111827',
+  surfaceAlt: '#1E293B',
+  border: '#1F2937',
+  borderStrong: '#334155',
+  textPrimary: '#F8FAFC',
+  textSecondary: '#CBD5E1',
+  textMuted: '#64748B',
+  ...palette,
+  primary: '#3B82F6',
+  primarySoft: 'rgba(59, 130, 246, 0.16)',
+} as const;
+
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+} as const;
+
+export const radii = {
+  xs: 6,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  full: 9999,
+} as const;
+
+export const typography = {
+  display: { fontSize: 28, lineHeight: 34, fontWeight: '800' as const },
+  h1: { fontSize: 22, lineHeight: 28, fontWeight: '700' as const },
+  h2: { fontSize: 18, lineHeight: 24, fontWeight: '700' as const },
+  h3: { fontSize: 16, lineHeight: 22, fontWeight: '600' as const },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const },
+  bodySm: { fontSize: 13, lineHeight: 18, fontWeight: '500' as const },
+  caption: { fontSize: 11.5, lineHeight: 16, fontWeight: '600' as const },
+} as const;
+
+export const assetConditionBadge = {
+  good: { label: 'Good', color: palette.success, bg: palette.successBg },
+  damaged: { label: 'Damaged', color: palette.danger, bg: palette.dangerBg },
+  under_repair: { label: 'Under Repair', color: palette.warning, bg: palette.warningBg },
+} as const;
+
+export const assetStatusBadge = {
+  available: { label: 'Available', color: palette.success, bg: palette.successBg },
+  borrowed: { label: 'Borrowed', color: palette.info, bg: palette.infoBg },
+  under_maintenance: { label: 'Under Maintenance', color: palette.warning, bg: palette.warningBg },
+  retired: { label: 'Retired', color: palette.neutral, bg: palette.neutralBg },
+  lost: { label: 'Lost', color: palette.danger, bg: palette.dangerBg },
+} as const;</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Disalin!</div>
+
+  <script>
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('themeToggle');
+    const themeLabel = document.getElementById('themeLabel');
+    const toast = document.getElementById('toast');
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      themeLabel.textContent = next === 'light' ? '☀️ Light' : '🌙 Dark';
+    });
+
+    document.querySelectorAll('.swatch').forEach((el) => {
+      el.addEventListener('click', async () => {
+        const hex = el.getAttribute('data-copy');
+        try {
+          await navigator.clipboard.writeText(hex);
+          showToast(`Warna ${hex} disalin`);
+        } catch {
+          showToast(`Hex: ${hex}`);
+        }
+      });
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+      const code = document.getElementById('themeCodeBlock').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Token theme.ts disalin!');
+      } catch {
+        showToast('Gagal menyalin otomatis');
+      }
+    });
+  </script>
+</body>
+</html>

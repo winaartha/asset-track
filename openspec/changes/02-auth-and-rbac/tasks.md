@@ -1,0 +1,24 @@
+# Tasks
+
+## 1. Database Schema & Security Utilities (`apps/api`)
+
+- [ ] 1.1 Buat migrasi Alembic untuk tabel inti bootstrap (`subscription_plans` + seeder 3 tier awal, `companies`, `offices`, `asset_categories`, `subscriptions`), serta `users`, `refresh_tokens`, `user_invitations`, dan enum `user_role` (`super_admin`, `company_owner`, `company_admin`, `office_admin`, `inventory_manager`)
+- [ ] 1.2 Terapkan PostgreSQL RLS policy pada tabel tenant awal (`offices`, `asset_categories`, `subscriptions`, `user_invitations`) dan constraint integritas role-vs-office (`office_id` wajib untuk `office_admin`/`inventory_manager`, null untuk level company/platform)
+- [ ] 1.3 Implementasi `core/security.py` (Argon2id/bcrypt password hashing, JWT sign/verify, SHA-256 token hashing)
+
+## 2. Auth & RBAC Endpoints (`apps/api`)
+
+- [ ] 2.1 Implementasi modul `auth` (`register`, `login`, `refresh`, `logout`, `verify-email`, `forgot-password`, `reset-password`, `me`) dengan pengiriman email via Mailpit
+- [ ] 2.2 Implementasi FastAPI dependencies `get_current_user`, `require_roles`, dan `assert_office_access`
+- [ ] 2.3 Implementasi modul `users` dan `invitations` (kirim undangan, terima undangan, daftar anggota, ubah role/status aktif, validasi kuota `max_users`, proteksi anti-privilege escalation)
+
+## 3. Mobile Auth & User Management Screens (`apps/mobile`)
+
+- [ ] 3.1 Bangun layar `(auth)`: Login, Register (+ input nama perusahaan & kantor pertama), Verify Email notice, Forgot Password, dan Reset Password
+- [ ] 3.2 Implementasi single-flight refresh token interceptor di API client dan auto-redirect saat sesi berakhir
+- [ ] 3.3 Bangun layar User Management (daftar anggota, form undang anggota dengan pilihan role sesuai kewenangan aktor, ubah role/nonaktifkan user)
+
+## 4. Verification & Testing
+
+- [ ] 4.1 Tulis unit & integration test untuk seluruh skenario registrasi, rotasi refresh token, reset password, kuota `max_users`, dan `AC-08` (penolakan privilege escalation)
+- [ ] 4.2 Uji alur verifikasi email dan reset password end-to-end dengan Mailpit lokal

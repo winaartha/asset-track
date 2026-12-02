@@ -1,1 +1,57 @@
-﻿# asset-track
+# AssetTrack
+
+**AssetTrack** adalah platform **Mobile Fixed Asset Management berbasis SaaS Multi-Tenant** yang dirancang untuk membantu banyak perusahaan mengelola aset tetap (*fixed assets*) di satu atau beberapa kantor cabang secara terpusat melalui perangkat mobile.
+
+Platform ini berfokus secara eksklusif pada pengelolaan **aset tetap beridentitas unik** (seperti laptop, komputer, monitor, printer, furnitur, kendaraan, dan peralatan operasional) dengan isolasi data antartenant, pelacakan lokasi & kondisi fisik, peminjaman antarkantor, perhitungan penyusutan nilai aset, serta sistem langganan (*subscription*).
+
+---
+
+## Fitur Utama (Versi 1.0)
+
+- **Arsitektur Multi-Tenant Terisolasi**: Satu platform untuk banyak perusahaan dengan pendekatan *Shared Database + Shared Schema* berbasis `company_id` dan **PostgreSQL Row-Level Security (RLS)**.
+- **Role-Based Access Control (RBAC) 3 Level**:
+  - *Platform*: `Super Admin` (layar manajemen tenant & paket di aplikasi mobile yang sama).
+  - *Company*: `Company Owner` dan `Company Admin` (cakupan seluruh kantor dalam perusahaan).
+  - *Office*: `Office Admin` dan `Inventory Manager` (cakupan terikat ke satu kantor).
+- **Manajemen Aset Tetap & QR Code**: Pencatatan aset dengan pemisahan `home_office_id` (kepemilikan resmi) dan `current_office_id` (lokasi fisik), kategori dinamis per perusahaan, unggah foto ke S3/MinIO, riwayat aktivitas *append-only*, serta pembuatan & pemindaian QR Code via kamera.
+- **Pemisahan Kondisi Fisik & Status Operasional**: Memisahkan kondisi fisik (`Good`, `Damaged`, `Under Repair`) dari status operasional (`Available`, `Borrowed`, `Under Maintenance`, `Retired`, `Lost`) dengan aturan transisi yang konsisten.
+- **Penyusutan Nilai Aset (*Straight-Line* Dinamis)**: Perhitungan akumulasi penyusutan dan nilai buku secara *on-the-fly* dengan metode garis lurus pro-rata harian, batas nilai residu, dukungan aset non-depreciable, serta pembekuan saat aset berstatus `Retired` atau `Lost`.
+- **Peminjaman Aset Antarkantor (*Paid Tier*)**: Mendukung permintaan banyak aset sekaligus (*multi-asset*), penguncian atomik anti-konflik saat disetujui, serah terima, perpanjangan, pengembalian sebagian (*partial return*), serta inspeksi kondisi saat kembali (`Good`, `Damaged`, `Lost`).
+- **Subscription & Billing Simulator**: Tiga paket langganan (`Free`, `Pro`, `Enterprise`) berbasis *Feature Entitlement*, kebijakan *Soft Lock* pasca-downgrade, *Grace Period* 7 hari saat gagal bayar, dan *Internal Billing Simulator* berbasis *Payment Adapter Pattern*.
+- **Dashboard, Reporting & Notifikasi**: *Office Dashboard* & *Company Dashboard*, 10 jenis laporan operasional/keuangan dengan ekspor **CSV & PDF** (*Paid Tier*), serta notifikasi In-App dan Email lokal (SMTP/Mailpit).
+
+---
+
+## Tech Stack
+
+| Lapisan | Teknologi |
+|---|---|
+| **Mobile App** | React Native, TypeScript, Expo, Expo Router, TanStack Query, Zustand, React Hook Form + Zod |
+| **Backend API** | Python 3.12+, FastAPI (Modular Monolith), Pydantic v2, SQLAlchemy 2.0 (async), Alembic, ReportLab |
+| **Database & Infra** | PostgreSQL 16+ (Row-Level Security), MinIO (S3-compatible), Mailpit (SMTP lokal), Redis |
+| **Arsitektur Repo** | Monorepo (`apps/mobile`, `apps/api`, `packages/api-client` dari OpenAPI codegen) |
+
+---
+
+## Dokumentasi Perencanaan & SDD (OpenSpec)
+
+Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
+
+- **Product Requirements Document (PRD)**: [`prd.md`](prd.md)
+- **Peta Induk SDD & Matriks Keterlacakan**: [`docs/sdd/README.md`](docs/sdd/README.md)
+- **Modul Spesifikasi OpenSpec (`openspec/changes/`)** *(disusun sesuai urutan pengerjaan)*:
+  1. [`01-platform-foundation`](openspec/changes/01-platform-foundation/proposal.md) — Monorepo, Docker Compose, FastAPI core, PostgreSQL RLS, Expo base
+  2. [`02-auth-and-rbac`](openspec/changes/02-auth-and-rbac/proposal.md) — Autentikasi JWT/Refresh, verifikasi/reset email, RBAC, undangan user
+  3. [`03-notifications-center`](openspec/changes/03-notifications-center/proposal.md) — In-App & Email Notification Dispatcher
+  4. [`04-subscription-billing-and-super-admin`](openspec/changes/04-subscription-billing-and-super-admin/proposal.md) — Entitlement Guard, 3 tier paket, Billing Simulator, Soft Lock, Super Admin
+  5. [`05-organization-and-offices`](openspec/changes/05-organization-and-offices/proposal.md) — Profil perusahaan, kategori aset dinamis, manajemen kantor
+  6. [`06-asset-management-and-qr`](openspec/changes/06-asset-management-and-qr/proposal.md) — CRUD aset, foto S3/MinIO, kondisi vs status, activity log, QR scanner
+  7. [`07-asset-depreciation`](openspec/changes/07-asset-depreciation/proposal.md) — Kalkulator penyusutan Straight-Line pro-rata harian dinamis
+  8. [`08-inter-office-borrowing`](openspec/changes/08-inter-office-borrowing/proposal.md) — Peminjaman multi-aset antarkantor, resolusi konflik, dan pengembalian
+  9. [`09-dashboards-and-reports`](openspec/changes/09-dashboards-and-reports/proposal.md) — Office/Company Dashboard dan 10 laporan (Export CSV & PDF)
+
+---
+
+## Status Proyek
+
+Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
