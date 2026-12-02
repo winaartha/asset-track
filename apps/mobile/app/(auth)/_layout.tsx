@@ -1,0 +1,28 @@
+import { Redirect, Stack } from "expo-router";
+
+import { getSession, isSuperAdmin, isTenantUser } from "@/lib/session";
+
+/**
+ * Public group: login, register, email verification and password reset.
+ * Already-authenticated users are bounced to their respective group.
+ */
+export default function AuthLayout() {
+  const session = getSession();
+
+  if (isSuperAdmin(session)) {
+    return <Redirect href="/(super-admin)/companies" />;
+  }
+
+  if (isTenantUser(session)) {
+    return <Redirect href="/(app)/dashboard" />;
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
+      <Stack.Screen name="verify-email" />
+      <Stack.Screen name="reset-password" />
+    </Stack>
+  );
+}
