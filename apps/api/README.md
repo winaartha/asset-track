@@ -76,13 +76,45 @@ Tidak butuh server/DB/Docker: skema dibangun dari definisi route. Dipakai oleh
 `npm run generate:api-client` (task `3.3`) untuk menghasilkan
 `packages/api-client/src/generated/schema.d.ts`.
 
-Integration test RLS (butuh PostgreSQL + role `app_user`):
+### Integration test RLS (task 4.1)
+
+`tests/test_rls_integration.py` menguji isolasi tenant langsung di PostgreSQL
+memakai dua URL terpisah (butuh PostgreSQL yang sudah punya role `app_user`):
 
 ```bash
 export TEST_DATABASE_URL="postgresql+asyncpg://app_user:...@localhost:5432/asset_track"
 export TEST_MIGRATION_DATABASE_URL="postgresql+asyncpg://postgres:...@localhost:5432/asset_track"
-.venv/bin/python -m pytest tests/test_rls_integration.py
+.venv/bin/python -m pytest tests/test_rls_integration.py -v
 ```
+
+PowerShell (nilai diambil dari `.env` repo):
+
+```powershell
+$env:TEST_DATABASE_URL=$env:DATABASE_URL
+$env:TEST_MIGRATION_DATABASE_URL=$env:MIGRATION_DATABASE_URL
+.venv\Scripts\python -m pytest tests/test_rls_integration.py -v
+```
+
+Yang diverifikasi (7 test):
+
+- role runtime benar-benar `app_user` (`rolsuper=false`, `rolbypassrls=false`)
+  dan tabel uji memakai `ENABLE` + `FORCE ROW LEVEL SECURITY`;
+- `tenant_session()` hanya mengembalikan baris milik perusahaan aktif, dan ID
+  milik perusahaan lain tidak bisa dibaca/diubah (0 baris);
+- dua request berurutan dengan **satu koneksi pool** (`pool_size=1`) memakai
+  backend pid yang sama, tetapi `app.current_company_id` sudah kosong di
+  transaksi berikutnya — `set_config(..., is_local => true)` ter-reset saat
+  `COMMIT`;
+- `bypass_rls_session()` melihat semua tenant dan flag-nya juga ter-reset;
+- transaksi tanpa konteks tidak melihat baris apa pun dan ditolak saat menulis
+  (RLS `WITH CHECK`).
+
+Test memakai helper produksi (`tenant_session`, `bypass_rls_session`,
+`RLS_POLICY_EXPRESSION`) dan hanya mengganti factory session ke engine uji, jadi
+perilaku `set_config`/lifecycle transaksi yang diuji identik dengan runtime.
+URL `postgresql+psycopg://` dari `MIGRATION_DATABASE_URL` otomatis diubah ke
+asyncpg. Tanpa kedua environment variable tersebut, seluruh test di-skip
+sehingga `pytest` biasa tetap bisa jalan tanpa database.
 
 ## Setup
 

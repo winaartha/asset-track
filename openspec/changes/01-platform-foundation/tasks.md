@@ -22,5 +22,5 @@
 
 ## 4. Verification & Testing
 
-- [ ] 4.1 Tulis integration test pytest untuk memverifikasi `app_user` menegakkan RLS dan `SET LOCAL` tidak bocor antar request di pool
+- [x] 4.1 Tulis integration test pytest untuk memverifikasi `app_user` menegakkan RLS dan `SET LOCAL` tidak bocor antar request di pool
 - [ ] 4.2 Verifikasi `GET /api/v1/health` mengembalikan `200 OK` dan seluruh container Docker Compose berjalan sehat
