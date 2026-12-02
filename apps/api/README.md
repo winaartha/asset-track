@@ -2,9 +2,9 @@
 
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
-Kerangka proyek (task `2.1`) sudah tersedia. Layer berikutnya
-(`config`, `database` + helper RLS, exception handler, adapter storage/email,
-health check) diimplementasikan pada task `2.2`–`2.4`.
+Kerangka proyek (task `2.1`) dan engine sesi tenant-aware + helper RLS
+(task `2.2`) sudah tersedia. Berikutnya: exception handler & pagination
+(task `2.3`), lalu adapter storage/email & health check (task `2.4`).
 
 ## Struktur
 
@@ -14,12 +14,32 @@ apps/api/
 │   ├── main.py          # entrypoint FastAPI (create_app + lifespan)
 │   ├── core/
 │   │   ├── config.py    # pydantic-settings (runtime & migration DB URL)
-│   │   └── database.py  # async engine + session factory
+│   │   └── database.py  # async engine + get_tenant_db()/get_bypass_rls_db()
+│   ├── db/              # Base/TenantModel + helper RLS untuk Alembic
 │   └── modules/         # domain modules; router.py mengagregasi APIRouter
 ├── alembic/             # migrasi (env.py async, URL dari settings)
 ├── alembic.ini
-├── tests/               # pytest
+├── tests/               # pytest (unit + integrasi RLS)
 └── pyproject.toml
+```
+
+## RLS & Konteks Tenant
+
+- `get_tenant_db(company_id)` — mengeksekusi `set_config('app.current_company_id', …, true)`
+  di awal transaksi. `set_config(..., is_local => true)` dipakai (bukan `SET LOCAL`)
+  karena `SET` tidak menerima bind parameter dan bentuk ini otomatis di-reset
+  saat `COMMIT`/`ROLLBACK`.
+- `get_bypass_rls_db()` — `app.bypass_rls = 'on'` untuk alur lintas-tenant
+  teraudit (login, register, undangan, Super Admin).
+- `RLS_POLICY_EXPRESSION` — ekspresi policy baku yang dipakai runtime dan
+  helper migrasi (`app.db.rls.enable_tenant_rls`).
+
+Integration test RLS (butuh PostgreSQL + role `app_user`):
+
+```bash
+export TEST_DATABASE_URL="postgresql+asyncpg://app_user:...@localhost:5432/asset_track"
+export TEST_MIGRATION_DATABASE_URL="postgresql+asyncpg://postgres:...@localhost:5432/asset_track"
+.venv/bin/python -m pytest tests/test_rls_integration.py
 ```
 
 ## Setup
