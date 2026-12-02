@@ -44,3 +44,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+# FastAPI relies on `Depends(...)`/`Query(...)` in argument defaults (B008).
+ignore = ["B008"]
