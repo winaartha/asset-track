@@ -60,6 +60,24 @@ class Settings(BaseSettings):
     )
     db_echo: bool = Field(default=False)
 
+    # --- Object storage (S3 / MinIO) ---------------------------------------
+    s3_endpoint_url: str = Field(default="http://localhost:9000")
+    s3_access_key_id: str = Field(default="minioadmin")
+    s3_secret_access_key: str = Field(default="minioadmin")
+    s3_bucket_name: str = Field(default="asset-track")
+    s3_region: str = Field(default="us-east-1")
+    s3_use_path_style: bool = Field(default=True)
+
+    # --- Email (SMTP / Mailpit) --------------------------------------------
+    smtp_host: str = Field(default="localhost")
+    smtp_port: int = Field(default=1025)
+    smtp_user: str | None = Field(default=None)
+    smtp_password: str | None = Field(default=None)
+    smtp_use_tls: bool = Field(default=False)
+    smtp_from_email: str = Field(default="no-reply@asset-track.local")
+    smtp_from_name: str = Field(default="AssetTrack")
+    smtp_timeout: float = Field(default=10.0)
+
 
 @lru_cache
 def get_settings() -> Settings:
