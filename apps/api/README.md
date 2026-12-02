@@ -61,6 +61,20 @@ Pagination: gunakan dependency `pagination_params` → `PaginationParams`
   me-rollback data.
 - `GET /api/v1/health` — `200 OK` bila PostgreSQL & MinIO sehat, `503` (status
   `degraded`) bila salah satu komponen down, dengan detail per komponen.
+  Respons dideklarasikan sebagai model Pydantic (`app/modules/health/schemas.py`)
+  sehingga masuk ke `/openapi.json` dan tipe TypeScript mobile.
+
+### Ekspor skema OpenAPI
+
+```bash
+cd apps/api
+.venv/bin/python scripts/export_openapi.py -o openapi.json   # Windows: .venv\Scripts\python
+.venv/bin/python scripts/export_openapi.py                   # JSON ke stdout
+```
+
+Tidak butuh server/DB/Docker: skema dibangun dari definisi route. Dipakai oleh
+`npm run generate:api-client` (task `3.3`) untuk menghasilkan
+`packages/api-client/src/generated/schema.d.ts`.
 
 Integration test RLS (butuh PostgreSQL + role `app_user`):
 

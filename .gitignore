@@ -46,8 +46,11 @@ yarn-error.log*
 # ---------------------------------------------------------------------------
 # OpenAPI codegen output (generated from FastAPI schema)
 # ---------------------------------------------------------------------------
+# `schema.d.ts` is committed so typecheck/builds work without Python; re-run
+# `npm run generate:api-client` after changing the API schema.
 packages/api-client/src/generated/*
 !packages/api-client/src/generated/.gitkeep
+!packages/api-client/src/generated/schema.d.ts
 
 # ---------------------------------------------------------------------------
 # Tooling & OS

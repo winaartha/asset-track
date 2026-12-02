@@ -15,6 +15,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.database import engine
 from app.core.storage import S3Storage
+from app.modules.health.schemas import HealthResponse
 
 router = APIRouter(tags=["health"])
 
@@ -32,7 +33,11 @@ async def _check_storage() -> bool:
     return await S3Storage().healthcheck()
 
 
-@router.get("/health")
+@router.get(
+    "/health",
+    response_model=HealthResponse,
+    responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthResponse}},
+)
 async def health() -> JSONResponse:
     """Return readiness of core components."""
     settings = get_settings()
