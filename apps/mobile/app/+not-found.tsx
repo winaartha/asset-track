@@ -1,14 +1,19 @@
 import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-import { palette, spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { spacing, typography } from "@/theme/tokens";
 
 export default function NotFound() {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Halaman tidak ditemukan</Text>
-      <Text style={styles.description}>Tautan yang kamu buka tidak tersedia.</Text>
-      <Link href="/" style={styles.link}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[typography.h2, { color: colors.textPrimary }]}>Halaman tidak ditemukan</Text>
+      <Text style={[typography.bodySm, { color: colors.textMuted, textAlign: "center" }]}>
+        Tautan yang kamu buka tidak tersedia.
+      </Text>
+      <Link href="/" style={[styles.link, { color: colors.primary }]}>
         Kembali ke awal
       </Link>
     </View>
@@ -22,9 +27,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     padding: spacing.xl,
-    backgroundColor: palette.background,
   },
-  title: { fontSize: 18, fontWeight: "600", color: palette.text },
-  description: { fontSize: 14, color: palette.textMuted },
-  link: { marginTop: spacing.md, color: palette.primary, fontWeight: "600" },
+  link: {
+    marginTop: spacing.md,
+    fontWeight: "600",
+  },
 });
