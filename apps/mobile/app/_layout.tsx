@@ -1,7 +1,9 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
-import { palette } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { AppProviders } from "@/providers/app-providers";
+import { useAuthStatus } from "@/store/auth";
 
 /**
  * Root navigator. Groups are mounted lazily by Expo Router; each group owns its
@@ -9,13 +11,30 @@ import { palette } from "@/constants/theme";
  */
 export default function RootLayout() {
   return (
+    <AppProviders>
+      <RootNavigator />
+    </AppProviders>
+  );
+}
+
+function RootNavigator() {
+  const { colors, isDark } = useTheme();
+  const status = useAuthStatus();
+
+  // Session is still being restored from encrypted storage. Rendering nothing
+  // keeps the splash screen up instead of flashing the auth screens.
+  if (status === "loading") {
+    return null;
+  }
+
+  return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: palette.surface },
-          headerTintColor: palette.text,
-          contentStyle: { backgroundColor: palette.background },
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

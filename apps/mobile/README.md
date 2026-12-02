@@ -2,17 +2,17 @@
 
 Aplikasi **React Native + Expo + TypeScript** (Expo Router) untuk AssetTrack.
 
-Fondasi navigasi (task `3.1`) sudah tersedia: proyek Expo, Expo Router, tiga
-route group utama, dan deep link scheme `assettrack://`. State management
-(TanStack Query/Zustand/secure-store) menyusul pada task `3.2`, komponen UI
-pada task `3.4`.
+Fondasi navigasi (task `3.1`) dan data layer (task `3.2`) sudah tersedia: proyek
+Expo, Expo Router, tiga route group utama, deep link scheme `assettrack://`,
+TanStack Query, Zustand (auth + tema), token di secure storage, dan HTTP client
+dengan bearer token + error envelope. Komponen UI menyusul pada task `3.4`.
 
 ## Struktur
 
 ```
 apps/mobile/
 ├── app/                        # file-based routes (Expo Router)
-│   ├── _layout.tsx             # root Stack + StatusBar
+│   ├── _layout.tsx             # AppProviders + gate hidrasi sesi
 │   ├── index.tsx               # entry: redirect sesuai role sesi
 │   ├── +not-found.tsx
 │   ├── (auth)/                 # publik
@@ -30,10 +30,23 @@ apps/mobile/
 │       └── companies.tsx
 ├── src/
 │   ├── components/             # komponen bersama
-│   ├── constants/theme.ts      # token dari docs/design/style-guide.html
-│   └── lib/session.ts          # seam sesi/role untuk guard rute
+│   ├── constants/              # theme.ts (light/dark), env.ts
+│   ├── hooks/use-theme.ts      # palet aktif (mode + preferensi OS)
+│   ├── lib/
+│   │   ├── api-client.ts       # instance HTTP client aplikasi
+│   │   ├── api-error.ts        # ApiError + parsing error envelope
+│   │   ├── http.ts             # fetch wrapper (token, refresh, query)
+│   │   ├── key-value.ts        # kontrak storage + memori
+│   │   ├── runtime.ts          # singleton tokenStore
+│   │   ├── session.ts          # tipe Session/Role + validasi
+│   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
+│   │   └── token-store.ts      # simpan access & refresh token
+│   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
+│   └── store/                  # auth-store, auth (hooks), theme-store
+├── tests/                      # unit test Node (`npm test`)
 ├── app.json                    # Expo config (scheme: assettrack)
 ├── tsconfig.json
+├── tsconfig.test.json          # typecheck untuk tests/
 └── package.json
 ```
 
@@ -52,8 +65,56 @@ npm start                   # expo start
 npm run android             # expo start --android
 npm run ios                 # expo start --ios
 npm run web                 # expo start --web
-npm run typecheck           # tsc --noEmit
+npm run typecheck           # tsc --noEmit (app)
+npm run typecheck:test      # tsc -p tsconfig.test.json (tests)
+npm test                    # unit test (node:test, tanpa emulator)
 ```
+
+Backend API dibaca dari `EXPO_PUBLIC_API_URL` (lihat `.env.example`); nilai
+di-inline saat build oleh Expo. Default `http://localhost:8000`.
+
+- Emulator Android: `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000`
+- Perangkat fisik: pakai IP LAN mesin yang menjalankan API
+
+## Data Layer
+
+**Server state (TanStack Query)** — `AppProviders` membuat satu `QueryClient`
+dengan default online-first: `staleTime` 30 dtk, `retry` 2, refetch saat
+reconnect, tanpa refetch-on-window-focus.
+
+**Client state (Zustand)**
+
+| Store | Isi |
+|---|---|
+| `src/store/auth.ts` | `session` (`user`, `role`, `companyId`, `officeId`), `status` |
+| `src/store/theme-store.ts` | `mode`: `light` \| `dark` \| `system` |
+
+Guard rute memakai `useSession()` sehingga langsung re-render saat login/logout.
+`status` bernilai `loading` sampai hidrasi selesai, jadi aplikasi tidak
+"berkedip" ke halaman login saat sesi tersimpan dipulihkan.
+
+**Token** — access & refresh token hanya disimpan di `expo-secure-store`
+(terenkripsi di iOS/Android). Tidak pernah masuk ke state Zustand. Di web
+(SecureStore tidak tersedia) adapter jatuh ke `localStorage`.
+
+**HTTP client** — `apiClient` (`src/lib/api-client.ts`) membungkus `fetch`:
+
+```ts
+import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
+
+const page = await apiClient.get<Paginated<Asset>>("/assets", {
+  query: { limit: 20, offset: 0 },
+});
+```
+
+- `Authorization: Bearer <access token>` otomatis; `auth: false` untuk endpoint publik.
+- `401` → satu kali `refreshAccessToken` lalu retry; bila gagal `onUnauthorized`
+  memanggil `signOut()` sehingga guard mengarahkan ke login.
+- Semua kegagalan menjadi `ApiError` (`status`, `code`, `message`, `details`)
+  sesuai envelope backend `{"error": {"code", "message", "details"}}`, termasuk
+  respons non-JSON (proxy/gateway) dan kegagalan jaringan (`NETWORK_ERROR`).
+- Module `02-auth-and-rbac` cukup mendaftarkan `setTokenRefreshHandler()`.
 
 ## Route & Deep Link
 
@@ -85,8 +146,25 @@ sehingga deep link langsung ke layar privat tetap aman:
 
 ## Catatan
 
-- Autentikasi belum ada (modul `02`); `src/lib/session.ts` selalu mengembalikan
-  sesi kosong sehingga rute mengarah ke `(auth)/login`. Ganti isinya pada task
-  `3.2` tanpa mengubah guard di layout.
+- Belum ada layar login nyata (modul `02`). Selama `session` kosong, semua rute
+  privat mengarah ke `(auth)/login`; begitu `signIn()` dipanggil, guard langsung
+  membuka group yang sesuai.
+- Login pada task `3.2` masih berupa seam: `useAuthStore().signIn(session, { accessToken, refreshToken })`
+  dan `signOut()`. Modul `02` tinggal memanggil `apiClient.post("/auth/login", …)`
+  lalu `setTokenRefreshHandler()`.
 - Semua layar masih memakai `PlaceholderScreen` agar navigasi bisa diuji lebih
   dulu; UI sebenarnya dibangun per modul.
+
+## Test
+
+Test berjalan di Node murni (`node --test`, TypeScript di-strip otomatis) tanpa
+emulator, dan menguji kode yang sama dengan yang dibundel Metro:
+
+- `tests/http.test.ts` — bearer token, query, body JSON, refresh sekali pada
+  `401`, sign-out saat refresh gagal, `204`, respons teks, envelope non-JSON,
+  dan kegagalan jaringan (memakai server HTTP lokal sungguhan).
+- `tests/auth-store.test.ts` — hidrasi, fail-closed saat blob sesi rusak atau
+  refresh token hilang, `signIn`, `signOut`.
+- `tests/token-store.test.ts`, `tests/session.test.ts`, `tests/api-error.test.ts`,
+  `tests/theme-store.test.ts`.
+

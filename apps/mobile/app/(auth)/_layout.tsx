@@ -1,13 +1,14 @@
 import { Redirect, Stack } from "expo-router";
 
-import { getSession, isSuperAdmin, isTenantUser } from "@/lib/session";
+import { useSession } from "@/store/auth";
+import { isSuperAdmin, isTenantUser } from "@/lib/session";
 
 /**
  * Public group: login, register, email verification and password reset.
  * Already-authenticated users are bounced to their respective group.
  */
 export default function AuthLayout() {
-  const session = getSession();
+  const session = useSession();
 
   if (isSuperAdmin(session)) {
     return <Redirect href="/(super-admin)/companies" />;

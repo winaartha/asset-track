@@ -111,4 +111,4 @@ Bucket MinIO (`MINIO_BUCKET`) dibuat otomatis oleh service sekali-jalan `minio-i
 | `npm run dev:mobile` | Menjalankan aplikasi Expo (`apps/mobile`, task `3.1`) |
 | `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
 | `npm run generate:api-client` | Placeholder pipeline codegen OpenAPI → `packages/api-client` |
-| `npm run lint` / `npm run typecheck` | Menjalankan lint/typecheck di seluruh workspace |
+| `npm run lint` / `npm run typecheck` / `npm test` | Menjalankan lint/typecheck/test di seluruh workspace |
