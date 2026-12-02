@@ -1,0 +1,2 @@
+# Directory for build-time artifacts produced by `npm run generate:api-client`.
+# Source files in this folder are git-ignored.

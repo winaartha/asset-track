@@ -1,0 +1,21 @@
+{
+  "name": "asset-track",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AssetTrack — Mobile Fixed Asset Management SaaS Multi-Tenant",
+  "workspaces": [
+    "apps/mobile",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:mobile": "npm run start --workspace @asset-track/mobile",
+    "dev:api": "node scripts/run-api.mjs",
+    "generate:api-client": "node scripts/generate-api-client.mjs",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {}
+}

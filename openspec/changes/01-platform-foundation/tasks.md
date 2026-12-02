@@ -2,7 +2,7 @@
 
 ## 1. Monorepo & Docker Infrastructure
 
-- [ ] 1.1 Inisialisasi struktur folder monorepo (`apps/api`, `apps/mobile`, `packages/api-client`) dan root workspace config
+- [x] 1.1 Inisialisasi struktur folder monorepo (`apps/api`, `apps/mobile`, `packages/api-client`) dan root workspace config
 - [ ] 1.2 Buat `docker-compose.yml` untuk PostgreSQL 16, MinIO (S3 lokal + console), Mailpit (SMTP lokal), dan Redis beserta `.env.example`
 - [ ] 1.3 Buat script SQL init PostgreSQL untuk membuat role non-superuser `app_user` (`NOBYPASSRLS`) dan hak akses schema
 

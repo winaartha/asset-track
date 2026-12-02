@@ -55,3 +55,33 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 ## Status Proyek
 
 Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
+
+Skeleton monorepo (task `1.1`) sudah tersedia. Langkah berikutnya: Docker Compose (task `1.2`).
+
+---
+
+## Struktur Repository
+
+```text
+asset-track/
+├── apps/
+│   ├── api/              # FastAPI Modular Monolith (Python 3.12+) — placeholder, dikerjakan di task 2.x
+│   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — placeholder, dikerjakan di task 3.x
+├── packages/
+│   └── api-client/       # Klien TypeScript hasil codegen OpenAPI — placeholder, dikerjakan di task 3.3
+├── scripts/
+│   └── generate-api-client.mjs   # Placeholder script `generate:api-client`
+├── docs/                 # Style guide & dokumen SDD
+├── openspec/             # Spesifikasi SDD modular (9 modul)
+├── prd.md
+└── package.json          # Root workspace config (npm workspaces)
+```
+
+## Skrip Root
+
+| Skrip | Deskripsi |
+|---|---|
+| `npm run dev:mobile` | Menjalankan aplikasi Expo (setelah task `3.1`) |
+| `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
+| `npm run generate:api-client` | Placeholder pipeline codegen OpenAPI → `packages/api-client` |
+| `npm run lint` / `npm run typecheck` | Menjalankan lint/typecheck di seluruh workspace |
