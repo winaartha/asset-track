@@ -56,7 +56,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 
 Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
 
-Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (`1.2`), role RLS `app_user` (`1.3`), backend FastAPI dengan RLS + error envelope + storage/email/health (`2.1`–`2.4`), serta fondasi mobile Expo Router, state management, dan HTTP client (`3.1`–`3.2`) sudah tersedia. Task `3.3` menambahkan pipeline codegen OpenAPI → TypeScript. Langkah berikutnya: komponen UI reusable (task `3.4`).
+Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (`1.2`), role RLS `app_user` (`1.3`), backend FastAPI dengan RLS + error envelope + storage/email/health (`2.1`–`2.4`), serta fondasi mobile Expo Router, state management, HTTP client, dan komponen UI reusable (`3.1`–`3.4`) sudah tersedia. Task `4.1` menambahkan integration test RLS terhadap PostgreSQL nyata dan task `4.2` menyediakan skrip verifikasi kesiapan fondasi. **Modul `01-platform-foundation` selesai**; langkah berikutnya adalah modul `02-auth-and-rbac`.
 
 ---
 
@@ -105,11 +105,40 @@ docker compose down -v    # hentikan + hapus volume (reset data)
 
 Bucket MinIO (`MINIO_BUCKET`) dibuat otomatis oleh service sekali-jalan `minio-init` setelah MinIO sehat.
 
+## Verifikasi Fondasi (Task 4.2)
+
+Setelah `docker compose up -d --wait` dan API berjalan (`npm run dev:api` di
+terminal lain), jalankan verifikasi end-to-end:
+
+```bash
+npm run verify:foundation
+```
+
+Skrip keluar dengan kode non-zero bila ada pemeriksaan yang gagal, dan
+memeriksa:
+
+1. container `postgres`, `minio`, `mailpit`, `redis` berstatus `running` +
+   `healthy`, dan job sekali-jalan `minio-init` selesai dengan exit `0`;
+2. `GET /api/v1/health` → `200 OK`, `status=ok`, `database=ok`, `storage=ok`;
+3. rute tak dikenal → `404` dengan envelope baku `{error: {code, message, details}}`;
+4. kontrak validasi & pagination (`limit > 100` → `422 VALIDATION_ERROR`) lewat
+   `pytest tests/test_errors_pagination.py`.
+
+| Opsi | Fungsi |
+|---|---|
+| `-- --api-url http://localhost:8000` | Menimpa URL API (default `APP_BASE_URL` dari `.env`) |
+| `-- --skip-docker` | Melewati pemeriksaan container (mis. Docker tidak terpasang) |
+| `-- --skip-tests` | Hanya menjalankan pemeriksaan HTTP live |
+
+Skrip tidak menyalakan atau mematikan container; ia hanya memverifikasi kondisi
+yang sudah berjalan.
+
 ## Skrip Root
 
 | Skrip | Deskripsi |
 |---|---|
 | `npm run dev:mobile` | Menjalankan aplikasi Expo (`apps/mobile`, task `3.1`) |
 | `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
+| `npm run verify:foundation` | Verifikasi e2e fondasi: container Compose sehat, `GET /api/v1/health` 200, error envelope, dan pagination (task `4.2`) |
 | `npm run generate:api-client` | Regenerasi tipe TypeScript dari OpenAPI FastAPI → `packages/api-client/src/generated/schema.d.ts` (lihat `packages/api-client/README.md`) |
 | `npm run lint` / `npm run typecheck` / `npm test` | Menjalankan lint/typecheck/test di seluruh workspace |

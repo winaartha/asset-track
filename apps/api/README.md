@@ -116,6 +116,33 @@ URL `postgresql+psycopg://` dari `MIGRATION_DATABASE_URL` otomatis diubah ke
 asyncpg. Tanpa kedua environment variable tersebut, seluruh test di-skip
 sehingga `pytest` biasa tetap bisa jalan tanpa database.
 
+### Verifikasi end-to-end fondasi (task 4.2)
+
+Skrip `scripts/verify-foundation.mjs` (root repo) memverifikasi kesiapan
+infrastruktur yang sedang berjalan:
+
+```bash
+# 1. nyalakan seluruh layanan + tunggu healthy
+docker compose up -d --wait
+# 2. jalankan API di terminal lain
+npm run dev:api
+# 3. verifikasi
+npm run verify:foundation
+```
+
+Pemeriksaannya:
+
+1. `docker compose ps` — `postgres`, `minio`, `mailpit`, `redis` `running` +
+   `healthy`, dan `minio-init` exit `0`;
+2. `GET /api/v1/health` — `200 OK`, `status=ok`, `database=ok`, `storage=ok`;
+3. `GET /api/v1/<rute-tidak-ada>` — `404` dengan envelope baku;
+4. `pytest tests/test_errors_pagination.py` — envelope `422` dan penolakan
+   `limit > 100`.
+
+Tanpa Docker, gunakan `npm run verify:foundation -- --skip-docker`; tanpa API
+yang berjalan, pemeriksaan HTTP akan gagal dengan pesan yang jelas. Skrip tidak
+mengubah container — ia hanya membaca kondisi yang ada.
+
 ## Setup
 
 ```bash
