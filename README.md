@@ -82,6 +82,6 @@ asset-track/
 | Skrip | Deskripsi |
 |---|---|
 | `npm run dev:mobile` | Menjalankan aplikasi Expo (setelah task `3.1`) |
-| `npm run dev:api` | Menjalankan FastAPI dengan reload (setelah task `2.1`) |
+| `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
 | `npm run generate:api-client` | Placeholder pipeline codegen OpenAPI → `packages/api-client` |
 | `npm run lint` / `npm run typecheck` | Menjalankan lint/typecheck di seluruh workspace |

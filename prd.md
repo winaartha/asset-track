@@ -614,7 +614,8 @@ Menampilkan metrik real-time per kantor (`office_id`):
   │   ├── mobile/                 # React Native (Expo + TypeScript)
   │   └── api/                    # FastAPI Modular Monolith
   │       ├── alembic/
-  │       └── src/
+  │       └── app/
+  │           ├── main.py         # entrypoint FastAPI
   │           ├── core/           # config, security, db/rls, dependencies, storage, email
   │           └── modules/
   │               ├── auth/
@@ -628,6 +629,7 @@ Menampilkan metrik real-time per kantor (`office_id`):
   │               ├── notifications/
   │               └── super_admin/
   └── packages/                   # Shared OpenAPI generated TS client/types
+      └── api-client/
   ```
 - **Background Tasks & Scheduler**:
   - Untuk email asinkron: FastAPI `BackgroundTasks` (atau **ARQ + Redis** bila ingin antrean retry yang lebih tangguh).

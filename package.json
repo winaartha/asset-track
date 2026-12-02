@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev:mobile": "npm run start --workspace @asset-track/mobile",
-    "dev:api": "apps/api/.venv/Scripts/python -m uvicorn app.main:app --reload --app-dir apps/api",
+    "dev:api": "node scripts/run-api.mjs",
     "generate:api-client": "node scripts/generate-api-client.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
