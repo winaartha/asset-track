@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { palette, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 type Props = {
   title: string;
@@ -12,10 +13,12 @@ type Props = {
  * 02+. Keeps the route groups navigable without inventing UI early.
  */
 export function PlaceholderScreen({ title, description }: Props) {
+  const { colors } = useTheme();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.description}>{description}</Text>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
     </View>
   );
 }
@@ -27,17 +30,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
     padding: spacing.xl,
-    backgroundColor: palette.background,
   },
   title: {
     fontSize: 20,
     fontWeight: "600",
-    color: palette.text,
     textAlign: "center",
   },
   description: {
     fontSize: 14,
-    color: palette.textMuted,
     textAlign: "center",
   },
 });

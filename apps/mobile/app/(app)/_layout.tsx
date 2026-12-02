@@ -1,13 +1,14 @@
 import { Redirect, Stack } from "expo-router";
 
-import { getSession, isSuperAdmin } from "@/lib/session";
+import { useSession } from "@/store/auth";
+import { isSuperAdmin } from "@/lib/session";
 
 /**
  * Authenticated tenant group (company/office users).
  * Unauthenticated visitors are sent to login; super admins go to their console.
  */
 export default function AppLayout() {
-  const session = getSession();
+  const session = useSession();
 
   if (!session) {
     return <Redirect href="/(auth)/login" />;

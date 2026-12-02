@@ -1,13 +1,14 @@
 import { Redirect, Stack } from "expo-router";
 
-import { getSession, isSuperAdmin } from "@/lib/session";
+import { useSession } from "@/store/auth";
+import { isSuperAdmin } from "@/lib/session";
 
 /**
  * Conditional platform console. Unauthenticated visitors are sent to login and
  * tenant users to their own app; only `super_admin` may enter.
  */
 export default function SuperAdminLayout() {
-  const session = getSession();
+  const session = useSession();
 
   if (!session) {
     return <Redirect href="/(auth)/login" />;
