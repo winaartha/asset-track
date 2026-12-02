@@ -1,0 +1,133 @@
+# AssetTrack — Local Infrastructure Orchestration
+#
+# Run:  docker compose up -d
+# Stop: docker compose down          (keep data)
+# Wipe: docker compose down -v       (remove Postgres/MinIO volumes)
+#
+# All service credentials & host ports come from `.env` (copy `.env.example`).
+# The file lives at the repo root so both `apps/api` (via SQLAlchemy URL) and
+# tooling (psql, S3 clients) can share one source of truth.
+
+name: asset-track
+
+services:
+  # ---------------------------------------------------------------------
+  # PostgreSQL 16 — shared DB + shared schema with Row-Level Security.
+  # Task 1.3 adds the non-superuser `app_user` (`NOBYPASSRLS`) bootstrap SQL.
+  # ---------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: asset-track-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-asset_track}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Runtime (RLS-enforced) role credentials, consumed by the init scripts in
+      # docker/postgres/init/ (task 1.3) to create `app_user` dynamically.
+      APP_DB_USER: ${APP_DB_USER:-app_user}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-change-me-app-user}
+      # Ensure UTC timestamps for TIMESTAMPTZ columns regardless of host TZ.
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Alphabetically ordered init scripts (task 1.3 will add 00-roles.sql).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ---------------------------------------------------------------------
+  # MinIO — S3-compatible object storage for asset photos.
+  # `minio-init` creates the bucket once MinIO is healthy.
+  # ---------------------------------------------------------------------
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: asset-track-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  minio-init:
+    image: quay.io/minio/mc:latest
+    container_name: asset-track-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-asset-track}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing "local/$${MINIO_BUCKET}"
+        mc anonymous set none "local/$${MINIO_BUCKET}"
+        echo "MinIO bucket '$${MINIO_BUCKET}' is ready."
+    restart: "no"
+
+  # ---------------------------------------------------------------------
+  # Mailpit — local SMTP catcher + web UI for auth emails & alerts.
+  # SMTP on 1025, web UI on 8025.
+  # ---------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: asset-track-mailpit
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+      MP_MAX_MESSAGES: 1000
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8025/livez || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # ---------------------------------------------------------------------
+  # Redis — queues, cache and background scheduler backend.
+  # ---------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: asset-track-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  postgres_data:
+  minio_data:
+  redis_data:

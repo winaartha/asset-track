@@ -56,7 +56,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 
 Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
 
-Skeleton monorepo (task `1.1`) sudah tersedia. Langkah berikutnya: Docker Compose (task `1.2`).
+Skeleton monorepo (task `1.1`) dan infrastruktur Docker Compose (task `1.2`) sudah tersedia. Langkah berikutnya: init role `app_user` RLS (task `1.3`).
 
 ---
 
@@ -69,13 +69,40 @@ asset-track/
 │   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — placeholder, dikerjakan di task 3.x
 ├── packages/
 │   └── api-client/       # Klien TypeScript hasil codegen OpenAPI — placeholder, dikerjakan di task 3.3
+├── docker/
+│   └── postgres/init/    # Script SQL init PostgreSQL (task 1.3)
 ├── scripts/
-│   └── generate-api-client.mjs   # Placeholder script `generate:api-client`
+│   ├── generate-api-client.mjs   # Placeholder script `generate:api-client`
+│   └── run-api.mjs               # Launcher dev API lintas OS
 ├── docs/                 # Style guide & dokumen SDD
 ├── openspec/             # Spesifikasi SDD modular (9 modul)
+├── docker-compose.yml    # PostgreSQL 16, MinIO, Mailpit, Redis
+├── .env.example          # Template environment (salin menjadi `.env`)
 ├── prd.md
 └── package.json          # Root workspace config (npm workspaces)
 ```
+
+## Infrastruktur Lokal (Docker Compose)
+
+```bash
+cp .env.example .env      # Windows: copy .env.example .env
+docker compose up -d      # jalankan seluruh layanan
+docker compose ps         # cek status & healthcheck
+docker compose logs -f    # lihat log
+docker compose down       # hentikan (data tetap tersimpan)
+docker compose down -v    # hentikan + hapus volume (reset data)
+```
+
+| Layanan | Host Port (default) | Akses |
+|---|---|---|
+| PostgreSQL 16 | `5432` | `postgresql://…@localhost:5432/asset_track` |
+| MinIO API (S3) | `9000` | `http://localhost:9000` |
+| MinIO Console | `9001` | `http://localhost:9001` (login `MINIO_ROOT_USER/PASSWORD`) |
+| Mailpit SMTP | `1025` | diarahkan dari backend |
+| Mailpit Web UI | `8025` | `http://localhost:8025` |
+| Redis | `6379` | `redis://localhost:6379/0` |
+
+Bucket MinIO (`MINIO_BUCKET`) dibuat otomatis oleh service sekali-jalan `minio-init` setelah MinIO sehat.
 
 ## Skrip Root
 
