@@ -4,10 +4,14 @@ import { getSession, isSuperAdmin } from "@/lib/session";
 
 /**
  * Authenticated tenant group (company/office users).
- * Super admins are redirected to their own console.
+ * Unauthenticated visitors are sent to login; super admins go to their console.
  */
 export default function AppLayout() {
   const session = getSession();
+
+  if (!session) {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   if (isSuperAdmin(session)) {
     return <Redirect href="/(super-admin)/companies" />;

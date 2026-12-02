@@ -72,6 +72,17 @@ Route group tidak tampil di URL, jadi pola tautannya:
 Scheme didaftarkan di `app.json` (`"scheme": "assettrack"`) dan dipakai untuk
 QR Code serta notifikasi pada modul berikutnya.
 
+### Guard rute
+
+Setiap group punya `_layout.tsx` yang memeriksa sesi sebelum merender layar,
+sehingga deep link langsung ke layar privat tetap aman:
+
+| Kondisi sesi | `(auth)` | `(app)` | `(super-admin)` |
+|---|---|---|---|
+| `null` (belum login) | tetap | → `/(auth)/login` | → `/(auth)/login` |
+| `super_admin` | → `/(super-admin)/companies` | → `/(super-admin)/companies` | tetap |
+| user tenant | → `/(app)/dashboard` | tetap | → `/(app)/dashboard` |
+
 ## Catatan
 
 - Autentikasi belum ada (modul `02`); `src/lib/session.ts` selalu mengembalikan
