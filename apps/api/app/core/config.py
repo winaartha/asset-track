@@ -14,8 +14,9 @@ from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# apps/api/app/core/config.py -> repo root is four levels up.
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+# apps/api/app/core/config.py -> repo root is five levels up:
+#   config.py -> core -> app -> api -> apps -> <repo root>
+_REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
@@ -26,11 +27,20 @@ class Settings(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-        env_file=(_REPO_ROOT / ".env", _REPO_ROOT / ".env.example"),
+        # Only a real `.env` is loaded. `.env.example` is a template, not a
+        # fallback: including it would let template values override `.env` and
+        # leak dev defaults into non-dev environments. Field defaults below
+        # cover the "no .env yet" case.
+        env_file=_REPO_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
     )
+
+    @property
+    def repo_root(self) -> Path:
+        """Repository root directory (exposed for tests/tooling)."""
+        return _REPO_ROOT
 
     # --- General -----------------------------------------------------------
     environment: str = Field(default="development")

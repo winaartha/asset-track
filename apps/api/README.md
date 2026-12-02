@@ -52,6 +52,8 @@ cd apps/api
 .venv/bin/python -m alembic check                  # bandingkan model vs DB
 ```
 
-Sampai model domain pertama diperkenalkan (task `2.x`), `target_metadata`
-sengaja `None`, sehingga `alembic check` akan melaporkan "No new upgrade
-operations detected."
+Sampai model domain pertama diperkenalkan (task `2.x`), `alembic/env.py`
+memakai `target_metadata = MetaData()` (kosong, bukan `None`). Ini membuat
+`alembic check` tetap valid dan melaporkan "No new upgrade operations detected."
+Ketika model pertama ditambahkan, import `Base.metadata` ke `env.py` agar
+autogenerate dapat mendeteksi perubahan skema.
