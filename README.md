@@ -56,7 +56,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 
 Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
 
-Skeleton monorepo (task `1.1`) dan infrastruktur Docker Compose (task `1.2`) sudah tersedia. Langkah berikutnya: init role `app_user` RLS (task `1.3`).
+Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (task `1.2`), role RLS `app_user` (task `1.3`), dan kerangka backend FastAPI (task `2.1`) sudah tersedia. Langkah berikutnya: `core/config.py`, `core/database.py`, dan helper RLS (task `2.2`).
 
 ---
 
@@ -65,7 +65,7 @@ Skeleton monorepo (task `1.1`) dan infrastruktur Docker Compose (task `1.2`) sud
 ```text
 asset-track/
 ├── apps/
-│   ├── api/              # FastAPI Modular Monolith (Python 3.12+) — placeholder, dikerjakan di task 2.x
+│   ├── api/              # FastAPI Modular Monolith (Python 3.12+) — kerangka dari task 2.1
 │   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — placeholder, dikerjakan di task 3.x
 ├── packages/
 │   └── api-client/       # Klien TypeScript hasil codegen OpenAPI — placeholder, dikerjakan di task 3.3
