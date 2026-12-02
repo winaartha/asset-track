@@ -2,9 +2,9 @@
 
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
-Kerangka proyek (task `2.1`) dan engine sesi tenant-aware + helper RLS
-(task `2.2`) sudah tersedia. Berikutnya: exception handler & pagination
-(task `2.3`), lalu adapter storage/email & health check (task `2.4`).
+Kerangka proyek (task `2.1`), engine sesi tenant-aware + helper RLS (task `2.2`),
+serta format error baku + pagination (task `2.3`) sudah tersedia. Berikutnya:
+adapter storage/email & health check (task `2.4`).
 
 ## Struktur
 
@@ -33,6 +33,22 @@ apps/api/
   teraudit (login, register, undangan, Super Admin).
 - `RLS_POLICY_EXPRESSION` — ekspresi policy baku yang dipakai runtime dan
   helper migrasi (`app.db.rls.enable_tenant_rls`).
+
+## Format Error & Pagination
+
+Semua error API memakai envelope baku:
+
+```json
+{"error": {"code": "VALIDATION_ERROR", "message": "Data yang dikirim tidak valid.", "details": {"fields": [{"field": "limit", "message": "…", "type": "less_than_equal"}]}}}
+```
+
+Handler terpasang via `install_error_handlers(app)`: `AppError` (dan turunannya
+`NotFoundError`, `ValidationFailedError`, `ForbiddenError`, dst.),
+`HTTPException`, `RequestValidationError` (422), dan error tak terduga (500).
+
+Pagination: gunakan dependency `pagination_params` → `PaginationParams`
+(`limit` 1–100, `offset` ≥ 0) dan kembalikan `PaginatedResponse[T]`.
+`limit > 100` ditolak dengan 422.
 
 Integration test RLS (butuh PostgreSQL + role `app_user`):
 

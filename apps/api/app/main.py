@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from app.core.config import get_settings
 from app.core.database import dispose_engine
+from app.core.errors import install_error_handlers
 from app.modules import api_router
 
 
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    install_error_handlers(app)
     return app
 
 
