@@ -18,7 +18,7 @@
 - [x] 3.1 Inisialisasi proyek Expo TypeScript + Expo Router dengan route groups `(auth)`, `(app)`, dan `(super-admin)`
 - [x] 3.2 Setup TanStack Query, Zustand, `expo-secure-store`, dan Axios/Fetch client dengan interceptor token
 - [x] 3.3 Siapkan pipeline generasi tipe TypeScript dari OpenAPI FastAPI ke `packages/api-client`
-- [ ] 3.4 Bangun komponen reusable UI states: `LoadingState`, `EmptyState`, `ErrorState`, `ConfirmDialog`, `EntitlementLockBanner`, dan form error wrapper
+- [x] 3.4 Bangun komponen reusable UI states: `LoadingState`, `EmptyState`, `ErrorState`, `ConfirmDialog`, `EntitlementLockBanner`, dan form error wrapper
 
 ## 4. Verification & Testing
 

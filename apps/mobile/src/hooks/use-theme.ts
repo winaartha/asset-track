@@ -1,18 +1,18 @@
 import { useColorScheme } from "react-native";
 
-import { darkPalette, palette, type Palette } from "@/constants/theme";
 import { useThemeStore } from "@/store/theme-store";
+import { darkColors, lightColors, type ThemeColors } from "@/theme/tokens";
 
 export type ResolvedScheme = "light" | "dark";
 
 export type AppTheme = {
   scheme: ResolvedScheme;
-  colors: Palette;
+  colors: ThemeColors;
   isDark: boolean;
 };
 
 /**
- * Resolve the active palette from the stored mode and the OS appearance.
+ * Resolve the active token set from the stored mode and the OS appearance.
  * `mode === "system"` follows the device setting.
  */
 export function useTheme(): AppTheme {
@@ -24,7 +24,7 @@ export function useTheme(): AppTheme {
 
   return {
     scheme,
-    colors: scheme === "dark" ? darkPalette : palette,
+    colors: scheme === "dark" ? darkColors : lightColors,
     isDark: scheme === "dark",
   };
 }

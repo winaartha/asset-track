@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { spacing, typography } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -17,8 +17,10 @@ export function PlaceholderScreen({ title, description }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-      <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text>
+      <Text style={[typography.h2, styles.centered, { color: colors.textPrimary }]}>{title}</Text>
+      <Text style={[typography.bodySm, styles.centered, { color: colors.textMuted }]}>
+        {description}
+      </Text>
     </View>
   );
 }
@@ -31,13 +33,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.xl,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  description: {
-    fontSize: 14,
+  centered: {
     textAlign: "center",
   },
 });

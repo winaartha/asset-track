@@ -1,0 +1,216 @@
+/**
+ * Design tokens for the AssetTrack mobile app.
+ *
+ * Source of truth: `docs/design/style-guide.html` (section 09, "Token Siap
+ * Pakai untuk React Native"). Components read colors through `useTheme()` so
+ * light/dark mode stays consistent; this module itself has no React Native
+ * imports so it can be unit tested in Node.
+ */
+
+export type ThemeColors = {
+  background: string;
+  surface: string;
+  surfaceAlt: string;
+  border: string;
+  borderStrong: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  primary: string;
+  primaryHover: string;
+  primarySoft: string;
+  primaryBorder: string;
+  secondary: string;
+  secondarySoft: string;
+  accentIndigo: string;
+  success: string;
+  successBg: string;
+  successBorder: string;
+  warning: string;
+  warningBg: string;
+  warningBorder: string;
+  danger: string;
+  dangerBg: string;
+  dangerBorder: string;
+  info: string;
+  infoBg: string;
+  infoBorder: string;
+  neutral: string;
+  neutralBg: string;
+  neutralBorder: string;
+  /** Text/icon color on top of a filled primary/danger button. */
+  onPrimary: string;
+  onDanger: string;
+  /** Modal scrim. */
+  overlay: string;
+};
+
+/**
+ * Raw brand + semantic values (light mode). Kept separate from `lightColors`
+ * so the domain badge maps can reference them without a theme hook.
+ */
+export const palette = {
+  primary: "#2563EB",
+  primaryDark: "#1D4ED8",
+  primarySoft: "#EFF6FF",
+  secondary: "#0D9488",
+  accentIndigo: "#4F46E5",
+
+  success: "#16A34A",
+  successBg: "#DCFCE7",
+  warning: "#D97706",
+  warningBg: "#FEF3C7",
+  danger: "#DC2626",
+  dangerBg: "#FEE2E2",
+  info: "#0284C7",
+  infoBg: "#E0F2FE",
+  neutral: "#64748B",
+  neutralBg: "#F1F5F9",
+} as const;
+
+export const lightColors: ThemeColors = {
+  background: "#F8FAFC",
+  surface: "#FFFFFF",
+  surfaceAlt: "#F1F5F9",
+  border: "#E2E8F0",
+  borderStrong: "#CBD5E1",
+  textPrimary: "#0F172A",
+  textSecondary: "#475569",
+  textMuted: "#94A3B8",
+
+  primary: palette.primary,
+  primaryHover: palette.primaryDark,
+  primarySoft: palette.primarySoft,
+  primaryBorder: "#BFDBFE",
+  secondary: palette.secondary,
+  secondarySoft: "#F0FDFA",
+  accentIndigo: palette.accentIndigo,
+
+  success: palette.success,
+  successBg: palette.successBg,
+  successBorder: "#86EFAC",
+  warning: palette.warning,
+  warningBg: palette.warningBg,
+  warningBorder: "#FCD34D",
+  danger: palette.danger,
+  dangerBg: palette.dangerBg,
+  dangerBorder: "#FCA5A5",
+  info: palette.info,
+  infoBg: palette.infoBg,
+  infoBorder: "#7DD3FC",
+  neutral: palette.neutral,
+  neutralBg: palette.neutralBg,
+  neutralBorder: "#CBD5E1",
+
+  onPrimary: "#FFFFFF",
+  onDanger: "#FFFFFF",
+  overlay: "rgba(15, 23, 42, 0.45)",
+};
+
+export const darkColors: ThemeColors = {
+  background: "#0B1120",
+  surface: "#111827",
+  surfaceAlt: "#1E293B",
+  border: "#1F2937",
+  borderStrong: "#334155",
+  textPrimary: "#F8FAFC",
+  textSecondary: "#CBD5E1",
+  textMuted: "#64748B",
+
+  primary: "#3B82F6",
+  primaryHover: "#60A5FA",
+  primarySoft: "rgba(59, 130, 246, 0.16)",
+  primaryBorder: "rgba(59, 130, 246, 0.35)",
+  secondary: "#14B8A6",
+  secondarySoft: "rgba(20, 184, 166, 0.15)",
+  accentIndigo: palette.accentIndigo,
+
+  success: "#22C55E",
+  successBg: "rgba(34, 197, 94, 0.16)",
+  successBorder: "rgba(34, 197, 94, 0.35)",
+  warning: "#F59E0B",
+  warningBg: "rgba(245, 158, 11, 0.16)",
+  warningBorder: "rgba(245, 158, 11, 0.35)",
+  danger: "#EF4444",
+  dangerBg: "rgba(239, 68, 68, 0.16)",
+  dangerBorder: "rgba(239, 68, 68, 0.35)",
+  info: "#38BDF8",
+  infoBg: "rgba(56, 189, 248, 0.16)",
+  infoBorder: "rgba(56, 189, 248, 0.35)",
+  neutral: "#94A3B8",
+  neutralBg: "rgba(148, 163, 184, 0.14)",
+  neutralBorder: "rgba(148, 163, 184, 0.3)",
+
+  // Dark mode uses brighter accent fills, so buttons switch to dark ink to
+  // keep WCAG AA contrast (white on #3B82F6/#EF4444 would not pass).
+  onPrimary: "#0B1120",
+  onDanger: "#0B1120",
+  overlay: "rgba(0, 0, 0, 0.6)",
+};
+
+/** 4px base scale: xs 4, sm 8, md 12, lg 16, xl 24, xxl 32. */
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+} as const;
+
+export const radii = {
+  xs: 6,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  full: 9999,
+} as const;
+
+export type TypographyToken = {
+  fontSize: number;
+  lineHeight: number;
+  fontWeight: "400" | "500" | "600" | "700" | "800";
+};
+
+export const typography = {
+  display: { fontSize: 28, lineHeight: 34, fontWeight: "800" },
+  h1: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
+  h2: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
+  h3: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: "400" },
+  bodySm: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
+  caption: { fontSize: 11.5, lineHeight: 16, fontWeight: "600" },
+} as const satisfies Record<string, TypographyToken>;
+
+/** Minimum touch target from the style guide (buttons, inputs). */
+export const minTouchTarget = 44;
+
+export type BadgeToken = {
+  label: string;
+  color: string;
+  bg: string;
+};
+
+/** Physical condition (`condition`). */
+export const assetConditionBadge = {
+  good: { label: "Good", color: palette.success, bg: palette.successBg },
+  damaged: { label: "Damaged", color: palette.danger, bg: palette.dangerBg },
+  under_repair: { label: "Under Repair", color: palette.warning, bg: palette.warningBg },
+} as const satisfies Record<string, BadgeToken>;
+
+/** Operational status (`operational_status`). */
+export const assetStatusBadge = {
+  available: { label: "Available", color: palette.success, bg: palette.successBg },
+  borrowed: { label: "Borrowed", color: palette.info, bg: palette.infoBg },
+  under_maintenance: {
+    label: "Under Maintenance",
+    color: palette.warning,
+    bg: palette.warningBg,
+  },
+  retired: { label: "Retired", color: palette.neutral, bg: palette.neutralBg },
+  lost: { label: "Lost", color: palette.danger, bg: palette.dangerBg },
+} as const satisfies Record<string, BadgeToken>;
+
+export type AssetCondition = keyof typeof assetConditionBadge;
+export type AssetStatus = keyof typeof assetStatusBadge;

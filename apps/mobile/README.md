@@ -6,8 +6,8 @@ Fondasi navigasi (task `3.1`) dan data layer (task `3.2`) sudah tersedia: proyek
 Expo, Expo Router, tiga route group utama, deep link scheme `assettrack://`,
 TanStack Query, Zustand (auth + tema), token di secure storage, dan HTTP client
 dengan bearer token + error envelope. Task `3.3` menambahkan tipe DTO/endpoint
-type-safe dari OpenAPI (`@asset-track/api-client`). Komponen UI menyusul pada
-task `3.4`.
+type-safe dari OpenAPI (`@asset-track/api-client`). Task `3.4` menambahkan token
+tema lengkap (light/dark) dan komponen reusable untuk enam UI state wajib.
 
 ## Struktur
 
@@ -31,8 +31,10 @@ apps/mobile/
 │       ├── _layout.tsx
 │       └── companies.tsx
 ├── src/
-│   ├── components/             # komponen bersama
-│   ├── constants/              # theme.ts (light/dark), env.ts
+│   ├── components/
+│   │   ├── placeholder-screen.tsx
+│   │   └── ui/                 # 6 UI state components + Button/Skeleton
+│   ├── constants/env.ts        # EXPO_PUBLIC_API_URL (build-time)
 │   ├── hooks/use-theme.ts      # palet aktif (mode + preferensi OS)
 │   ├── lib/
 │   │   ├── api.ts              # endpoint typed dari @asset-track/api-client
@@ -45,7 +47,8 @@ apps/mobile/
 │   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
 │   │   └── token-store.ts      # simpan access & refresh token
 │   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
-│   └── store/                  # auth-store, auth (hooks), theme-store
+│   ├── store/                  # auth-store, auth (hooks), theme-store
+│   └── theme/tokens.ts         # warna light/dark, spacing, tipografi, badge
 ├── tests/                      # unit test Node (`npm test`)
 ├── app.json                    # Expo config (scheme: assettrack)
 ├── tsconfig.json
@@ -130,6 +133,38 @@ const health = await api.health.get(); // HealthResponse
 
 Jalankan `npm run generate:api-client` dari root repo setelah schema API
 berubah; `API_ROUTES` divalidasi terhadap schema generated saat compile-time.
+
+## Tema & Enam UI State
+
+Token desain ada di `src/theme/tokens.ts` (mirror `docs/design/style-guide.html`):
+
+- `lightColors` / `darkColors` — role warna (`background`, `surface`, `textPrimary`,
+  `dangerBg`, `dangerBorder`, …) yang dibaca lewat `useTheme()`; root Stack,
+  StatusBar, dan semua komponen ikut berganti saat mode berubah.
+- `spacing` (skala 4px), `radii`, `typography` (display/h1–h3/body/bodySm/caption),
+  `minTouchTarget = 44`.
+- `assetConditionBadge` vs `assetStatusBadge` — mapping badge kondisi fisik vs
+  status operasional, sesuai style guide.
+
+Komponen state reusable di `src/components/ui/` (barrel: `@/components/ui`):
+
+| State | Komponen | Catatan |
+|---|---|---|
+| 1. Loading | `LoadingState` + `Skeleton` | Skeleton shimmer seukuran kartu, tanpa layout shift |
+| 2. Empty | `EmptyState` | Ikon, judul, deskripsi, CTA opsional |
+| 3. Error | `ErrorState` | Pesan ramah + tombol *Retry* (bisa `retrying`) |
+| 4. Form validation | `TextField` | Border/latar merah + pesan inline, min height 44 |
+| 5. Confirmation | `ConfirmDialog` | Modal, tone danger/primary, backdrop & back membatalkan |
+| 6. Permission/Entitlement | `EntitlementLockBanner` | Tone `entitlement` (warning+CTA) atau `permission` (netral) |
+
+Contoh:
+
+```tsx
+import { ErrorState, TextField } from "@/components/ui";
+
+<ErrorState onRetry={() => refetch()} retrying={isFetching} />
+<TextField label="Email" error={errors.email} value={email} onChangeText={setEmail} />
+```
 
 ## Route & Deep Link
 
