@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "AssetTrack",
+    "slug": "asset-track",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "assettrack",
+    "ios": {
+      "bundleIdentifier": "com.assettrack.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.assettrack.app",
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

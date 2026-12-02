@@ -66,7 +66,7 @@ Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (task `1.2`), role 
 asset-track/
 ├── apps/
 │   ├── api/              # FastAPI Modular Monolith (Python 3.12+) — kerangka dari task 2.1
-│   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — placeholder, dikerjakan di task 3.x
+│   └── mobile/           # React Native + Expo + TypeScript (Expo Router) — scaffold dari task 3.1
 ├── packages/
 │   └── api-client/       # Klien TypeScript hasil codegen OpenAPI — placeholder, dikerjakan di task 3.3
 ├── docker/
@@ -108,7 +108,7 @@ Bucket MinIO (`MINIO_BUCKET`) dibuat otomatis oleh service sekali-jalan `minio-i
 
 | Skrip | Deskripsi |
 |---|---|
-| `npm run dev:mobile` | Menjalankan aplikasi Expo (setelah task `3.1`) |
+| `npm run dev:mobile` | Menjalankan aplikasi Expo (`apps/mobile`, task `3.1`) |
 | `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
 | `npm run generate:api-client` | Placeholder pipeline codegen OpenAPI → `packages/api-client` |
 | `npm run lint` / `npm run typecheck` | Menjalankan lint/typecheck di seluruh workspace |

@@ -2,22 +2,80 @@
 
 Aplikasi **React Native + Expo + TypeScript** (Expo Router) untuk AssetTrack.
 
-Folder ini masih berupa *placeholder* hasil task `1.1`. Inisialisasi proyek
-Expo, route groups `(auth)` / `(app)` / `(super-admin)`, TanStack Query, Zustand,
-dan `expo-secure-store` dikerjakan pada task `3.x` di
-[`openspec/changes/01-platform-foundation/tasks.md`](../../openspec/changes/01-platform-foundation/tasks.md).
+Fondasi navigasi (task `3.1`) sudah tersedia: proyek Expo, Expo Router, tiga
+route group utama, dan deep link scheme `assettrack://`. State management
+(TanStack Query/Zustand/secure-store) menyusul pada task `3.2`, komponen UI
+pada task `3.4`.
 
-Rencana struktur:
+## Struktur
 
 ```
 apps/mobile/
-├── app/
-│   ├── (auth)/          # login, register, verify, reset password
-│   ├── (app)/           # layar utama tenant
-│   └── (super-admin)/   # layar platform admin
+├── app/                        # file-based routes (Expo Router)
+│   ├── _layout.tsx             # root Stack + StatusBar
+│   ├── index.tsx               # entry: redirect sesuai role sesi
+│   ├── +not-found.tsx
+│   ├── (auth)/                 # publik
+│   │   ├── _layout.tsx
+│   │   ├── login.tsx
+│   │   ├── register.tsx
+│   │   ├── verify-email.tsx
+│   │   └── reset-password.tsx
+│   ├── (app)/                  # pengguna tenant (company/office)
+│   │   ├── _layout.tsx
+│   │   ├── dashboard.tsx
+│   │   └── assets.tsx
+│   └── (super-admin)/          # kondisional: hanya super_admin
+│       ├── _layout.tsx
+│       └── companies.tsx
 ├── src/
-│   ├── components/      # UI reusable (Loading/Empty/Error state, dll.)
-│   ├── hooks/
-│   └── stores/          # Zustand
+│   ├── components/             # komponen bersama
+│   ├── constants/theme.ts      # token dari docs/design/style-guide.html
+│   └── lib/session.ts          # seam sesi/role untuk guard rute
+├── app.json                    # Expo config (scheme: assettrack)
+├── tsconfig.json
 └── package.json
 ```
+
+## Menjalankan
+
+Dari root repo:
+
+```bash
+npm run dev:mobile          # expo start
+```
+
+Atau di folder ini:
+
+```bash
+npm start                   # expo start
+npm run android             # expo start --android
+npm run ios                 # expo start --ios
+npm run web                 # expo start --web
+npm run typecheck           # tsc --noEmit
+```
+
+## Route & Deep Link
+
+Route group tidak tampil di URL, jadi pola tautannya:
+
+| Deep link | Layar |
+|---|---|
+| `assettrack://login` | `(auth)/login` |
+| `assettrack://register` | `(auth)/register` |
+| `assettrack://verify-email?token=…` | `(auth)/verify-email` |
+| `assettrack://reset-password` | `(auth)/reset-password` |
+| `assettrack://dashboard` | `(app)/dashboard` |
+| `assettrack://assets` | `(app)/assets` |
+| `assettrack://companies` | `(super-admin)/companies` |
+
+Scheme didaftarkan di `app.json` (`"scheme": "assettrack"`) dan dipakai untuk
+QR Code serta notifikasi pada modul berikutnya.
+
+## Catatan
+
+- Autentikasi belum ada (modul `02`); `src/lib/session.ts` selalu mengembalikan
+  sesi kosong sehingga rute mengarah ke `(auth)/login`. Ganti isinya pada task
+  `3.2` tanpa mengubah guard di layout.
+- Semua layar masih memakai `PlaceholderScreen` agar navigasi bisa diuji lebih
+  dulu; UI sebenarnya dibangun per modul.
