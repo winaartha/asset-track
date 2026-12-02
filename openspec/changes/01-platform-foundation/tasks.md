@@ -11,7 +11,7 @@
 - [x] 2.1 Setup proyek Python 3.12 + FastAPI + Pydantic v2 + SQLAlchemy 2.0 async + Alembic
 - [x] 2.2 Implementasi `core/config.py`, `core/database.py`, serta helper `get_tenant_db()` (`SET LOCAL app.current_company_id`) dan `get_bypass_rls_db()` (`SET LOCAL app.bypass_rls = 'on'`)
 - [x] 2.3 Implementasi global exception handlers untuk format standar `{"error": {"code", "message", "details"}}` dan pagination schema (maks. 100 item)
-- [ ] 2.4 Implementasi adapter dasar `core/storage.py` (S3/MinIO) dan `core/email.py` (SMTP/Mailpit async) serta endpoint `GET /api/v1/health`
+- [x] 2.4 Implementasi adapter dasar `core/storage.py` (S3/MinIO) dan `core/email.py` (SMTP/Mailpit async) serta endpoint `GET /api/v1/health`
 
 ## 3. Mobile Foundation & Type-Safe Client (`apps/mobile` & `packages/api-client`)
 

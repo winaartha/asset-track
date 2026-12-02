@@ -3,8 +3,9 @@
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
 Kerangka proyek (task `2.1`), engine sesi tenant-aware + helper RLS (task `2.2`),
-serta format error baku + pagination (task `2.3`) sudah tersedia. Berikutnya:
-adapter storage/email & health check (task `2.4`).
+format error baku + pagination (task `2.3`), serta adapter storage/email dan
+endpoint health (task `2.4`) sudah tersedia. Modul `2.x` selesai; berikutnya
+fondasi mobile (task `3.x`).
 
 ## Struktur
 
@@ -49,6 +50,17 @@ Handler terpasang via `install_error_handlers(app)`: `AppError` (dan turunannya
 Pagination: gunakan dependency `pagination_params` → `PaginationParams`
 (`limit` 1–100, `offset` ≥ 0) dan kembalikan `PaginatedResponse[T]`.
 `limit > 100` ditolak dengan 422.
+
+## Storage, Email & Health
+
+- `app/core/storage.py` — `S3Storage` (aioboto3): `upload`, `delete`,
+  `presigned_get_url`, `healthcheck`. Konfigurasi `S3_*` di `.env`.
+- `app/core/email.py` — `EmailAdapter` (aiosmtplib): `send`, `send_safe`
+  (menelan error & log), `healthcheck`. Konfigurasi `SMTP_*` (Mailpit lokal).
+  Kirim email **setelah** transaksi bisnis commit agar kegagalan SMTP tidak
+  me-rollback data.
+- `GET /api/v1/health` — `200 OK` bila PostgreSQL & MinIO sehat, `503` (status
+  `degraded`) bila salah satu komponen down, dengan detail per komponen.
 
 Integration test RLS (butuh PostgreSQL + role `app_user`):
 
