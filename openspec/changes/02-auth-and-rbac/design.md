@@ -10,6 +10,7 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
 - Menyediakan alur lengkap onboarding `Register -> Verify Email -> Login -> Refresh -> Logout -> Reset Password`.
 - Menjalankan hash password Argon2id/bcrypt dan penyimpanan hash `refresh_tokens` di PostgreSQL.
 - Menyediakan RBAC guard terpusat (`require_roles`, `require_office_scope`) serta aturan hierarki role untuk mencegah *privilege escalation*.
+- Menyiapkan shell navigasi tenant `(app)/(tabs)` 5-slot (Home, Aset, QR FAB tengah, Pinjam, Menu/More), tipografi & badge role dari `docs/design/style-guide.html`, serta layar `Profile & Settings` (PRD Bagian 23) berbasis `@/theme/tokens` dan `@/components/ui`.
 
 **Non-Goals:**
 - Tidak mendukung OAuth sosial/SSO atau multi-company switching pada Versi 1.0.

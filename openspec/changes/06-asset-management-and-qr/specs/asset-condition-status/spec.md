@@ -37,3 +37,11 @@ Sistem MUST membatasi perubahan atau reaktivasi status terminal `retired` dan `l
 - **GIVEN** pengguna terotentikasi memiliki role `inventory_manager`
 - **WHEN** pengguna mencoba mengubah `operational_status` aset menjadi `retired` atau `lost`
 - **THEN** sistem menolak permintaan dengan HTTP `403 Forbidden`
+
+### Requirement: Pemisahan Visual Dual Badge Kondisi Fisik dan Status Operasional
+Aplikasi mobile MUST menampilkan `condition` (dengan penanda titik solid) dan `operational_status` sebagai dua badge terpisah pada daftar dan detail aset sesuai `docs/design/style-guide.html`.
+
+#### Scenario: Kartu aset menampilkan kondisi fisik dan status operasional terpisah
+- **GIVEN** aset memiliki kondisi `good` dan status operasional `borrowed`
+- **WHEN** pengguna melihat kartu aset pada Asset List atau halaman Asset Detail
+- **THEN** aplikasi menampilkan dua badge warna semantik terpisah untuk `Good` dan `Borrowed` bersama keterangan kantor pemilik dan lokasi fisik saat ini

@@ -15,9 +15,9 @@
 
 ## 3. Mobile Borrowing Screens (`apps/mobile`)
 
-- [ ] 3.1 Bangun layar Borrowing List (tab Masuk / Keluar / Aktif / Riwayat) dengan paywall upgrade prompt bila Free Tier
-- [ ] 3.2 Bangun layar Create Borrowing Request (pilih kantor asal, multi-select aset tersedia, tanggal pinjam/kembali, alasan)
-- [ ] 3.3 Bangun layar Borrowing Detail & Aksi Workflow (Approve/Reject, Mark Ready, Confirm Receive dengan opsi scan QR, Request Extension, Partial Return selector, dan Return Condition Inspection modal)
+- [ ] 3.1 Bangun layar Borrowing List & Borrowing History pada tab Pinjam `(app)/(tabs)` (tab Masuk / Keluar / Aktif / Riwayat, tambah token badge status peminjaman di `tokens.ts`: `Pending Approval`, `Approved`, `Ready for Handover`, `Borrowed`, `Partially Returned`, `Overdue`, `Completed`, `Rejected`/`Cancelled`/`Expired` sesuai `docs/design/style-guide.html` Bagian 03, `EntitlementLockBanner` paywall Free Tier / Soft Lock, serta `LoadingState`/`EmptyState`/`ErrorState`)
+- [ ] 3.2 Bangun layar Create Borrowing Request memakai `@/components/ui` (pilih kantor asal, multi-select aset tersedia dengan dual-badge kondisi vs status, `TextField` tanggal pinjam/kembali & alasan, maks 1 Primary CTA)
+- [ ] 3.3 Bangun layar Borrowing Detail & Aksi Workflow (Approve/Reject, Mark Ready, Confirm Receive dengan opsi scan QR, Request Extension, Partial Return selector, Return Condition Inspection modal, serta `ConfirmDialog` untuk aksi kritikal seperti Tolak/Cancel/Approve dan konfirmasi kondisi rusak/hilang sesuai `docs/design/style-guide.html`)
 
 ## 4. Verification & Testing
 

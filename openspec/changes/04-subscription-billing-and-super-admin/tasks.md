@@ -15,8 +15,8 @@
 ## 3. Super Admin API & Mobile Screens (`apps/api` & `apps/mobile`)
 
 - [ ] 3.1 Implementasi modul `/api/v1/super-admin/*` (daftar perusahaan & subscription, ubah status/plan perusahaan, kelola konfigurasi limit paket, trigger simulasi jatuh tempo untuk testing)
-- [ ] 3.2 Bangun layar mobile Subscription Management (status paket, progress bar kuota, perbandingan 3 tier, Checkout Simulator modal, riwayat invoice)
-- [ ] 3.3 Bangun route group `(super-admin)` di Expo Router (Daftar Perusahaan, Detail Subscription Tenant, Editor Konfigurasi Plan)
+- [ ] 3.2 Bangun layar mobile Subscription Management di Menu/More (tambah token badge paket `Free`/`Pro`/`Enterprise`/`Past Due` di `tokens.ts`, Quota Meter Card `tabular-nums`, perbandingan 3 tier, Checkout Simulator modal maks 1 Primary CTA, riwayat invoice, `ConfirmDialog` untuk downgrade/cancel, serta `LoadingState`/`ErrorState`/`EntitlementLockBanner` sesuai `docs/design/style-guide.html`)
+- [ ] 3.3 Bangun route group `(super-admin)` di Expo Router (Daftar Perusahaan, Detail Subscription Tenant, Editor Konfigurasi Plan) memakai `@/theme/tokens`, badge tier/status, `ConfirmDialog` untuk mutasi status/plan tenant, serta 6 UI states (`docs/design/style-guide.html`)
 
 ## 4. Verification & Testing
 

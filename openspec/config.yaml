@@ -15,3 +15,9 @@ context: |
     - Non-superuser DB role (app_user) so PostgreSQL RLS is enforced on every query.
     - Currency values use NUMERIC(15,2) / Python Decimal.
     - Asset Transfer (permanent ownership change) is deferred to Phase 2.
+  Mobile UI & Design Constraints (docs/design/style-guide.html & prd.md Bagian 23):
+    - Every mobile screen MUST use tokens from `apps/mobile/src/theme/tokens.ts` (`@/theme/tokens`, light/dark) and shared primitives from `@/components/ui` aligned with `docs/design/style-guide.html`.
+    - Typography uses Plus Jakarta Sans (headings), Inter (UI body), JetBrains Mono (asset codes/serials), and `tabular-nums` for currency values, depreciation metrics, and quota counts.
+    - Every screen MUST implement the 6 mandatory UI states (LoadingState, EmptyState, ErrorState, inline Form Validation TextField, ConfirmDialog for destructive/critical actions, and EntitlementLockBanner).
+    - Primary tenant navigation uses Expo Router `(app)/(tabs)` 5-slot Bottom Tab Bar (Home, Aset, central QR Scan FAB, Pinjam, Menu/More) separated from `(auth)` and conditional `(super-admin)` (no Employee/Office Member role).
+    - Physical `condition` and `operational_status` MUST always be rendered as two distinct badges; interactive controls use min touch target 44px and max 1 Primary CTA per screen/modal.

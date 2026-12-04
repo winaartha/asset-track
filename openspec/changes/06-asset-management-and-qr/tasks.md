@@ -14,10 +14,10 @@
 
 ## 3. Mobile Screens (`apps/mobile`)
 
-- [ ] 3.1 Bangun layar Asset List (search bar, filter kantor/kategori/kondisi/status, infinite scroll pagination, status & condition badges)
-- [ ] 3.2 Bangun layar Add/Edit Asset Form (validasi Zod untuk field wajib/kondisional penyusutan, image picker kamera/galeri)
-- [ ] 3.3 Bangun layar Asset Detail (galeri foto, informasi pemilik vs lokasi fisik, preview QR Code + tombol simpan/bagikan gambar, tab Riwayat Aktivitas)
-- [ ] 3.4 Bangun layar QR Code Scanner dengan `expo-camera`, penanganan izin kamera, dan navigasi otomatis ke Asset Detail
+- [ ] 3.1 Bangun layar Asset List pada tab Aset `(app)/(tabs)` (search bar, filter chip kantor/kategori/kondisi/status, infinite scroll pagination, kartu aset sesuai `docs/design/style-guide.html` Bagian 06 dengan kode `JetBrains Mono`, nilai buku `tabular-nums`, dual badge terpisah `assetConditionBadge` ber-titik solid vs `assetStatusBadge`, baris `Milik: <home_office> → Lokasi saat ini: <current_office>`, serta `LoadingState`/`EmptyState`/`ErrorState`/`EntitlementLockBanner`)
+- [ ] 3.2 Bangun layar Add/Edit Asset Form memakai `@/components/ui` (`TextField` validasi Zod inline merah, min height 44px, maks 1 Primary CTA, image picker kamera/galeri) sesuai `docs/design/style-guide.html`
+- [ ] 3.3 Bangun layar Asset Detail (galeri foto, informasi pemilik vs lokasi fisik, dual badge kondisi vs status, preview QR Code + tombol simpan/bagikan gambar, tab Riwayat Aktivitas, dan `ConfirmDialog` sebelum arsip / ubah status `retired` atau `lost`)
+- [ ] 3.4 Bangun layar QR Code Scanner terhubung dari tombol tengah QR FAB pada `(app)/(tabs)` dengan `expo-camera`, overlay kamera gelap + reticle terpandu (`assettrack://assets/<uuid>`), penanganan izin kamera (`EntitlementLockBanner`/permission prompt), dan navigasi otomatis ke Asset Detail sesuai `docs/design/style-guide.html` Bagian 08
 
 ## 4. Verification & Testing
 

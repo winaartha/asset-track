@@ -12,8 +12,8 @@
 
 ## 3. Mobile Screens (`apps/mobile`)
 
-- [ ] 3.1 Bangun layar Company Profile dan Manajemen Kategori Aset
-- [ ] 3.2 Bangun layar Office List, Create/Edit Office (tampilkan Entitlement Lock Banner + tombol Upgrade bila kuota kantor penuh), dan Office Detail
+- [ ] 3.1 Bangun layar Company Profile dan Manajemen Kategori Aset di Menu/More memakai `@/theme/tokens` & `@/components/ui` (`TextField` + Zod, `ConfirmDialog` saat hapus kategori, serta `LoadingState`/`EmptyState`/`ErrorState` sesuai `docs/design/style-guide.html`)
+- [ ] 3.2 Bangun layar Office List, Create/Edit Office (`TextField` + `EntitlementLockBanner` dengan CTA Upgrade bila kuota `max_offices` penuh atau Soft Lock), dan Office Detail (`ConfirmDialog` saat nonaktifkan kantor, `LoadingState`/`EmptyState`/`ErrorState` sesuai `docs/design/style-guide.html`)
 
 ## 4. Verification & Testing
 
