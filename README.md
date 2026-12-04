@@ -40,7 +40,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 - **Product Requirements Document (PRD)**: [`prd.md`](prd.md)
 - **Peta Induk SDD & Matriks Keterlacakan**: [`docs/sdd/README.md`](docs/sdd/README.md)
 - **Modul Spesifikasi OpenSpec (`openspec/changes/`)** *(disusun sesuai urutan pengerjaan)*:
-  1. [`01-platform-foundation`](openspec/changes/01-platform-foundation/proposal.md) — Monorepo, Docker Compose, FastAPI core, PostgreSQL RLS, Expo base
+  1. [`01-platform-foundation`](openspec/changes/archive/2026-12-05-01-platform-foundation/proposal.md) *(archived)* — Monorepo, Docker Compose, FastAPI core, PostgreSQL RLS, Expo base
   2. [`02-auth-and-rbac`](openspec/changes/02-auth-and-rbac/proposal.md) — Autentikasi JWT/Refresh, verifikasi/reset email, RBAC, undangan user
   3. [`03-notifications-center`](openspec/changes/03-notifications-center/proposal.md) — In-App & Email Notification Dispatcher
   4. [`04-subscription-billing-and-super-admin`](openspec/changes/04-subscription-billing-and-super-admin/proposal.md) — Entitlement Guard, 3 tier paket, Billing Simulator, Soft Lock, Super Admin
