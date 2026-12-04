@@ -1,9 +1,9 @@
 # Tasks
 
-## 1. Database Schema (`apps/api`)
+## 1. Organization Schema Verification & Extensions (`apps/api`)
 
-- [ ] 1.1 Buat migrasi Alembic untuk tabel `companies`, `offices`, dan `asset_categories` lengkap dengan RLS policy dan unique index `(company_id, lower(name))` serta `(company_id, code)`
-- [ ] 1.2 Tambahkan helper seeder 4 kategori default (`Elektronik & IT`, `Furnitur`, `Kendaraan`, `Peralatan Kantor`) yang dipanggil saat registrasi perusahaan
+- [ ] 1.1 Verifikasi & lengkapi skema `companies`, `offices`, dan `asset_categories` (dari migrasi bootstrap Modul `02`): pastikan constraint RLS, unique index `(company_id, lower(name))` pada `asset_categories`, unique index `(company_id, code)` pada `offices`, serta kolom profil organisasi siap digunakan modul `companies` & `offices`
+- [ ] 1.2 Verifikasi helper seeder 4 kategori default (`Elektronik & IT`, `Furnitur`, `Kendaraan`, `Peralatan Kantor`) dari onboarding Modul `02` dan siapkan aturan integritas kategori terpakai serta penonaktifan kantor utama/beraset aktif
 
 ## 2. Backend API (`apps/api`)
 

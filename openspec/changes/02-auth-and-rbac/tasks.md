@@ -2,7 +2,7 @@
 
 ## 1. Database Schema & Security Utilities (`apps/api`)
 
-- [ ] 1.1 Buat migrasi Alembic untuk tabel inti bootstrap (`subscription_plans` + seeder 3 tier awal, `companies`, `offices`, `asset_categories`, `subscriptions`), serta `users`, `refresh_tokens`, `user_invitations`, dan enum `user_role` (`super_admin`, `company_owner`, `company_admin`, `office_admin`, `inventory_manager`)
+- [ ] 1.1 Buat migrasi Alembic untuk tabel inti bootstrap (`subscription_plans` + seeder 3 tier awal, `companies`, `offices` dengan unique index `(company_id, code)`, `asset_categories` dengan unique index `(company_id, lower(name))` + helper seeder 4 kategori default, `subscriptions`), serta `users`, `refresh_tokens`, `user_invitations`, dan enum `user_role` (`super_admin`, `company_owner`, `company_admin`, `office_admin`, `inventory_manager`)
 - [ ] 1.2 Terapkan PostgreSQL RLS policy pada tabel tenant awal (`offices`, `asset_categories`, `subscriptions`, `user_invitations`) dan constraint integritas role-vs-office (`office_id` wajib untuk `office_admin`/`inventory_manager`, null untuk level company/platform)
 - [ ] 1.3 Implementasi `core/security.py` (Argon2id/bcrypt password hashing, JWT sign/verify, SHA-256 token hashing)
 
