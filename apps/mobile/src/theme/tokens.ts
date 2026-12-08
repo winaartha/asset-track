@@ -66,6 +66,8 @@ export const palette = {
   infoBg: "#E0F2FE",
   neutral: "#64748B",
   neutralBg: "#F1F5F9",
+  purple: "#7C3AED",
+  purpleBg: "#EDE9FE",
 } as const;
 
 export const lightColors: ThemeColors = {
@@ -190,6 +192,7 @@ export type BadgeToken = {
   label: string;
   color: string;
   bg: string;
+  border?: string;
 };
 
 /** Physical condition (`condition`). */
@@ -214,3 +217,39 @@ export const assetStatusBadge = {
 
 export type AssetCondition = keyof typeof assetConditionBadge;
 export type AssetStatus = keyof typeof assetStatusBadge;
+
+/** RBAC role badges (style guide section 03). */
+export const roleBadge = {
+  super_admin: {
+    label: "Super Admin",
+    color: palette.purple,
+    bg: palette.purpleBg,
+    border: "#C4B5FD",
+  },
+  company_owner: {
+    label: "Company Owner",
+    color: palette.primary,
+    bg: palette.primarySoft,
+    border: "#BFDBFE",
+  },
+  company_admin: {
+    label: "Company Admin",
+    color: palette.info,
+    bg: palette.infoBg,
+    border: "#7DD3FC",
+  },
+  office_admin: {
+    label: "Office Admin",
+    color: palette.success,
+    bg: palette.successBg,
+    border: "#86EFAC",
+  },
+  inventory_manager: {
+    label: "Inventory Manager",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+} as const satisfies Record<string, BadgeToken>;
+
+export type RoleKey = keyof typeof roleBadge;

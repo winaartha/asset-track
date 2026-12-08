@@ -16,8 +16,8 @@
 
 - [x] 3.1 Bangun layar `(auth)`: Login, Register (+ input nama perusahaan & kantor pertama), Verify Email notice, Forgot Password, dan Reset Password memakai `@/theme/tokens` & `@/components/ui` (`TextField` validasi Zod inline, `Button` min height 44px, maks 1 Primary CTA, `ErrorState`) sesuai `docs/design/style-guide.html`
 - [x] 3.2 Implementasi single-flight refresh token interceptor di API client (`setTokenRefreshHandler`) dan auto-redirect saat sesi berakhir
-- [ ] 3.3 Bangun layar User Management di menu More (daftar anggota dengan badge role RBAC sesuai `docs/design/style-guide.html`, form undang anggota dengan pilihan role sesuai kewenangan aktor, ubah role/nonaktifkan user lewat `ConfirmDialog`, serta `LoadingState`/`EmptyState`/`ErrorState`/`EntitlementLockBanner`)
-- [ ] 3.4 Implementasi shell navigasi `(app)/(tabs)` 5-slot (Home, Aset, tombol tengah QR FAB, Pinjam, Menu/More) sesuai `docs/design/style-guide.html` Bagian 08 & `prd.md` Bagian 23, muat font `Plus Jakarta Sans`/`Inter`/`JetBrains Mono`, tambah token badge role RBAC di `src/theme/tokens.ts`, dan bangun layar `Profile & Settings` (profil, ubah password, toggle light/dark/system, logout dengan `ConfirmDialog`)
+- [x] 3.3 Bangun layar User Management di menu More (daftar anggota dengan badge role RBAC sesuai `docs/design/style-guide.html`, form undang anggota dengan pilihan role sesuai kewenangan aktor, ubah role/nonaktifkan user lewat `ConfirmDialog`, serta `LoadingState`/`EmptyState`/`ErrorState`/`EntitlementLockBanner`)
+- [ ] 3.4 Implementasi shell navigasi `(app)/(tabs)` 5-slot (Home, Aset, tombol tengah QR FAB, Pinjam, Menu/More) sesuai `docs/design/style-guide.html` Bagian 08 & `prd.md` Bagian 23, muat font `Plus Jakarta Sans`/`Inter`/`JetBrains Mono`, tambah token badge role RBAC di `src/theme/tokens.ts` (sudah ditambahkan pada 3.3), dan bangun layar `Profile & Settings` (profil, ubah password, toggle light/dark/system, logout dengan `ConfirmDialog`)
 
 ## 4. Verification & Testing
 

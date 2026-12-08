@@ -2,12 +2,12 @@
 
 Aplikasi **React Native + Expo + TypeScript** (Expo Router) untuk AssetTrack.
 
-Fondasi navigasi (task `3.1`) dan data layer (task `3.2`) sudah tersedia: proyek
-Expo, Expo Router, tiga route group utama, deep link scheme `assettrack://`,
-TanStack Query, Zustand (auth + tema), token di secure storage, dan HTTP client
-dengan bearer token + error envelope. Task `3.3` menambahkan tipe DTO/endpoint
-type-safe dari OpenAPI (`@asset-track/api-client`). Task `3.4` menambahkan token
-tema lengkap (light/dark) dan komponen reusable untuk enam UI state wajib.
+Proyek Expo sudah menyiapkan Expo Router, tiga route group utama, deep link
+scheme `assettrack://`, TanStack Query, Zustand (auth + tema), token di secure
+storage, HTTP client dengan bearer token + single-flight refresh, dan komponen
+enam UI state wajib. Modul `02-auth-and-rbac` melengkapi layar autentikasi
+(task `3.1`), rotasi refresh token (task `3.2`), dan manajemen anggota di menu
+More (task `3.3`).
 
 Modul `02-auth-and-rbac` task `3.1` mengganti placeholder route `(auth)` dengan
 layar Login, Register (perusahaan + kantor pertama), Verifikasi Email, Lupa Kata
@@ -177,9 +177,49 @@ Alur:
   apakah sebuah email terdaftar.
 - **Reset Kata Sandi** — token + kata sandi baru + konfirmasi; validasi
   kecocokan dilakukan di klien sebelum memanggil API.
+- **Terima Undangan** — token dari deep link (`?token=`) atau tempel manual,
+  nama, kata sandi, dan konfirmasi; sukses mengaktifkan akun lalu mengarahkan
+  ke Login (endpoint undangan tidak menerbitkan token sesi).
 
 Semua aturan form ada di `src/lib/validation/auth.ts` dan dicerminkan dari
 `apps/api/app/modules/auth/schemas.py` (panjang, komposisi password, kode kantor).
+Skema undangan/terima undangan ada di `src/lib/validation/users.ts`.
+
+## Manajemen Anggota (task 3.3)
+
+Menu **More** (`app/(app)/more.tsx`) menampilkan profil singkat, badge role, dan
+pintu masuk **Anggota & Undangan**. Hanya `company_owner`, `company_admin`, dan
+`office_admin` melihat pintu masuk itu; role lain mendapat
+`EntitlementLockBanner` bertone `permission`.
+
+| Layar | File | Isi |
+|---|---|---|
+| Daftar anggota | `app/(app)/users.tsx` | Pencarian, filter role/status, pagination, badge role + status, ubah role, aktif/nonaktifkan |
+| Undang anggota | `app/(app)/invite-member.tsx` | Email + pilihan role sesuai kewenangan aktor + kantor untuk role office-scoped |
+| Terima undangan | `app/(auth)/accept-invitation.tsx` | Token (deep link/manual), nama, kata sandi, konfirmasi |
+
+Aturan UI (backend tetap sumber kebenaran):
+
+- **Role badge** — `roleBadge` di `src/theme/tokens.ts` memetakan lima role ke
+  warna style guide (Super Admin ungu, Company Owner primary, Company Admin
+  info, Office Admin success, Inventory Manager netral).
+- **Matriks role** — `src/lib/user-management.ts` mencerminkan
+  `apps/api/app/core/rbac.py`: aktor tidak pernah bisa memberi role setara/lebih
+  tinggi, `company_admin` tidak bisa memberi `company_admin`, dan `office_admin`
+  hanya `inventory_manager` di kantornya. Form undangan hanya menampilkan role
+  yang boleh diberikan.
+- **Konfirmasi wajib** — ubah role dan nonaktifkan/aktifkan anggota selalu lewat
+  `ConfirmDialog` (style guide state 5); penonaktifan memakai tone danger dan
+  menjelaskan bahwa sesi aktif dicabut.
+- **Kuota** — bila API membalas `403 USER_QUOTA_EXCEEDED`, layar menampilkan
+  `EntitlementLockBanner` bertone `entitlement` berisi `used / limit` (dari
+  `details`), baik saat mengirim undangan maupun saat re-aktivasi anggota.
+- **State wajib** — `LoadingState` (skeleton), `EmptyState` (tanpa anggota /
+  filter kosong), `ErrorState` (gagal muat + retry), dan `EntitlementLockBanner`
+  (role tidak berwenang atau kuota penuh).
+
+Pemilihan kantor memakai endpoint read-only `GET /api/v1/offices`; CRUD kantor
+penuh akan dibangun pada modul `05-organization-and-offices`.
 
 ## Tema & Enam UI State
 
@@ -192,6 +232,8 @@ Token desain ada di `src/theme/tokens.ts` (mirror `docs/design/style-guide.html`
   `minTouchTarget = 44`.
 - `assetConditionBadge` vs `assetStatusBadge` — mapping badge kondisi fisik vs
   status operasional, sesuai style guide.
+- `roleBadge` — mapping lima role RBAC ke label/warna/border badge, dipakai
+  `RoleBadge` di layar anggota dan menu More.
 
 Komponen state reusable di `src/components/ui/` (barrel: `@/components/ui`):
 
@@ -223,6 +265,10 @@ Route group tidak tampil di URL, jadi pola tautannya:
 | `assettrack://register` | `(auth)/register` |
 | `assettrack://verify-email?token=…` | `(auth)/verify-email` |
 | `assettrack://reset-password` | `(auth)/reset-password` |
+| `assettrack://accept-invitation?token=…` | `(auth)/accept-invitation` |
+| `assettrack://more` | `(app)/more` |
+| `assettrack://users` | `(app)/users` |
+| `assettrack://invite-member` | `(app)/invite-member` |
 | `assettrack://dashboard` | `(app)/dashboard` |
 | `assettrack://assets` | `(app)/assets` |
 | `assettrack://companies` | `(super-admin)/companies` |
@@ -243,14 +289,13 @@ sehingga deep link langsung ke layar privat tetap aman:
 
 ## Catatan
 
-- Belum ada layar login nyata (modul `02`). Selama `session` kosong, semua rute
-  privat mengarah ke `(auth)/login`; begitu `signIn()` dipanggil, guard langsung
-  membuka group yang sesuai.
-- Login pada task `3.2` masih berupa seam: `useAuthStore().signIn(session, { accessToken, refreshToken })`
-  dan `signOut()`. Modul `02` tinggal memanggil `apiClient.post("/auth/login", …)`
-  lalu `setTokenRefreshHandler()`.
-- Semua layar masih memakai `PlaceholderScreen` agar navigasi bisa diuji lebih
-  dulu; UI sebenarnya dibangun per modul.
+- Task `3.4` akan mengganti `more.tsx` sederhana ini dengan shell tab 5-slot
+  (Home, Aset, QR FAB, Pinjam, Menu) dan memindahkan profil/tema/ubah kata sandi
+  ke layar **Profile & Settings**.
+- Badge role dan komponen anggota sudah memakai token tema, jadi shell tab
+  tinggal mengimpor komponen yang sama.
+- Entry `(app)/dashboard` menyediakan tautan sementara ke More agar manajemen
+  anggota bisa diuji sebelum tab bar tersedia.
 
 ## Test
 
@@ -264,4 +309,8 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   refresh token hilang, `signIn`, `signOut`.
 - `tests/token-store.test.ts`, `tests/session.test.ts`, `tests/api-error.test.ts`,
   `tests/theme-store.test.ts`.
+- `tests/user-management.test.ts` — matriks role anti-escalation, default role
+  paling rendah, badge role, dan parsing detail `USER_QUOTA_EXCEEDED`.
+- `tests/user-validation.test.ts` — skema undangan per peran aktor, aturan
+  kantor untuk role office-scoped, dan validasi terima undangan.
 

@@ -49,6 +49,10 @@ export default function LoginScreen() {
       footer={
         <View style={styles.footerRow}>
           <TextLink label="Belum punya akun? Daftar" onPress={() => router.push("/(auth)/register")} />
+          <TextLink
+            label="Punya token undangan? Terima undangan"
+            onPress={() => router.push("/(auth)/accept-invitation")}
+          />
         </View>
       }
     >
@@ -123,6 +127,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   footerRow: {
     alignItems: "center",
+    gap: spacing.xs,
   },
   forgot: {
     alignSelf: "flex-end",

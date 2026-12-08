@@ -47,6 +47,25 @@ test("the generated declaration includes every auth endpoint", () => {
   assert.match(schema, /office_code: string/);
 });
 
+test("the generated declaration includes member management endpoints", () => {
+  const schema = readFileSync(new URL("../src/generated/schema.d.ts", import.meta.url), "utf8");
+
+  for (const path of [
+    "/api/v1/users",
+    "/api/v1/users/{user_id}/role",
+    "/api/v1/users/{user_id}/status",
+    "/api/v1/invitations",
+    "/api/v1/invitations/accept",
+    "/api/v1/offices",
+  ]) {
+    assert.match(schema, new RegExp(`"${path}"`));
+  }
+
+  assert.match(schema, /PaginatedResponse_UserSummary_: \{/);
+  assert.match(schema, /InvitationCreateRequest: \{/);
+  assert.match(schema, /OfficeSummary: \{/);
+});
+
 test("auth.login() posts credentials to the public endpoint", async () => {
   const calls: Array<{ path: string; body: unknown; options?: unknown }> = [];
   const http = {
@@ -70,6 +89,9 @@ test("auth.login() posts credentials to the public endpoint", async () => {
           is_email_verified: true,
         },
       } as T;
+    },
+    async patch<T>(): Promise<T> {
+      throw new Error("unexpected PATCH");
     },
   };
 
@@ -104,6 +126,9 @@ test("health().get() calls the public endpoint through the transport", async () 
     async post<T>(): Promise<T> {
       throw new Error("unexpected POST");
     },
+    async patch<T>(): Promise<T> {
+      throw new Error("unexpected PATCH");
+    },
   };
 
   const api = createApiClient(http);
@@ -122,7 +147,104 @@ test("transport errors bubble up untouched", async () => {
     async post<T>(): Promise<T> {
       throw new Error("NETWORK_ERROR");
     },
+    async patch<T>(): Promise<T> {
+      throw new Error("NETWORK_ERROR");
+    },
   };
 
   await assert.rejects(createApiClient(http).health.get(), /NETWORK_ERROR/);
+});
+
+test("users.list() forwards filters and members use PATCH", async () => {
+  const calls: Array<{
+    method: string;
+    path: string;
+    body?: unknown;
+    options?: { auth?: boolean; query?: Record<string, unknown> };
+  }> = [];
+  const member = {
+    id: "user-2",
+    name: "Admin",
+    email: "admin@example.com",
+    role: "company_admin",
+    company_id: "company-1",
+    office_id: null,
+    office_name: null,
+    is_active: true,
+    is_email_verified: true,
+    last_login_at: null,
+    created_at: "2026-12-08T00:00:00Z",
+  };
+  const http = {
+    async get<T>(path: string, options?: { auth?: boolean; query?: Record<string, unknown> }) {
+      calls.push({ method: "GET", path, options });
+      return { items: [member], total: 1, limit: 20, offset: 0 } as T;
+    },
+    async post<T>(): Promise<T> {
+      throw new Error("unexpected POST");
+    },
+    async patch<T>(path: string, body?: unknown, options?: { auth?: boolean }) {
+      calls.push({ method: "PATCH", path, body, options });
+      return member as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.users.list({ search: "adm", is_active: true, limit: 20 });
+  await api.users.updateRole("user-2", { role: "office_admin", office_id: "office-1" });
+  await api.users.updateStatus("user-2", { is_active: false });
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      path: "/users",
+      options: { query: { limit: 20, search: "adm", is_active: true } },
+    },
+    {
+      method: "PATCH",
+      path: "/users/user-2/role",
+      body: { role: "office_admin", office_id: "office-1" },
+      options: undefined,
+    },
+    {
+      method: "PATCH",
+      path: "/users/user-2/status",
+      body: { is_active: false },
+      options: undefined,
+    },
+  ]);
+});
+
+test("invitations.accept() is public and offices.list() is authenticated", async () => {
+  const calls: Array<{ method: string; path: string; options?: { auth?: boolean } }> = [];
+  const http = {
+    async get<T>(path: string, options?: { auth?: boolean }): Promise<T> {
+      calls.push({ method: "GET", path, options });
+      return [] as T;
+    },
+    async post<T>(path: string, _body?: unknown, options?: { auth?: boolean }): Promise<T> {
+      calls.push({ method: "POST", path, options });
+      return { message: "ok", user: { id: "user-3" } } as T;
+    },
+    async patch<T>(): Promise<T> {
+      throw new Error("unexpected PATCH");
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.offices.list();
+  await api.invitations.accept({
+    token: "invite-token",
+    name: "Anggota Baru",
+    password: "Rahasia123",
+  });
+
+  assert.deepEqual(calls, [
+    { method: "GET", path: "/offices", options: undefined },
+    {
+      method: "POST",
+      path: "/invitations/accept",
+      options: { auth: false },
+    },
+  ]);
 });
