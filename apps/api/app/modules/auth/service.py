@@ -24,6 +24,7 @@ from app.core.errors import (
     ForbiddenError,
     InvalidTokenError,
     UnauthorizedError,
+    ValidationFailedError,
 )
 from app.core.security import (
     create_access_token,
@@ -523,10 +524,63 @@ async def reset_password(
     return user
 
 
+async def change_password(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    current_password: str,
+    new_password: str,
+    settings: Settings,
+    user_agent: str | None,
+    ip_address: str | None,
+) -> IssuedSession:
+    """Rotate the password of the authenticated user (task 3.4).
+
+    The current device receives a fresh token pair so the user is not logged
+    out; every other refresh-token family is revoked because the old password
+    may have leaked. The caller has already been authenticated by
+    ``get_current_user``; this re-checks the current password so a stolen access
+    token alone cannot take over the account.
+    """
+
+    user = await session.get(User, user_id)
+    if user is None:
+        raise UnauthorizedError(
+            "Sesi tidak lagi valid. Silakan login kembali.",
+            code="INVALID_TOKEN",
+        )
+    if not verify_password(current_password, user.password_hash):
+        raise ValidationFailedError(
+            "Kata sandi saat ini salah.",
+            code="INVALID_CURRENT_PASSWORD",
+        )
+    if verify_password(new_password, user.password_hash):
+        raise ValidationFailedError(
+            "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+            code="PASSWORD_UNCHANGED",
+        )
+
+    now = datetime.now(UTC)
+    user.password_hash = hash_password(new_password)
+    await _revoke_refresh_tokens(session, user_id=user.id, now=now)
+    issued = _issue_session(
+        session,
+        user,
+        settings,
+        now=now,
+        family_id=uuid.uuid4(),
+        user_agent=user_agent,
+        ip_address=ip_address,
+    )
+    await session.commit()
+    return issued
+
+
 __all__ = [
     "DEFAULT_OFFICE_CODE",
     "IssuedSession",
     "RegistrationResult",
+    "change_password",
     "create_password_reset_token",
     "login",
     "logout",

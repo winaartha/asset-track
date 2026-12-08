@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { minTouchTarget, radii, spacing } from "@/theme/tokens";
+import { fontFamilies, minTouchTarget, radii, spacing } from "@/theme/tokens";
 
 export type TextFieldProps = Omit<TextInputProps, "style"> & {
   label?: string;
@@ -103,6 +103,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
   },
   inputWrap: {
     position: "relative",
@@ -115,6 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     borderWidth: 1,
     fontSize: 14,
+    fontFamily: fontFamilies.body,
   },
   inputWithAccessory: {
     paddingRight: 60,
@@ -129,5 +131,6 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 12,
     fontWeight: "500",
+    fontFamily: fontFamilies.bodyMedium,
   },
 });

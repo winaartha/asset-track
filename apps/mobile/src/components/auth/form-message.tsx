@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { radii, spacing } from "@/theme/tokens";
+import { fontFamilies, radii, spacing } from "@/theme/tokens";
 
 export type FormMessageTone = "error" | "success" | "info";
 
@@ -48,5 +48,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
     lineHeight: 18,
+    fontFamily: fontFamilies.bodyMedium,
   },
 });

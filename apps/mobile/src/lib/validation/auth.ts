@@ -72,8 +72,24 @@ export const verifyEmailSchema = z.object({
   token: z.string().trim().min(1, "Token verifikasi wajib diisi."),
 });
 
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, "Kata sandi saat ini wajib diisi."),
+    password: passwordSchema,
+    confirm_password: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((values) => values.password === values.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak sama dengan kata sandi baru.",
+  })
+  .refine((values) => values.password !== values.current_password, {
+    path: ["password"],
+    message: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+  });
+
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

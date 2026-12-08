@@ -46,6 +46,7 @@ export const API_ROUTES = {
     verifyEmail: "/auth/verify-email",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
+    changePassword: "/auth/change-password",
     me: "/auth/me",
   },
   users: "/users",
@@ -85,6 +86,7 @@ export type LogoutRequest = components["schemas"]["LogoutRequest"];
 export type VerifyEmailRequest = components["schemas"]["VerifyEmailRequest"];
 export type ForgotPasswordRequest = components["schemas"]["ForgotPasswordRequest"];
 export type ResetPasswordRequest = components["schemas"]["ResetPasswordRequest"];
+export type ChangePasswordRequest = components["schemas"]["ChangePasswordRequest"];
 export type MessageResponse = components["schemas"]["MessageResponse"];
 export type UserProfile = components["schemas"]["UserProfile"];
 export type UserRole = components["schemas"]["UserRole"];
@@ -157,6 +159,11 @@ export type ApiClient = {
       body: ResetPasswordRequest,
       options?: ApiRequestOptions,
     ): Promise<MessageResponse>;
+    /** `POST /api/v1/auth/change-password` — rotate the current user's password. */
+    changePassword(
+      body: ChangePasswordRequest,
+      options?: ApiRequestOptions,
+    ): Promise<LoginResponse>;
     /** `GET /api/v1/auth/me` — current user plus company/office metadata. */
     me(options?: ApiRequestOptions): Promise<MeResponse>;
   };
@@ -220,6 +227,8 @@ export function createApiClient(http: ApiTransport): ApiClient {
           ...options,
           auth: false,
         }),
+      changePassword: (body, options) =>
+        http.post<LoginResponse>(API_ROUTES.auth.changePassword, body, options),
       me: (options) => http.get<MeResponse>(API_ROUTES.auth.me, { ...options, auth: true }),
     },
     users: {

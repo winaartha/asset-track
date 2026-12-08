@@ -5,11 +5,15 @@ import {
   assetConditionBadge,
   assetStatusBadge,
   darkColors,
+  fontFamilies,
   lightColors,
   minTouchTarget,
   palette,
   radii,
+  rbacRoleBadge,
+  roleBadge,
   spacing,
+  tabularNums,
   typography,
 } from "../src/theme/tokens.ts";
 
@@ -110,4 +114,25 @@ test("operational status badges cover the five statuses", () => {
   assert.equal(assetStatusBadge.borrowed.color, palette.info);
   assert.equal(assetStatusBadge.lost.bg, palette.dangerBg);
   assert.equal(assetStatusBadge.retired.color, palette.neutral);
+});
+
+test("RBAC badges and typography/font tokens are wired for the tab shell", () => {
+  assert.deepEqual(Object.keys(roleBadge).sort(), [
+    "company_admin",
+    "company_owner",
+    "inventory_manager",
+    "office_admin",
+    "super_admin",
+  ]);
+  assert.equal(rbacRoleBadge, roleBadge);
+  assert.equal(roleBadge.super_admin.color, palette.purple);
+  assert.equal(roleBadge.company_owner.color, palette.primary);
+  assert.equal(roleBadge.company_admin.color, palette.info);
+  assert.equal(roleBadge.office_admin.color, palette.success);
+  assert.equal(roleBadge.inventory_manager.color, palette.neutral);
+
+  assert.equal(typography.display.fontFamily, fontFamilies.displayExtra);
+  assert.equal(typography.body.fontFamily, fontFamilies.body);
+  assert.equal(typography.mono.fontFamily, fontFamilies.monoMedium);
+  assert.deepEqual(tabularNums.fontVariant, ["tabular-nums"]);
 });

@@ -35,7 +35,7 @@ import {
   type InviteMemberFormValues,
 } from "@/lib/validation/users";
 import { useSession } from "@/store/auth";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 type InviteResult = {
   email: string;
@@ -316,7 +316,15 @@ function InviteSuccess({
           <Text style={[typography.h1, { color: colors.textPrimary }]}>Undangan Terkirim</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             Email undangan sudah dikirim ke{" "}
-            <Text style={{ color: colors.textPrimary, fontWeight: "600" }}>{result.email}</Text>.
+            <Text
+              style={{
+                color: colors.textPrimary,
+                fontWeight: "600",
+                fontFamily: fontFamilies.bodySemi,
+              }}
+            >
+              {result.email}
+            </Text>.
             Penerima perlu membuka tautan di email untuk mengaktifkan akun.
           </Text>
         </View>

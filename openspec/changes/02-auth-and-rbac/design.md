@@ -74,6 +74,15 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
      agar partial unique index `(company_id, lower(email))` tidak menyisakan
      konflik.
 
+7. **Ubah Kata Sandi dari Profil Mempertahankan Sesi Perangkat Ini**
+   - `POST /api/v1/auth/change-password` mewajibkan `current_password` yang
+     benar meski pemanggil sudah memegang access token, sehingga token yang
+     dicuri saja tidak cukup untuk mengambil alih akun.
+   - Seluruh refresh token lama dicabut, lalu endpoint menerbitkan pasangan
+     access/refresh baru untuk perangkat yang sedang dipakai. Mobile menyimpan
+     token baru di `authStore` sehingga pengguna tidak perlu login ulang,
+     sementara perangkat lain langsung kehilangan sesi.
+
 ## Risks / Trade-offs
 
 - **User yang dinonaktifkan masih memegang Access Token hingga 15 menit** → Mitigasi: `get_current_user` memvalidasi `is_active` pengguna dan status perusahaan melalui query/cache singkat, atau masa aktif access token dibuat pendek (15 menit) dengan interceptor refresh otomatis di mobile.

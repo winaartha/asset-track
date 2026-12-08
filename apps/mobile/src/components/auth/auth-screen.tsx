@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/use-theme";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -113,6 +113,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 16,
     fontWeight: "800",
+    fontFamily: fontFamilies.displayExtra,
     letterSpacing: 0.5,
   },
   brandTagline: {

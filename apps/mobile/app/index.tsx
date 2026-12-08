@@ -18,5 +18,5 @@ export default function Index() {
     return <Redirect href="/(super-admin)/companies" />;
   }
 
-  return <Redirect href="/(app)/dashboard" />;
+  return <Redirect href="/(app)/(tabs)/home" />;
 }

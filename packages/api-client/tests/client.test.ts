@@ -37,6 +37,7 @@ test("the generated declaration includes every auth endpoint", () => {
     "/api/v1/auth/verify-email",
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/reset-password",
+    "/api/v1/auth/change-password",
     "/api/v1/auth/me",
   ]) {
     assert.match(schema, new RegExp(`"${path}"`));
@@ -245,6 +246,51 @@ test("invitations.accept() is public and offices.list() is authenticated", async
       method: "POST",
       path: "/invitations/accept",
       options: { auth: false },
+    },
+  ]);
+});
+
+test("auth.changePassword() keeps the authenticated transport and returns a fresh token pair", async () => {
+  const calls: Array<{ path: string; body: unknown; options?: unknown }> = [];
+  const http = {
+    async get<T>(): Promise<T> {
+      throw new Error("unexpected GET");
+    },
+    async post<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ path, body, options });
+      return {
+        access_token: "access-2",
+        refresh_token: "refresh-2",
+        token_type: "bearer",
+        expires_in: 900,
+        user: {
+          id: "user-1",
+          name: "Owner",
+          email: "owner@example.com",
+          role: "company_owner",
+          company_id: "company-1",
+          office_id: null,
+          is_email_verified: true,
+        },
+      } as T;
+    },
+    async patch<T>(): Promise<T> {
+      throw new Error("unexpected PATCH");
+    },
+  };
+
+  const api = createApiClient(http);
+  const result = await api.auth.changePassword({
+    current_password: "Rahasia123",
+    new_password: "KataSandiBaru456",
+  });
+
+  assert.equal(result.access_token, "access-2");
+  assert.deepEqual(calls, [
+    {
+      path: "/auth/change-password",
+      body: { current_password: "Rahasia123", new_password: "KataSandiBaru456" },
+      options: undefined,
     },
   ]);
 });

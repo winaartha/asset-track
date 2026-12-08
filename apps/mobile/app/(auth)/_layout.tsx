@@ -15,7 +15,7 @@ export default function AuthLayout() {
   }
 
   if (isTenantUser(session)) {
-    return <Redirect href="/(app)/dashboard" />;
+    return <Redirect href="/(app)/(tabs)/home" />;
   }
 
   return (

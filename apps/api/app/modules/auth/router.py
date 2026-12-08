@@ -29,6 +29,7 @@ from app.modules.auth.emails import (
     build_verification_email,
 )
 from app.modules.auth.schemas import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
@@ -240,6 +241,35 @@ async def reset_password(
     )
     return MessageResponse(
         message="Kata sandi berhasil diperbarui. Silakan login kembali."
+    )
+
+
+@router.post(
+    "/change-password",
+    response_model=LoginResponse,
+    summary="Ubah kata sandi pengguna yang sedang login",
+)
+async def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    user: CurrentUser,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> LoginResponse:
+    issued = await service.change_password(
+        session,
+        user_id=user.id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+        settings=settings,
+        user_agent=request.headers.get("user-agent"),
+        ip_address=client_ip(request),
+    )
+    return LoginResponse(
+        access_token=issued.access_token,
+        refresh_token=issued.refresh_token,
+        expires_in=issued.expires_in,
+        user=UserProfile.from_user(issued.user),
     )
 
 

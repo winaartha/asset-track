@@ -3,6 +3,7 @@ import { Pressable, Text } from "react-native";
 
 import { TextField, type TextFieldProps } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
+import { fontFamilies } from "@/theme/tokens";
 
 type Props = Omit<TextFieldProps, "secureTextEntry" | "rightAccessory">;
 
@@ -24,7 +25,14 @@ export function PasswordField(props: Props) {
           onPress={() => setVisible((current) => !current)}
           hitSlop={8}
         >
-          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: "600" }}>
+          <Text
+            style={{
+              color: colors.primary,
+              fontSize: 12,
+              fontWeight: "600",
+              fontFamily: fontFamilies.bodySemi,
+            }}
+          >
             {visible ? "Tutup" : "Lihat"}
           </Text>
         </Pressable>

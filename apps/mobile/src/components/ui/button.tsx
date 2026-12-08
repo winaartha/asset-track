@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { minTouchTarget, radii, spacing } from "@/theme/tokens";
+import { fontFamilies, minTouchTarget, radii, spacing } from "@/theme/tokens";
 
 export type ButtonVariant = "primary" | "danger" | "soft" | "outline" | "ghost";
 export type ButtonSize = "md" | "sm";
@@ -131,6 +131,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
   },
   labelSm: {
     fontSize: 13,
