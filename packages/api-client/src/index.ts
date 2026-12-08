@@ -48,13 +48,28 @@ export const API_ROUTES = {
     resetPassword: "/auth/reset-password",
     me: "/auth/me",
   },
+  users: "/users",
+  invitations: {
+    create: "/invitations",
+    accept: "/invitations/accept",
+  },
+  offices: "/offices",
 } as const satisfies {
   health: keyof ApiRoutes;
   auth: Record<string, keyof ApiRoutes>;
+  users: keyof ApiRoutes;
+  invitations: Record<string, keyof ApiRoutes>;
+  offices: keyof ApiRoutes;
 };
 
 type AuthRoutes = (typeof API_ROUTES)["auth"];
-export type ApiRoute = (typeof API_ROUTES)["health"] | AuthRoutes[keyof AuthRoutes];
+type InvitationRoutes = (typeof API_ROUTES)["invitations"];
+export type ApiRoute =
+  | (typeof API_ROUTES)["health"]
+  | (typeof API_ROUTES)["users"]
+  | (typeof API_ROUTES)["offices"]
+  | AuthRoutes[keyof AuthRoutes]
+  | InvitationRoutes[keyof InvitationRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type HealthComponents = components["schemas"]["HealthComponents"];
@@ -74,12 +89,33 @@ export type MessageResponse = components["schemas"]["MessageResponse"];
 export type UserProfile = components["schemas"]["UserProfile"];
 export type UserRole = components["schemas"]["UserRole"];
 export type MeResponse = components["schemas"]["MeResponse"];
+export type UserSummary = components["schemas"]["UserSummary"];
+export type PaginatedUserSummary = components["schemas"]["PaginatedResponse_UserSummary_"];
+export type UserRoleUpdateRequest = components["schemas"]["UserRoleUpdateRequest"];
+export type UserStatusUpdateRequest = components["schemas"]["UserStatusUpdateRequest"];
+export type InvitationCreateRequest = components["schemas"]["InvitationCreateRequest"];
+export type InvitationCreateResponse = components["schemas"]["InvitationCreateResponse"];
+export type InvitationAcceptRequest = components["schemas"]["InvitationAcceptRequest"];
+export type InvitationAcceptResponse = components["schemas"]["InvitationAcceptResponse"];
+export type OfficeSummary = components["schemas"]["OfficeSummary"];
 
-/** Per-call overrides (public endpoint, cancellation). */
+/** Filters accepted by `GET /users` (task 2.3). */
+export type UserListQuery = {
+  limit?: number;
+  offset?: number;
+  role?: UserRole;
+  office_id?: string;
+  is_active?: boolean;
+  search?: string;
+};
+
+/** Per-call overrides (public endpoint, cancellation, query string). */
 export type ApiRequestOptions = {
   /** Set `false` for public endpoints (login, register, health). */
   auth?: boolean;
   signal?: AbortSignal;
+  /** Query parameters serialised by the transport (`limit`, `search`, ...). */
+  query?: Record<string, string | number | boolean | null | undefined>;
 };
 
 /**
@@ -89,6 +125,7 @@ export type ApiRequestOptions = {
 export type ApiTransport = {
   get<T>(path: string, options?: ApiRequestOptions): Promise<T>;
   post<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
+  patch<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
 };
 
 export type ApiClient = {
@@ -123,6 +160,38 @@ export type ApiClient = {
     /** `GET /api/v1/auth/me` — current user plus company/office metadata. */
     me(options?: ApiRequestOptions): Promise<MeResponse>;
   };
+  users: {
+    /** `GET /api/v1/users` — company/office members with pagination + filters. */
+    list(query?: UserListQuery, options?: ApiRequestOptions): Promise<PaginatedUserSummary>;
+    /** `PATCH /api/v1/users/{id}/role` — change role and office scope. */
+    updateRole(
+      userId: string,
+      body: UserRoleUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<UserSummary>;
+    /** `PATCH /api/v1/users/{id}/status` — activate/deactivate a member. */
+    updateStatus(
+      userId: string,
+      body: UserStatusUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<UserSummary>;
+  };
+  invitations: {
+    /** `POST /api/v1/invitations` — email a one-shot invitation token. */
+    create(
+      body: InvitationCreateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<InvitationCreateResponse>;
+    /** `POST /api/v1/invitations/accept` — public activation of an invited account. */
+    accept(
+      body: InvitationAcceptRequest,
+      options?: ApiRequestOptions,
+    ): Promise<InvitationAcceptResponse>;
+  };
+  offices: {
+    /** `GET /api/v1/offices` — offices visible to the actor (invite picker). */
+    list(options?: ApiRequestOptions): Promise<OfficeSummary[]>;
+  };
 };
 
 export function createApiClient(http: ApiTransport): ApiClient {
@@ -152,6 +221,37 @@ export function createApiClient(http: ApiTransport): ApiClient {
           auth: false,
         }),
       me: (options) => http.get<MeResponse>(API_ROUTES.auth.me, { ...options, auth: true }),
+    },
+    users: {
+      list: (query, options) =>
+        http.get<PaginatedUserSummary>(API_ROUTES.users, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      updateRole: (userId, body, options) =>
+        http.patch<UserSummary>(
+          `${API_ROUTES.users}/${encodeURIComponent(userId)}/role`,
+          body,
+          options,
+        ),
+      updateStatus: (userId, body, options) =>
+        http.patch<UserSummary>(
+          `${API_ROUTES.users}/${encodeURIComponent(userId)}/status`,
+          body,
+          options,
+        ),
+    },
+    invitations: {
+      create: (body, options) =>
+        http.post<InvitationCreateResponse>(API_ROUTES.invitations.create, body, options),
+      accept: (body, options) =>
+        http.post<InvitationAcceptResponse>(API_ROUTES.invitations.accept, body, {
+          ...options,
+          auth: false,
+        }),
+    },
+    offices: {
+      list: (options) => http.get<OfficeSummary[]>(API_ROUTES.offices, options),
     },
   };
 }

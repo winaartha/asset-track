@@ -1,0 +1,433 @@
+import { router } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { FormMessage } from "@/components/auth/form-message";
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  EntitlementLockBanner,
+  ErrorState,
+  LoadingState,
+  TextField,
+} from "@/components/ui";
+import { ChoiceChips } from "@/components/users/choice-chips";
+import { ChangeRoleModal } from "@/components/users/change-role-modal";
+import { MemberCard } from "@/components/users/member-card";
+import { useTheme } from "@/hooks/use-theme";
+import { ApiError } from "@/lib/api-error";
+import type { OfficeSummary, UserSummary } from "@/lib/api";
+import { getErrorMessage } from "@/lib/error-message";
+import type { Role } from "@/lib/session";
+import {
+  canManageMember,
+  canManageUsers,
+  describeQuota,
+  readQuotaDetails,
+  ROLE_ORDER,
+  roleLabel,
+  type QuotaDetails,
+} from "@/lib/user-management";
+import {
+  listMembers,
+  listOffices,
+  updateMemberRole,
+  updateMemberStatus,
+} from "@/lib/user-service";
+import { useSession } from "@/store/auth";
+import { spacing, typography } from "@/theme/tokens";
+
+const PAGE_SIZE = 20;
+
+type FilterRole = "all" | Role;
+type FilterStatus = "all" | "active" | "inactive";
+
+type Filters = {
+  search: string;
+  role: FilterRole;
+  status: FilterStatus;
+};
+
+type PendingAction =
+  | { kind: "role"; member: UserSummary; role: Role; officeId: string | null }
+  | { kind: "status"; member: UserSummary };
+
+function statusQuery(status: FilterStatus): boolean | undefined {
+  if (status === "all") return undefined;
+  return status === "active";
+}
+
+/**
+ * Member management screen (task 3.3): paginated list, search/filter, role
+ * changes and activate/deactivate, each write confirmed in `ConfirmDialog`.
+ */
+export default function UsersScreen() {
+  const session = useSession();
+
+  if (!session) return null;
+
+  return <MembersScreen actorRole={session.role} actorId={session.user.id} />;
+}
+
+function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: string }) {
+  const { colors } = useTheme();
+  const canManage = canManageUsers(actorRole);
+
+  const [members, setMembers] = useState<UserSummary[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offices, setOffices] = useState<OfficeSummary[]>([]);
+  const [officesError, setOfficesError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [draftSearch, setDraftSearch] = useState("");
+  const [filters, setFilters] = useState<Filters>({
+    search: "",
+    role: "all",
+    status: "all",
+  });
+
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [roleTarget, setRoleTarget] = useState<UserSummary | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<QuotaDetails | null>(null);
+
+  const load = useCallback(
+    async (reset: boolean) => {
+      if (!canManage) {
+        setLoading(false);
+        return;
+      }
+
+      if (reset) setLoading(true);
+      else setLoadingMore(true);
+
+      try {
+        const page = await listMembers({
+          limit: PAGE_SIZE,
+          offset: reset ? 0 : members.length,
+          search: filters.search || undefined,
+          role: filters.role === "all" ? undefined : filters.role,
+          is_active: statusQuery(filters.status),
+        });
+
+        setMembers((current) => (reset ? page.items : [...current, ...page.items]));
+        setTotal(page.total);
+        setError(null);
+      } catch (cause) {
+        setError(getErrorMessage(cause, "Daftar anggota gagal dimuat."));
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [canManage, filters, members.length],
+  );
+
+  useEffect(() => {
+    void load(true);
+  }, [filters, canManage]);
+
+  useEffect(() => {
+    if (!canManage) return;
+
+    let active = true;
+
+    listOffices()
+      .then((result) => {
+        if (active) {
+          setOffices(result);
+          setOfficesError(null);
+        }
+      })
+      .catch((cause) => {
+        if (active) setOfficesError(getErrorMessage(cause, "Daftar kantor gagal dimuat."));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [canManage]);
+
+  const roleFilterOptions = useMemo(
+    () => [
+      { value: "all" as const, label: "Semua role" },
+      ...ROLE_ORDER.filter((role) => role !== "super_admin").map((role) => ({
+        value: role,
+        label: roleLabel(role),
+      })),
+    ],
+    [],
+  );
+
+  const statusFilterOptions = [
+    { value: "all" as const, label: "Semua status" },
+    { value: "active" as const, label: "Aktif" },
+    { value: "inactive" as const, label: "Nonaktif" },
+  ];
+
+  const applySearch = () => {
+    setFilters((current) => ({ ...current, search: draftSearch.trim() }));
+  };
+
+  const applyRoleFilter = (value: FilterRole) => {
+    setFilters((current) => ({ ...current, role: value }));
+  };
+
+  const applyStatusFilter = (value: FilterStatus) => {
+    setFilters((current) => ({ ...current, status: value }));
+  };
+
+  const describePendingAction = (action: PendingAction): string => {
+    if (action.kind === "status") {
+      return action.member.is_active
+        ? `Nonaktifkan ${action.member.name}? Sesi aktifnya langsung dicabut dan ia tidak bisa masuk sampai diaktifkan kembali.`
+        : `Aktifkan kembali ${action.member.name}? Tindakan ini memakai satu kursi kuota pengguna perusahaan.`;
+    }
+
+    const office = action.officeId
+      ? offices.find((item) => item.id === action.officeId)?.name ?? "kantor terpilih"
+      : null;
+    const scope = office ? ` di ${office}` : "";
+    return `Ubah role ${action.member.name} dari ${roleLabel(action.member.role)} menjadi ${roleLabel(action.role)}${scope}?`;
+  };
+
+  const confirmPending = async () => {
+    if (!pending) return;
+
+    setActionBusy(true);
+    setActionError(null);
+
+    try {
+      const updated =
+        pending.kind === "role"
+          ? await updateMemberRole(pending.member.id, {
+              role: pending.role,
+              office_id: pending.officeId,
+            })
+          : await updateMemberStatus(pending.member.id, {
+              is_active: !pending.member.is_active,
+            });
+
+      setMembers((current) =>
+        current.map((member) => (member.id === updated.id ? updated : member)),
+      );
+      setQuota(null);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.code === "USER_QUOTA_EXCEEDED") {
+        setQuota(readQuotaDetails(cause.details));
+      }
+      setActionError(getErrorMessage(cause));
+    } finally {
+      setActionBusy(false);
+      setPending(null);
+    }
+  };
+
+  const openRoleModal = (member: UserSummary) => {
+    setActionError(null);
+    setRoleTarget(member);
+  };
+
+  const submitRoleChange = (role: Role, officeId: string | null) => {
+    if (!roleTarget) return;
+    const member = roleTarget;
+    setRoleTarget(null);
+
+    if (member.role === role && member.office_id === officeId) {
+      setActionError("Role dan kantor anggota tidak berubah.");
+      return;
+    }
+
+    setPending({ kind: "role", member, role, officeId });
+  };
+
+  const isSelf = (member: UserSummary) => member.id === actorId;
+  const canActOn = (member: UserSummary) =>
+    canManage && !isSelf(member) && canManageMember(actorRole, member.role);
+
+  if (!canManage) {
+    return (
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <EntitlementLockBanner
+          tone="permission"
+          title="Manajemen Anggota Terkunci"
+          message="Hanya Company Owner, Company Admin, dan Office Admin yang dapat mengelola anggota."
+          actionLabel="Kembali"
+          onAction={() => router.back()}
+        />
+      </ScrollView>
+    );
+  }
+
+  const pendingMessage = pending ? describePendingAction(pending) : "";
+  const pendingDestructive =
+    pending?.kind === "status" ? pending.member.is_active : false;
+
+  return (
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {quota ? (
+          <EntitlementLockBanner
+            tone="entitlement"
+            title="Kuota Pengguna Penuh"
+            message={`${describeQuota(quota)} Tingkatkan paket langganan untuk menambah anggota.`}
+            actionLabel="Tutup"
+            onAction={() => setQuota(null)}
+          />
+        ) : null}
+
+        <View style={styles.heading}>
+          <View style={styles.headingCopy}>
+            <Text style={[typography.h1, { color: colors.textPrimary }]}>Anggota</Text>
+            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+              {total} anggota terdaftar
+              {officesError ? ` • ${officesError}` : ""}
+            </Text>
+          </View>
+          {canManage ? (
+            <Button
+              label="Undang Anggota"
+              size="sm"
+              onPress={() => router.push("/(app)/invite-member")}
+            />
+          ) : null}
+        </View>
+
+        <TextField
+          label="Cari anggota"
+          value={draftSearch}
+          onChangeText={setDraftSearch}
+          onSubmitEditing={applySearch}
+          placeholder="Nama atau email"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          hint="Tekan enter untuk mencari."
+        />
+
+        <ChoiceChips
+          label="Filter role"
+          options={roleFilterOptions}
+          value={filters.role}
+          onChange={applyRoleFilter}
+        />
+
+        <ChoiceChips
+          label="Filter status"
+          options={statusFilterOptions}
+          value={filters.status}
+          onChange={applyStatusFilter}
+        />
+
+        {actionError ? <FormMessage message={actionError} /> : null}
+
+        {loading ? (
+          <LoadingState rows={4} label="Memuat daftar anggota" />
+        ) : error && members.length === 0 ? (
+          <ErrorState message={error} onRetry={() => void load(true)} retrying={loading} />
+        ) : members.length === 0 ? (
+          <EmptyState
+            icon="👥"
+            title="Belum ada anggota"
+            description={
+              filters.search || filters.role !== "all" || filters.status !== "all"
+                ? "Tidak ada anggota yang cocok dengan pencarian atau filter ini."
+                : "Undang rekan tim agar mereka dapat mengelola aset sesuai kewenangannya."
+            }
+            actionLabel={canManage ? "Undang Anggota" : undefined}
+            onAction={canManage ? () => router.push("/(app)/invite-member") : undefined}
+          />
+        ) : (
+          <View style={styles.list}>
+            {error ? (
+              <FormMessage message={error} />
+            ) : null}
+
+            {members.map((member) => (
+              <MemberCard
+                key={member.id}
+                member={member}
+                isSelf={isSelf(member)}
+                canChangeRole={canActOn(member)}
+                canToggleStatus={canActOn(member)}
+                busy={actionBusy}
+                onChangeRole={openRoleModal}
+                onToggleStatus={(target) => {
+                  setActionError(null);
+                  setPending({ kind: "status", member: target });
+                }}
+              />
+            ))}
+
+            {members.length < total ? (
+              <Button
+                label={`Muat lagi (${total - members.length})`}
+                variant="outline"
+                size="sm"
+                loading={loadingMore}
+                onPress={() => void load(false)}
+              />
+            ) : null}
+          </View>
+        )}
+      </ScrollView>
+
+      <ChangeRoleModal
+        visible={roleTarget !== null}
+        member={roleTarget}
+        actorRole={actorRole}
+        offices={offices}
+        busy={actionBusy}
+        onCancel={() => setRoleTarget(null)}
+        onSubmit={submitRoleChange}
+      />
+
+      <ConfirmDialog
+        visible={pending !== null}
+        title={pending?.kind === "role" ? "Ubah Role Anggota" : "Ubah Status Anggota"}
+        message={pendingMessage}
+        confirmLabel={pending?.kind === "role" ? "Ya, Ubah Role" : "Ya, Lanjutkan"}
+        destructive={pendingDestructive}
+        loading={actionBusy}
+        onCancel={() => {
+          if (!actionBusy) setPending(null);
+        }}
+        onConfirm={() => void confirmPending()}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  content: {
+    gap: spacing.lg,
+    padding: spacing.lg,
+  },
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  headingCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  list: {
+    gap: spacing.md,
+  },
+});

@@ -126,6 +126,7 @@ role murni di `app/core/rbac.py`:
 | Endpoint | Akses | Keterangan |
 | --- | --- | --- |
 | `GET /users` | `company_owner`, `company_admin`, `office_admin` | Daftar anggota dengan pagination (maks. 100). `office_admin` otomatis dibatasi ke kantornya; filter `office_id`, `role`, `is_active`, dan `search` tersedia (wildcard `%`/`_` di-escape sebagai karakter literal). |
+| `GET /offices` | `company_owner`, `company_admin`, `office_admin` | Direktori kantor untuk picker undangan/ubah role. Aktor perusahaan melihat semua kantor perusahaannya (kantor utama lebih dulu); `office_admin` hanya kantornya. Modul `app/modules/offices/` sengaja read-only; CRUD kantor penuh ada di modul `05-organization-and-offices`. |
 | `PATCH /users/{id}/role` | `company_owner`, `company_admin`, `office_admin` | Ubah role + `office_id`. `company_owner` boleh `company_admin`/`office_admin`/`inventory_manager`; `company_admin` hanya `office_admin`/`inventory_manager`; `office_admin` hanya `inventory_manager` di kantornya. Role `company_owner`/`super_admin` tidak pernah dapat diberikan. |
 | `PATCH /users/{id}/status` | `company_owner`, `company_admin`, `office_admin` | Aktif/nonaktifkan anggota. Menonaktifkan langsung mencabut seluruh refresh token aktif; access token lama ikut ditolak `get_current_user`. |
 | `POST /invitations` | `company_owner`, `company_admin`, `office_admin` | Buat undangan ber-token (SHA-256) dan kirim email via Mailpit setelah commit. `office_id` wajib untuk `office_admin`/`inventory_manager` dan tidak boleh untuk role perusahaan. |
