@@ -173,8 +173,14 @@ cd apps/api
 .venv/bin/python -m alembic check                  # bandingkan model vs DB
 ```
 
-Sampai model domain pertama diperkenalkan (task `2.x`), `alembic/env.py`
-memakai `target_metadata = MetaData()` (kosong, bukan `None`). Ini membuat
-`alembic check` tetap valid dan melaporkan "No new upgrade operations detected."
-Ketika model pertama ditambahkan, import `Base.metadata` ke `env.py` agar
-autogenerate dapat mendeteksi perubahan skema.
+Revisi pertama (`20261208_0001`) membuat enum `user_role`, tabel
+`subscription_plans` (dengan seed paket `free`/`pro`/`enterprise`), `companies`,
+`offices`, `asset_categories`, `subscriptions`, `users`, `refresh_tokens`, dan
+`user_invitations`. Skema didefinisikan oleh ORM di `app/db/models.py`; seed
+paket ada di `app/db/seeds.py` (`SUBSCRIPTION_PLANS`, dan
+`DEFAULT_ASSET_CATEGORIES` untuk 4 kategori default per perusahaan).
+
+`alembic/env.py` mengimpor `app.db.models` sehingga `target_metadata` berisi
+seluruh skema dan `alembic check` melaporkan "No new upgrade operations
+detected." setelah `upgrade head`. URL yang sudah di-set di konfigurasi Alembic
+(dipakai test skema untuk database scratch) tidak ditimpa settings.

@@ -1,6 +1,35 @@
-"""Database layer: declarative base and RLS helpers."""
+"""Package init for ORM models.
+
+Importing this module registers every table on ``Base.metadata`` so Alembic
+autogenerate/`alembic check` sees the full schema. Each domain module owns its
+own models file; add it to the imports below as modules land.
+"""
+
+from __future__ import annotations
 
 from app.db.base import Base, TenantModel
-from app.db.rls import disable_tenant_rls, enable_tenant_rls
+from app.db.models import (
+    AssetCategory,
+    Company,
+    Office,
+    RefreshToken,
+    Subscription,
+    SubscriptionPlan,
+    User,
+    UserInvitation,
+    UserRole,
+)
 
-__all__ = ["Base", "TenantModel", "disable_tenant_rls", "enable_tenant_rls"]
+__all__ = [
+    "AssetCategory",
+    "Base",
+    "Company",
+    "Office",
+    "RefreshToken",
+    "Subscription",
+    "SubscriptionPlan",
+    "TenantModel",
+    "User",
+    "UserInvitation",
+    "UserRole",
+]
