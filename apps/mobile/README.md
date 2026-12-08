@@ -55,6 +55,7 @@ apps/mobile/
 │   │   ├── runtime.ts          # singleton tokenStore
 │   │   ├── session.ts          # tipe Session/Role + validasi
 │   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
+│   │   ├── token-refresh.ts    # single-flight rotasi refresh token
 │   │   ├── token-store.ts      # simpan access & refresh token
 │   │   └── validation/auth.ts  # skema Zod form (auth)
 │   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
@@ -126,12 +127,17 @@ const page = await apiClient.get<Paginated<Asset>>("/assets", {
 ```
 
 - `Authorization: Bearer <access token>` otomatis; `auth: false` untuk endpoint publik.
-- `401` → satu kali `refreshAccessToken` lalu retry; bila gagal `onUnauthorized`
-  memanggil `signOut()` sehingga guard mengarahkan ke login.
+- `401` → satu kali refresh token lalu retry. Refresh memakai *single-flight*
+  (`src/lib/token-refresh.ts`): request paralel yang sama-sama terkena `401`
+  menunggu satu promise `/auth/refresh` dan menyimpan pasangan token hasil
+  rotasi ke `tokenStore` (refresh berevolusi, jadi dua permintaan bersamaan
+  tidak boleh memakai token lama).
+- Bila refresh gagal / refresh token tidak ada / dicabut, token dibersihkan
+  dan `signOut()` dipanggil; guard `(app)` dan `(super-admin)` otomatis
+  mengarahkan pengguna kembali ke `/(auth)/login`.
 - Semua kegagalan menjadi `ApiError` (`status`, `code`, `message`, `details`)
   sesuai envelope backend `{"error": {"code", "message", "details"}}`, termasuk
   respons non-JSON (proxy/gateway) dan kegagalan jaringan (`NETWORK_ERROR`).
-- Module `02-auth-and-rbac` cukup mendaftarkan `setTokenRefreshHandler()`.
 
 **Typed API client** — tipe DTO dan endpoint di-generate dari OpenAPI FastAPI
 ke `packages/api-client` (task `3.3`) dan dipakai lewat `src/lib/api.ts`:
