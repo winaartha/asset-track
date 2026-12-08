@@ -61,6 +61,14 @@ class UnauthorizedError(AppError):
     message = "Autentikasi diperlukan."
 
 
+class InvalidTokenError(AppError):
+    """A one-shot token (email verification / password reset) was rejected."""
+
+    status_code = 400
+    code = "INVALID_TOKEN"
+    message = "Token tidak valid atau sudah kedaluwarsa."
+
+
 class ForbiddenError(AppError):
     status_code = 403
     code = "FORBIDDEN"
@@ -71,6 +79,12 @@ class ConflictError(AppError):
     status_code = 409
     code = "CONFLICT"
     message = "Permintaan bertentangan dengan status saat ini."
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "RATE_LIMITED"
+    message = "Terlalu banyak permintaan. Coba lagi beberapa saat lagi."
 
 
 def error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:

@@ -43,6 +43,7 @@ API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_schema_test"
 CORE_TABLES = {
     "asset_categories",
+    "auth_tokens",
     "companies",
     "offices",
     "refresh_tokens",
@@ -125,7 +126,7 @@ def test_seeds_cover_three_plans_and_four_categories() -> None:
 
 
 def test_tokens_are_stored_as_sha256_hex_only() -> None:
-    for model in (models.RefreshToken, models.UserInvitation):
+    for model in (models.RefreshToken, models.AuthToken, models.UserInvitation):
         token_hash = model.__table__.c.token_hash
         # SHA-256 hex digest width; the raw token never reaches the database.
         assert token_hash.type.length == 64

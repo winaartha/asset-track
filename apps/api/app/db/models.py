@@ -4,7 +4,8 @@ Tables are grouped by ownership:
 
 - bootstrap: ``subscription_plans``, ``companies``, ``offices``,
   ``asset_categories``, ``subscriptions``;
-- auth & membership: ``users``, ``refresh_tokens``, ``user_invitations``.
+- auth & membership: ``users``, ``refresh_tokens``, ``auth_tokens``,
+  ``user_invitations``.
 
 Tenant RLS policies are applied by Alembic revision ``20261208_0002`` (task
 1.2); this module fixes the shape of the schema, including the role/office
@@ -365,6 +366,46 @@ class RefreshToken(Base):
     )
 
 
+class AuthTokenPurpose(enum.StrEnum):
+    """Why a one-shot auth token was issued (task 2.1)."""
+
+    EMAIL_VERIFICATION = "email_verification"
+    PASSWORD_RESET = "password_reset"
+
+
+class AuthToken(Base):
+    """Hashed one-shot token for email verification or password reset.
+
+    Kept outside RLS (like ``users``/``refresh_tokens``) because both flows run
+    before a tenant context exists. The raw token is only ever sent by email;
+    the database stores its SHA-256 digest and marks ``used_at`` so replaying a
+    link is rejected even if it has not expired yet.
+    """
+
+    __tablename__ = "auth_tokens"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    purpose: Mapped[str] = mapped_column(String(32), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "purpose IN ('email_verification', 'password_reset')",
+            name="ck_auth_tokens_purpose",
+        ),
+        Index("ix_auth_tokens_user_purpose", "user_id", "purpose"),
+        Index("ix_auth_tokens_expires_at", "expires_at"),
+    )
+
+
 class UserInvitation(TenantModel):
     """Pending invitation to join a company/office (hashed, single-use token)."""
 
@@ -417,6 +458,8 @@ class UserInvitation(TenantModel):
 
 __all__ = [
     "AssetCategory",
+    "AuthToken",
+    "AuthTokenPurpose",
     "Company",
     "Office",
     "RefreshToken",
