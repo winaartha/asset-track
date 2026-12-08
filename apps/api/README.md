@@ -194,7 +194,7 @@ Tidak butuh server/DB/Docker: skema dibangun dari definisi route. Dipakai oleh
 `npm run generate:api-client` (task `3.3`) untuk menghasilkan
 `packages/api-client/src/generated/schema.d.ts`.
 
-### Integration test RLS (task 4.1)
+### Integration test RLS (fondasi)
 
 `tests/test_rls_integration.py` menguji isolasi tenant langsung di PostgreSQL
 memakai dua URL terpisah (butuh PostgreSQL yang sudah punya role `app_user`):
@@ -233,6 +233,33 @@ perilaku `set_config`/lifecycle transaksi yang diuji identik dengan runtime.
 URL `postgresql+psycopg://` dari `MIGRATION_DATABASE_URL` otomatis diubah ke
 asyncpg. Tanpa kedua environment variable tersebut, seluruh test di-skip
 sehingga `pytest` biasa tetap bisa jalan tanpa database.
+
+### Acceptance test Modul 02 (task 4.1)
+
+Seluruh skenario issue #39 dijalankan sebagai integration test di PostgreSQL
+scratch yang dimigrasikan ke `head` untuk setiap test (lihat `tests/conftest.py`
+dan fixture `auth` di `tests/test_auth_endpoints.py`). SMTP diganti adapter
+in-memory, sehingga tidak perlu Mailpit.
+
+| Skenario | Test utama |
+|---|---|
+| Registrasi atomik + email duplikat | `test_register_bootstraps_tenant_and_sends_verification`, `test_register_rejects_duplicate_email_case_insensitively` |
+| Login, rotasi refresh, reuse, logout, reset password mencabut sesi | `test_refresh_rotates_and_detects_reuse`, `test_logout_revokes_the_whole_rotated_family`, `test_reset_password_revokes_sessions_and_rotates_hash`, `test_reset_password_revokes_every_refresh_token_family` |
+| Kuota `max_users` Free Tier + undangan tertunda | `test_free_plan_user_quota_rejects_fourth_seat`, `test_reactivation_rejected_when_quota_full`, `test_free_plan_quota_counts_only_active_users` |
+| `office_id` wajib & penolakan lintas kantor | `test_office_scoped_invitations_require_an_office`, `test_office_scoped_invitation_requires_office`, `test_office_admin_only_sees_and_manages_own_office`, `test_rbac_dependencies.py` |
+| AC-08 anti-privilege escalation | `test_inventory_manager_is_forbidden_everywhere`, `test_company_admin_cannot_manage_owner_or_peer`, `test_office_admin_only_sees_and_manages_own_office`, `test_ac08_super_admin_is_rejected_by_tenant_management_endpoints` |
+| User nonaktif langsung ditolak | `test_deactivated_user_is_blocked_immediately`, `test_deactivation_revokes_sessions_and_reactivation_restores` |
+
+Jalankan seluruh suite (dari `apps/api`):
+
+```powershell
+$env:TEST_DATABASE_URL="postgresql+asyncpg://app_user:...@localhost:5432/asset_track"
+$env:TEST_MIGRATION_DATABASE_URL="postgresql+psycopg://postgres:...@localhost:5432/asset_track"
+.venv\Scripts\python -m pytest -q
+```
+
+Tanpa kedua environment variable tersebut test live di-skip, sehingga `pytest`
+biasa tetap dapat dijalankan tanpa database.
 
 ### Verifikasi end-to-end fondasi (task 4.2)
 

@@ -21,5 +21,5 @@
 
 ## 4. Verification & Testing
 
-- [ ] 4.1 Tulis unit & integration test untuk seluruh skenario registrasi, rotasi refresh token, reset password, kuota `max_users`, dan `AC-08` (penolakan privilege escalation)
+- [x] 4.1 Tulis unit & integration test untuk seluruh skenario registrasi, rotasi refresh token, reset password, kuota `max_users`, dan `AC-08` (penolakan privilege escalation)
 - [ ] 4.2 Uji alur verifikasi email dan reset password end-to-end dengan Mailpit lokal

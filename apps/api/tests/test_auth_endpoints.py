@@ -48,6 +48,7 @@ from app.db.models import (
     Office,
     RefreshToken,
     Subscription,
+    SubscriptionPlan,
     User,
     UserRole,
 )
@@ -284,6 +285,9 @@ async def test_register_bootstraps_tenant_and_sends_verification(auth) -> None:
             select(Subscription).where(Subscription.company_id == company.id)
         )
         assert subscription is not None and subscription.status == "active"
+        plan = await session.get(SubscriptionPlan, subscription.plan_id)
+        assert plan is not None
+        assert plan.code == "free"
 
         user = await session.get(User, UUID(body["user"]["id"]))
         assert user is not None
@@ -532,6 +536,30 @@ async def test_logout_revokes_refresh_token_and_is_idempotent(auth) -> None:
     assert unknown.status_code == 204
 
 
+async def test_logout_revokes_the_whole_rotated_family(auth) -> None:
+    client, email, _maker = auth
+    _payload, login = await _ready_user(client, email)
+
+    rotated = await client.post(
+        f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]}
+    )
+    assert rotated.status_code == 200, rotated.text
+    rotated_token = rotated.json()["refresh_token"]
+
+    # Logging out with the newest token must also keep the already-rotated
+    # token dead (same family), and vice versa.
+    logout = await client.post(
+        f"{AUTH}/logout", json={"refresh_token": rotated_token}
+    )
+    assert logout.status_code == 204
+
+    for token in (login["refresh_token"], rotated_token):
+        response = await client.post(
+            f"{AUTH}/refresh", json={"refresh_token": token}
+        )
+        assert response.status_code == 401
+
+
 # --------------------------------------------------------------------------- #
 # Email verification & password reset
 # --------------------------------------------------------------------------- #
@@ -577,6 +605,50 @@ async def test_reset_password_revokes_sessions_and_rotates_hash(auth) -> None:
     # The new password works.
     new_login = await _login(client, email=payload["email"], password=new_password)
     assert new_login["access_token"]
+
+
+async def test_reset_password_revokes_every_refresh_token_family(auth) -> None:
+    client, email, maker = auth
+    payload, session_a = await _ready_user(client, email)
+    session_b = await _login(client, email=payload["email"])
+
+    rotated = await client.post(
+        f"{AUTH}/refresh", json={"refresh_token": session_a["refresh_token"]}
+    )
+    assert rotated.status_code == 200, rotated.text
+    rotated_a = rotated.json()["refresh_token"]
+
+    forgot = await client.post(
+        f"{AUTH}/forgot-password", json={"email": payload["email"]}
+    )
+    assert forgot.status_code == 202
+    reset_token = email.last_token(purpose="password_reset")
+
+    reset = await client.post(
+        f"{AUTH}/reset-password",
+        json={"token": reset_token, "new_password": "KataSandiBaru456"},
+    )
+    assert reset.status_code == 200, reset.text
+
+    # Reset revokes every family for the user: the pre-rotation token, the
+    # rotated token, and the second device's token all stop working.
+    for token in (
+        session_a["refresh_token"],
+        rotated_a,
+        session_b["refresh_token"],
+    ):
+        response = await client.post(
+            f"{AUTH}/refresh", json={"refresh_token": token}
+        )
+        assert response.status_code == 401
+
+    async with maker() as session:
+        active = await session.scalar(
+            select(func.count())
+            .select_from(RefreshToken)
+            .where(RefreshToken.revoked_at.is_(None))
+        )
+    assert active == 0
 
 
 async def test_change_password_rotates_credentials_and_keeps_current_session(auth) -> None:
