@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     )
     db_echo: bool = Field(default=False)
 
+    # --- Auth / JWT ---------------------------------------------------------
+    # `jwt_secret_key` has a dev-only default so imports stay side-effect free
+    # without a `.env`; deployments MUST override it (see `.env.example`).
+    jwt_secret_key: str = Field(default="change-me-super-secret-jwt-key")
+    jwt_algorithm: str = Field(default="HS256")
+    jwt_access_token_expire_minutes: int = Field(default=15, ge=1)
+    jwt_refresh_token_expire_days: int = Field(default=7, ge=1)
+
     # --- Object storage (S3 / MinIO) ---------------------------------------
     s3_endpoint_url: str = Field(default="http://localhost:9000")
     s3_access_key_id: str = Field(default="minioadmin")
