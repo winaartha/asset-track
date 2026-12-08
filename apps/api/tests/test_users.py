@@ -10,6 +10,7 @@ from app.db.models import RefreshToken, User, UserRole
 from tests.support import (
     API,
     AUTH,
+    PASSWORD,
     bearer,
     create_office,
     create_user,
@@ -543,3 +544,115 @@ async def test_free_plan_quota_counts_only_active_users(app_harness) -> None:
         headers=bearer(owner),
     )
     assert allowed.status_code == 201, allowed.text
+
+
+async def test_reactivation_rejected_when_quota_full(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = await _company_id(owner)
+
+    members = [
+        await create_user(
+            harness.maker,
+            company_id=company_id,
+            role=UserRole.COMPANY_ADMIN,
+            email=unique_email(f"reactivate{index}"),
+        )
+        for index in range(2)
+    ]
+
+    deactivated = await harness.client.patch(
+        f"{USERS}/{members[0].id}/status",
+        json={"is_active": False},
+        headers=bearer(owner),
+    )
+    assert deactivated.status_code == 200, deactivated.text
+
+    # active=2 + pending=0 -> the new invitation is allowed (used 2 < 3).
+    invited_email = unique_email("seat-reuse")
+    invite = await harness.client.post(
+        INVITATIONS,
+        json={"email": invited_email, "role": "company_admin"},
+        headers=bearer(owner),
+    )
+    assert invite.status_code == 201, invite.text
+
+    # active=2 + pending=1 == limit: reactivation would exceed max_users.
+    reactivate = await harness.client.patch(
+        f"{USERS}/{members[0].id}/status",
+        json={"is_active": True},
+        headers=bearer(owner),
+    )
+    assert reactivate.status_code == 403, reactivate.text
+    error = reactivate.json()["error"]
+    assert error["code"] == "USER_QUOTA_EXCEEDED"
+    assert error["details"] == {
+        "limit": 3,
+        "used": 3,
+        "active_users": 2,
+        "pending_invitations": 1,
+    }
+
+    # Accepting the invitation fills the plan; reactivation is still rejected.
+    token = harness.email.last_token("Undangan")
+    accepted = await harness.client.post(
+        f"{INVITATIONS}/accept",
+        json={"token": token, "name": "Seat Reuse", "password": PASSWORD},
+    )
+    assert accepted.status_code == 200, accepted.text
+
+    reactivate_after_accept = await harness.client.patch(
+        f"{USERS}/{members[0].id}/status",
+        json={"is_active": True},
+        headers=bearer(owner),
+    )
+    assert reactivate_after_accept.status_code == 403
+    assert (
+        reactivate_after_accept.json()["error"]["code"] == "USER_QUOTA_EXCEEDED"
+    )
+
+    async with harness.maker() as session:
+        stored = await session.get(User, members[0].id)
+        assert stored is not None and stored.is_active is False
+
+
+async def test_search_escapes_like_wildcards(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = await _company_id(owner)
+
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.COMPANY_ADMIN,
+        name="Diskon 100% Staf",
+        email=unique_email("persen"),
+    )
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.COMPANY_ADMIN,
+        name="Staf_Biasa",
+        email=unique_email("garis-bawah"),
+    )
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.COMPANY_ADMIN,
+        name="Staf Biasa",
+        email=unique_email("spasi"),
+    )
+
+    percent = await harness.client.get(
+        USERS, params={"search": "%"}, headers=bearer(owner)
+    )
+    assert percent.status_code == 200, percent.text
+    assert percent.json()["total"] == 1
+    assert percent.json()["items"][0]["name"] == "Diskon 100% Staf"
+
+    underscore = await harness.client.get(
+        USERS, params={"search": "_"}, headers=bearer(owner)
+    )
+    assert underscore.status_code == 200, underscore.text
+    assert underscore.json()["total"] == 1
+    assert underscore.json()["items"][0]["name"] == "Staf_Biasa"

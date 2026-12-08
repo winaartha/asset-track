@@ -15,9 +15,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import OFFICE_SCOPED_ROLES, assert_office_access
 from app.core.errors import ForbiddenError, NotFoundError, ValidationFailedError
+from app.core.quota import enforce_user_quota
 from app.core.rbac import ensure_can_manage_role
 from app.core.scoping import get_company_office
 from app.db.models import Office, RefreshToken, User, UserRole
+
+
+def _like_pattern(value: str) -> str:
+    """Build an ILIKE pattern that treats user input as a literal string.
+
+    Without escaping, ``%`` and ``_`` would act as wildcards and let a search
+    like ``%`` match every member.
+    """
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 
 def _ensure_target_in_scope(actor: User, target: User) -> None:
@@ -89,9 +100,12 @@ async def list_users(
     if is_active is not None:
         filters.append(User.is_active.is_(is_active))
     if search:
-        pattern = f"%{search.strip()}%"
+        pattern = _like_pattern(search.strip())
         filters.append(
-            or_(User.name.ilike(pattern), User.email.ilike(pattern))
+            or_(
+                User.name.ilike(pattern, escape="\\"),
+                User.email.ilike(pattern, escape="\\"),
+            )
         )
 
     total = await session.scalar(
@@ -176,6 +190,15 @@ async def update_user_status(
 
     now = datetime.now(UTC)
     if target.is_active != is_active:
+        if is_active:
+            # Re-activation consumes an active seat just like a new invitation.
+            assert actor.company_id is not None
+            await enforce_user_quota(
+                session,
+                company_id=actor.company_id,
+                now=now,
+                adding_seat=True,
+            )
         target.is_active = is_active
         target.updated_at = now
         if not is_active:

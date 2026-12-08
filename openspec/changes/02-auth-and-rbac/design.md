@@ -62,6 +62,12 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
      untuk menyerialkan undangan bersamaan. Undangan ke-`limit` masih boleh
      dibuat bila total belum penuh, sedangkan penerimaan kursi terakhir tetap
      diizinkan (`used > limit` baru ditolak saat accept).
+   - Re-aktivasi anggota (`is_active: false -> true`) dihitung sebagai
+     penambahan kursi dan memakai pengecekan kuota yang sama, sehingga alur
+     nonaktifkan → undang/terima → aktifkan kembali tidak bisa melewati
+     `max_users`.
+   - Pencarian nama/email meng-escape wildcard `%`/`_` agar diperlakukan
+     sebagai karakter literal.
    - Penonaktifan user langsung mencabut semua refresh token aktif; access token
      yang beredar ditolak `get_current_user` karena status user dibaca ulang.
    - Undangan kedaluwarsa di-revoke otomatis saat alamat yang sama diundang lagi

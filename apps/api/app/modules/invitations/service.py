@@ -17,122 +17,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.dependencies import OFFICE_SCOPED_ROLES, assert_office_access
 from app.core.errors import (
-    AppError,
     ConflictError,
     ForbiddenError,
     InvalidTokenError,
     ValidationFailedError,
 )
+from app.core.quota import enforce_user_quota
 from app.core.rbac import ensure_can_manage_role
 from app.core.scoping import get_company_office
 from app.core.security import generate_token, hash_password, hash_token
 from app.db.models import (
     Company,
     Office,
-    Subscription,
-    SubscriptionPlan,
     User,
     UserInvitation,
     UserRole,
 )
 from app.modules.auth.service import normalize_email
 
-ACTIVE_SUBSCRIPTION_STATUSES = ("active", "past_due")
 ACTIVE_COMPANY_STATUS = "active"
-
-
-# --------------------------------------------------------------------------- #
-# Quota
-# --------------------------------------------------------------------------- #
-
-
-async def _active_plan(
-    session: AsyncSession, company_id: UUID
-) -> SubscriptionPlan | None:
-    """Lock the active subscription row and return its plan.
-
-    Locking serializes concurrent quota checks for the same company so two
-    simultaneous invitations cannot both slip past ``max_users``.
-    """
-    subscription = await session.scalar(
-        select(Subscription)
-        .where(
-            Subscription.company_id == company_id,
-            Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES),
-        )
-        .order_by(Subscription.created_at.desc())
-        .limit(1)
-        .with_for_update()
-    )
-    if subscription is None:
-        return None
-    return await session.get(SubscriptionPlan, subscription.plan_id)
-
-
-async def _usage(
-    session: AsyncSession, *, company_id: UUID, now: datetime
-) -> tuple[int, int]:
-    active_users = await session.scalar(
-        select(func.count())
-        .select_from(User)
-        .where(User.company_id == company_id, User.is_active.is_(True))
-    )
-    pending_invitations = await session.scalar(
-        select(func.count())
-        .select_from(UserInvitation)
-        .where(
-            UserInvitation.company_id == company_id,
-            UserInvitation.accepted_at.is_(None),
-            UserInvitation.revoked_at.is_(None),
-            UserInvitation.expires_at > now,
-        )
-    )
-    return active_users or 0, pending_invitations or 0
-
-
-async def _enforce_quota(
-    session: AsyncSession,
-    *,
-    company_id: UUID,
-    now: datetime,
-    adding_invitation: bool,
-) -> None:
-    """Reject when active users + pending invitations reach the plan limit.
-
-    Creating an invitation adds one to the total, so it is rejected at
-    ``used >= limit``. Accepting an invitation only moves a pending row to an
-    active user (the total is unchanged), so it is rejected at ``used > limit``
-    to allow accepting the seat that fills the plan.
-    """
-    plan = await _active_plan(session, company_id)
-    if plan is None:
-        raise AppError(
-            "Langganan aktif perusahaan tidak ditemukan.",
-            status_code=500,
-            code="SUBSCRIPTION_NOT_CONFIGURED",
-        )
-    if plan.max_users_unlimited:
-        return
-
-    active_users, pending_invitations = await _usage(
-        session, company_id=company_id, now=now
-    )
-    used = active_users + pending_invitations
-    if adding_invitation:
-        exceeded = used >= plan.max_users
-    else:
-        exceeded = used > plan.max_users
-    if exceeded:
-        raise ForbiddenError(
-            "Kuota pengguna paket langganan Anda sudah penuh.",
-            code="USER_QUOTA_EXCEEDED",
-            details={
-                "limit": plan.max_users,
-                "used": used,
-                "active_users": active_users,
-                "pending_invitations": pending_invitations,
-            },
-        )
 
 
 # --------------------------------------------------------------------------- #
@@ -220,8 +123,8 @@ async def create_invitation(
             code="INVITATION_PENDING",
         )
 
-    await _enforce_quota(
-        session, company_id=actor.company_id, now=now, adding_invitation=True
+    await enforce_user_quota(
+        session, company_id=actor.company_id, now=now, adding_seat=True
     )
 
     raw_token = generate_token()
@@ -307,8 +210,8 @@ async def accept_invitation(
             code="EMAIL_TAKEN",
         )
 
-    await _enforce_quota(
-        session, company_id=invitation.company_id, now=now, adding_invitation=False
+    await enforce_user_quota(
+        session, company_id=invitation.company_id, now=now, adding_seat=False
     )
 
     user = User(
