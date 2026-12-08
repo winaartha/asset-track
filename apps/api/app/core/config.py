@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     jwt_refresh_token_expire_days: int = Field(default=7, ge=1)
     email_verification_token_expire_hours: int = Field(default=24, ge=1)
     password_reset_token_expire_minutes: int = Field(default=60, ge=1)
+    invitation_token_expire_days: int = Field(default=7, ge=1)
 
     # Basic per-client (IP) rate limiting for abuse-prone auth endpoints.
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1)

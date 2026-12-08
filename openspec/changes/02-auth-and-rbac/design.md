@@ -50,6 +50,24 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
    - `inventory_manager`: tidak punya akses manajemen user.
    - Tidak ada endpoint company yang menerima role `super_admin`.
 
+6. **Undangan, Kuota, dan Penerimaan Akun**
+   - Undangan disimpan di `user_invitations` sebagai hash token (SHA-256) dengan
+     `expires_at`, lalu email dikirim sebagai *background task* **setelah**
+     transaksi commit agar kegagalan SMTP tidak membatalkan undangan.
+   - Pembuatan undangan berjalan di `TenantSession`; penerimaan berjalan sebelum
+     konteks tenant dan memakai `get_bypass_rls_db()` dengan pengecekan eksplisit
+     `company_id`/`office_id` serta status perusahaan/kantor.
+   - Kuota memakai `active users + pending invitations` terhadap `max_users`
+     paket aktif. Baris subscription dikunci (`SELECT ... FOR UPDATE`) saat cek
+     untuk menyerialkan undangan bersamaan. Undangan ke-`limit` masih boleh
+     dibuat bila total belum penuh, sedangkan penerimaan kursi terakhir tetap
+     diizinkan (`used > limit` baru ditolak saat accept).
+   - Penonaktifan user langsung mencabut semua refresh token aktif; access token
+     yang beredar ditolak `get_current_user` karena status user dibaca ulang.
+   - Undangan kedaluwarsa di-revoke otomatis saat alamat yang sama diundang lagi
+     agar partial unique index `(company_id, lower(email))` tidak menyisakan
+     konflik.
+
 ## Risks / Trade-offs
 
 - **User yang dinonaktifkan masih memegang Access Token hingga 15 menit** → Mitigasi: `get_current_user` memvalidasi `is_active` pengguna dan status perusahaan melalui query/cache singkat, atau masa aktif access token dibuat pendek (15 menit) dengan interceptor refresh otomatis di mobile.

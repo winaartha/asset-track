@@ -10,7 +10,7 @@
 
 - [x] 2.1 Implementasi modul `auth` (`register`, `login`, `refresh`, `logout`, `verify-email`, `forgot-password`, `reset-password`, `me`) dengan pengiriman email via Mailpit
 - [x] 2.2 Implementasi FastAPI dependencies `get_current_user`, `require_roles`, dan `assert_office_access`
-- [ ] 2.3 Implementasi modul `users` dan `invitations` (kirim undangan, terima undangan, daftar anggota, ubah role/status aktif, validasi kuota `max_users`, proteksi anti-privilege escalation)
+- [x] 2.3 Implementasi modul `users` dan `invitations` (kirim undangan, terima undangan, daftar anggota, ubah role/status aktif, validasi kuota `max_users`, proteksi anti-privilege escalation)
 
 ## 3. Mobile Auth & User Management Screens (`apps/mobile`)
 
