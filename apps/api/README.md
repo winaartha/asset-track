@@ -84,7 +84,37 @@ Token sekali pakai (`email_verification`, `password_reset`) disimpan di tabel
 (`AUTH_*_RATE_LIMIT`, `AUTH_RATE_LIMIT_WINDOW_SECONDS`) yang mengembalikan
 `429 RATE_LIMITED` beserta `retry_after_seconds`.
 
+## RBAC & Dependency Tenant (task 2.2)
 
+Dependency bersama untuk seluruh modul backend ada di
+`app/core/dependencies.py` (bukan di modul `auth`) supaya modul lain tidak perlu
+mengimpor domain autentikasi:
+
+| Dependency | Keterangan |
+| --- | --- |
+| `get_current_user` | Memverifikasi Bearer JWT lalu **membaca ulang** `users` dan `companies` pada setiap request. Menolak user yang tidak ada/`is_active=false` (`401 INVALID_TOKEN`), email belum terverifikasi (`401 EMAIL_NOT_VERIFIED`), klaim role/company/office yang tidak lagi cocok dengan database (`401 STALE_TOKEN`), dan perusahaan non-`active` (`401 COMPANY_INACTIVE`). Karena itu penonaktifan user atau suspensi perusahaan langsung berlaku walau access token belum kedaluwarsa. |
+| `CurrentUser` | Alias `Annotated[User, Depends(get_current_user)]`. |
+| `require_roles(*roles)` | Dependency factory deklaratif. Bila role tidak cocok mengembalikan `403 ROLE_FORBIDDEN` dengan envelope baku dan `details.required_roles`/`current_role`. Mengembalikan user agar satu parameter bisa dipakai untuk guard sekaligus identitas aktor. |
+| `assert_office_access(office_id, current_user)` | `company_owner`/`company_admin`/`super_admin` boleh melintasi kantor dalam perusahaan yang sama; `office_admin`/`inventory_manager` hanya boleh mengakses `office_id` miliknya sendiri, selain itu `403 OFFICE_ACCESS_DENIED`. Isolasi antar-perusahaan tetap ditegakkan RLS. |
+| `get_current_tenant_db` / `TenantSession` | Session siap pakai yang membuka transaksi dengan `app.current_company_id = current_user.company_id`. `super_admin` (tanpa perusahaan) ditolak `403 TENANT_CONTEXT_REQUIRED` dan harus memakai `get_bypass_rls_db()` yang teraudit. |
+
+Contoh pemakaian:
+
+```python
+from app.core.dependencies import CurrentUser, TenantSession, require_roles
+
+@router.get("/company/users")
+async def list_users(
+    user: Annotated[User, Depends(require_roles(UserRole.COMPANY_OWNER))],
+    session: TenantSession,
+) -> ...:
+    ...
+```
+
+`get_tenant_db(company_id)` di `app/core/database.py` tetap tersedia sebagai
+helper level rendah, tetapi `company_id`-nya **wajib** berasal dari token yang
+sudah diverifikasi — jangan pernah dari input klien. Untuk endpoint terotentikasi
+gunakan `get_current_tenant_db`/`TenantSession`.
 
 ## Format Error & Pagination
 

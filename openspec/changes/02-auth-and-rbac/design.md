@@ -9,7 +9,7 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
 **Goals:**
 - Menyediakan alur lengkap onboarding `Register -> Verify Email -> Login -> Refresh -> Logout -> Reset Password`.
 - Menjalankan hash password Argon2id/bcrypt dan penyimpanan hash `refresh_tokens` di PostgreSQL.
-- Menyediakan RBAC guard terpusat (`require_roles`, `require_office_scope`) serta aturan hierarki role untuk mencegah *privilege escalation*.
+- Menyediakan RBAC guard terpusat (`require_roles`, `assert_office_access`) serta aturan hierarki role untuk mencegah *privilege escalation*.
 - Menyiapkan shell navigasi tenant `(app)/(tabs)` 5-slot (Home, Aset, QR FAB tengah, Pinjam, Menu/More), tipografi & badge role dari `docs/design/style-guide.html`, serta layar `Profile & Settings` (PRD Bagian 23) berbasis `@/theme/tokens` dan `@/components/ui`.
 
 **Non-Goals:**
@@ -32,7 +32,18 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
    - Tabel ini sengaja di luar RLS (alur berjalan sebelum konteks tenant),
      sejalan dengan `users`/`refresh_tokens`.
 
-4. **Hierarki Kewenangan Undangan & Mutasi Role**
+4. **Dependency Auth/RBAC Terpusat di `app/core/dependencies.py`**
+   - *Rasional*: `get_current_user`, `require_roles`, `assert_office_access`,
+     dan `get_current_tenant_db` dipakai seluruh modul backend, jadi tidak
+     ditempatkan di modul `auth`. `get_current_user` membaca ulang status user
+     dan perusahaan pada setiap request agar penonaktifan akun/suspensi tenant
+     langsung berlaku meski access token masih hidup. Session tenant diturunkan
+     dari `current_user.company_id` (bukan input klien), sehingga RLS selalu
+     memakai perusahaan yang terverifikasi.
+   - Modul `auth` hanya menyimpan dependency rate limit sebagai re-export agar
+     kompatibilitas import lama tetap terjaga.
+
+5. **Hierarki Kewenangan Undangan & Mutasi Role**
    - `company_owner`: boleh mengundang/mengubah `company_admin`, `office_admin`, `inventory_manager` di seluruh kantor perusahaan.
    - `company_admin`: hanya boleh mengundang/mengubah `office_admin` dan `inventory_manager` (dilarang menyentuh `company_owner` atau sesama/promosi ke `company_owner`).
    - `office_admin`: hanya boleh mengundang/mengubah `inventory_manager` di `office_id` miliknya sendiri.

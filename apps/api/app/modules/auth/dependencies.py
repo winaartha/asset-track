@@ -1,9 +1,10 @@
-"""FastAPI dependencies for the auth module (module 02, tasks 2.1-2.2).
+"""Rate-limit dependencies for the auth endpoints.
 
-``get_current_user`` is introduced here because task 2.1 exposes
-``GET /auth/me``; task 2.2 layers ``require_roles``/``assert_office_access`` on
-top of it. The rate-limit dependencies are deliberately tiny so they can be
-reused by the login/forgot-password/verify-email routes without extra imports.
+Shared authentication/RBAC dependencies (``get_current_user``,
+``require_roles``, ``assert_office_access`` and ``get_current_tenant_db``) live
+in :mod:`app.core.dependencies` so every module can import them without
+depending on the auth module. They are re-exported here for backwards
+compatibility with callers that already import from this module.
 """
 
 from __future__ import annotations
@@ -11,54 +12,10 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.database import get_bypass_rls_db
-from app.core.errors import UnauthorizedError
+from app.core.dependencies import CurrentUser, bearer_scheme, get_current_user
 from app.core.rate_limit import enforce_rate_limit
-from app.core.security import decode_access_token
-from app.db.models import User
-
-# ``auto_error=False`` lets us answer with the standardized error envelope
-# (401 MISSING_TOKEN) instead of FastAPI's plain 403.
-bearer_scheme = HTTPBearer(auto_error=False, description="JWT access token")
-
-
-async def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    session: Annotated[AsyncSession, Depends(get_bypass_rls_db)],
-) -> User:
-    """Resolve the Bearer access token to an active, verified user.
-
-    The token claims are compared with the database row so a role/office change
-    cannot keep working through an old 15-minute access token.
-    """
-    if credentials is None:
-        raise UnauthorizedError("Token akses diperlukan.", code="MISSING_TOKEN")
-    if credentials.scheme.lower() != "bearer":
-        raise UnauthorizedError("Skema autentikasi tidak didukung.", code="INVALID_TOKEN")
-
-    claims = decode_access_token(credentials.credentials)
-    user = await session.get(User, claims.user_id)
-    if user is None or not user.is_active:
-        raise UnauthorizedError("Sesi tidak valid.", code="INVALID_TOKEN")
-    if not user.is_email_verified:
-        raise UnauthorizedError("Email belum diverifikasi.", code="EMAIL_NOT_VERIFIED")
-    if (
-        user.role != claims.role
-        or user.company_id != claims.company_id
-        or user.office_id != claims.office_id
-    ):
-        raise UnauthorizedError(
-            "Sesi tidak lagi valid. Silakan login kembali.",
-            code="STALE_TOKEN",
-        )
-    return user
-
-
-CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 async def login_rate_limit(request: Request) -> None:
