@@ -14,12 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_bypass_rls_db
+from app.core.dependencies import CurrentUser
 from app.core.email import EmailAdapter, get_email_adapter
 from app.core.rate_limit import client_ip
 from app.db.models import Company, Office
 from app.modules.auth import service
 from app.modules.auth.dependencies import (
-    CurrentUser,
     ForgotPasswordRateLimit,
     LoginRateLimit,
     VerifyEmailRateLimit,

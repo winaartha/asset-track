@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from alembic import command
-from app.core.database import get_bypass_rls_db
+from app.core.database import get_bypass_rls_db, get_db_session
 from app.core.email import get_email_adapter
 from app.core.rate_limit import reset_rate_limits
 from app.core.security import hash_token
@@ -169,8 +169,14 @@ async def auth(
                     )
                     yield session
 
+        async def override_db() -> AsyncIterator[AsyncSession]:
+            # ``get_current_user`` only reads users/companies (not RLS tables).
+            async with maker() as session:
+                yield session
+
         app = create_app()
         app.dependency_overrides[get_bypass_rls_db] = override_bypass
+        app.dependency_overrides[get_db_session] = override_db
         app.dependency_overrides[get_email_adapter] = lambda: email
         reset_rate_limits()
 
@@ -394,6 +400,48 @@ async def test_access_token_becomes_stale_after_role_change(auth) -> None:
     )
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "STALE_TOKEN"
+
+
+async def test_deactivated_user_is_blocked_immediately(auth) -> None:
+    client, email, maker = auth
+    payload, login = await _ready_user(client, email)
+
+    async with maker() as session:
+        user = await session.scalar(
+            select(User).where(func.lower(User.email) == payload["email"].lower())
+        )
+        assert user is not None
+        user.is_active = False
+        await session.commit()
+
+    response = await client.get(
+        f"{AUTH}/me",
+        headers={"Authorization": f"Bearer {login['access_token']}"},
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_TOKEN"
+
+
+async def test_suspended_company_blocks_access_immediately(auth) -> None:
+    client, email, maker = auth
+    _payload, login = await _ready_user(client, email)
+
+    async with maker() as session:
+        user = await session.scalar(
+            select(User).where(User.id == UUID(login["user"]["id"]))
+        )
+        assert user is not None and user.company_id is not None
+        company = await session.get(Company, user.company_id)
+        assert company is not None
+        company.status = "suspended"
+        await session.commit()
+
+    response = await client.get(
+        f"{AUTH}/me",
+        headers={"Authorization": f"Bearer {login['access_token']}"},
+    )
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "COMPANY_INACTIVE"
 
 
 async def test_me_requires_bearer_token(auth) -> None:
