@@ -9,6 +9,12 @@ dengan bearer token + error envelope. Task `3.3` menambahkan tipe DTO/endpoint
 type-safe dari OpenAPI (`@asset-track/api-client`). Task `3.4` menambahkan token
 tema lengkap (light/dark) dan komponen reusable untuk enam UI state wajib.
 
+Modul `02-auth-and-rbac` task `3.1` mengganti placeholder route `(auth)` dengan
+layar Login, Register (perusahaan + kantor pertama), Verifikasi Email, Lupa Kata
+Sandi, dan Reset Kata Sandi. Form memakai React Hook Form + Zod, pesan error
+inline dari `TextField`, satu Primary CTA per layar, serta `LoadingState` /
+`ErrorState` untuk proses verifikasi.
+
 ## Struktur
 
 ```
@@ -21,6 +27,7 @@ apps/mobile/
 │   │   ├── _layout.tsx
 │   │   ├── login.tsx
 │   │   ├── register.tsx
+│   │   ├── forgot-password.tsx
 │   │   ├── verify-email.tsx
 │   │   └── reset-password.tsx
 │   ├── (app)/                  # pengguna tenant (company/office)
@@ -32,6 +39,7 @@ apps/mobile/
 │       └── companies.tsx
 ├── src/
 │   ├── components/
+│   │   ├── auth/               # AuthScreen, AuthResult, PasswordField, links
 │   │   ├── placeholder-screen.tsx
 │   │   └── ui/                 # 6 UI state components + Button/Skeleton
 │   ├── constants/env.ts        # EXPO_PUBLIC_API_URL (build-time)
@@ -40,12 +48,15 @@ apps/mobile/
 │   │   ├── api.ts              # endpoint typed dari @asset-track/api-client
 │   │   ├── api-client.ts       # instance HTTP client aplikasi
 │   │   ├── api-error.ts        # ApiError + parsing error envelope
+│   │   ├── auth-service.ts     # login/register/verify/reset + sesi
+│   │   ├── error-message.ts    # pesan ramah dari ApiError
 │   │   ├── http.ts             # fetch wrapper (token, refresh, query)
 │   │   ├── key-value.ts        # kontrak storage + memori
 │   │   ├── runtime.ts          # singleton tokenStore
 │   │   ├── session.ts          # tipe Session/Role + validasi
 │   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
-│   │   └── token-store.ts      # simpan access & refresh token
+│   │   ├── token-store.ts      # simpan access & refresh token
+│   │   └── validation/auth.ts  # skema Zod form (auth)
 │   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
 │   ├── store/                  # auth-store, auth (hooks), theme-store
 │   └── theme/tokens.ts         # warna light/dark, spacing, tipografi, badge
@@ -129,10 +140,40 @@ ke `packages/api-client` (task `3.3`) dan dipakai lewat `src/lib/api.ts`:
 import { api } from "@/lib/api";
 
 const health = await api.health.get(); // HealthResponse
+const session = await api.auth.login({ email, password }); // LoginResponse
 ```
 
 Jalankan `npm run generate:api-client` dari root repo setelah schema API
 berubah; `API_ROUTES` divalidasi terhadap schema generated saat compile-time.
+
+## Layar Autentikasi
+
+Route `(auth)` memakai `src/components/auth/`:
+
+| Komponen | Fungsi |
+|---|---|
+| `AuthScreen` | Safe area, keyboard avoidance, kartu tengah, slot footer |
+| `AuthResult` | State akhir alur (verifikasi terkirim, password diubah) + 1 CTA |
+| `PasswordField` | `TextField` + tombol lihat/sembunyikan kata sandi |
+| `TextLink` | Tautan navigasi agar tidak menambah Primary CTA |
+| `FormMessage` | Feedback tingkat layar (kredensial salah, token kedaluwarsa) |
+
+Alur:
+
+- **Login** — `signInWithPassword()` menyimpan token lalu `(auth)/_layout.tsx`
+  mengarahkan ke `(app)` atau `(super-admin)` berdasarkan role.
+- **Register** — mengirim nama, email, password, nama perusahaan, nama & kode
+  kantor pertama; berhasil mendaftar berarti diarahkan memverifikasi email.
+- **Verify Email** — token dari deep link (`?token=`) diverifikasi otomatis;
+  tanpa token, pengguna bisa menempel token manual. Gagal memverifikasi memakai
+  `ErrorState` dengan aksi coba lagi.
+- **Lupa Kata Sandi** — selalu menampilkan pesan generik agar tidak membocorkan
+  apakah sebuah email terdaftar.
+- **Reset Kata Sandi** — token + kata sandi baru + konfirmasi; validasi
+  kecocokan dilakukan di klien sebelum memanggil API.
+
+Semua aturan form ada di `src/lib/validation/auth.ts` dan dicerminkan dari
+`apps/api/app/modules/auth/schemas.py` (panjang, komposisi password, kode kantor).
 
 ## Tema & Enam UI State
 

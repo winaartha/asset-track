@@ -28,6 +28,32 @@ export type Session = {
   officeId: string | null;
 };
 
+/**
+ * Subset of the API `UserProfile`/`MeResponse` needed to build a session.
+ * Kept structural so this module stays free of generated-client imports.
+ */
+export type SessionProfile = {
+  id: string;
+  email?: string;
+  name?: string;
+  role: Role;
+  company_id: string | null;
+  office_id: string | null;
+};
+
+export function sessionFromProfile(profile: SessionProfile): Session {
+  return {
+    user: {
+      id: profile.id,
+      email: profile.email,
+      name: profile.name,
+    },
+    role: profile.role,
+    companyId: profile.company_id,
+    officeId: profile.office_id,
+  };
+}
+
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
 }

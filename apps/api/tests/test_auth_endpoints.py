@@ -301,6 +301,21 @@ async def test_register_bootstraps_tenant_and_sends_verification(auth) -> None:
         assert stored.used_at is None
 
 
+async def test_register_accepts_custom_office_code(auth) -> None:
+    client, _email, maker = auth
+    payload = _registration()
+    payload["office_code"] = "jkt-01"
+
+    body = await _register(client, payload)
+
+    async with maker() as session:
+        office = await session.scalar(
+            select(Office).where(Office.company_id == UUID(body["user"]["company_id"]))
+        )
+        assert office is not None
+        assert office.code == "JKT-01"
+
+
 async def test_register_rejects_duplicate_email_case_insensitively(auth) -> None:
     client, _email, maker = auth
     payload = _registration()

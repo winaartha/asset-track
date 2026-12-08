@@ -44,6 +44,15 @@ CompanyNameStr = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=160),
 ]
+OfficeCodeStr = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=2,
+        max_length=32,
+        pattern=r"^[A-Za-z0-9_-]+$",
+    ),
+]
 
 
 # --------------------------------------------------------------------------- #
@@ -59,6 +68,10 @@ class RegisterRequest(BaseModel):
     password: PasswordStr
     company_name: CompanyNameStr
     office_name: NameStr = Field(description="Nama kantor pertama")
+    office_code: OfficeCodeStr = Field(
+        default="MAIN",
+        description="Kode kantor pertama (unik per perusahaan, default MAIN)",
+    )
 
 
 class LoginRequest(BaseModel):
@@ -189,6 +202,7 @@ __all__ = [
     "LogoutRequest",
     "MeResponse",
     "MessageResponse",
+    "OfficeCodeStr",
     "OfficeSummary",
     "PasswordStr",
     "RefreshTokenRequest",
