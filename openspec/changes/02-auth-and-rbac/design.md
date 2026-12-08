@@ -24,7 +24,15 @@ Lihat `proposal.md` dan `prd.md` Bagian 7, 11, dan 27. Autentikasi dan RBAC haru
 2. **Bootstrap Atomik saat Registrasi**
    - *Rasional*: Endpoint `POST /api/v1/auth/register` mengeksekusi transaksi dengan `bypass_rls='on'` untuk membuat `companies`, `offices` (`is_primary=true`), `subscriptions` (Free plan), 4 `asset_categories` default, dan `users` (`company_owner`), lalu mengirim email verifikasi secara asinkron.
 
-3. **Hierarki Kewenangan Undangan & Mutasi Role**
+3. **Token Verifikasi Email & Reset Password Sekali Pakai**
+   - *Rasional*: tautan verifikasi/reset disimpan ter-hash (SHA-256) di tabel
+     `auth_tokens` bersama `purpose`, `expires_at`, dan `used_at`. Berbeda dari
+     JWT stateless, token bisa ditandai terpakai/dicabut sehingga *replay*
+     langsung ditolak, dan hanya hash yang tersimpan bila database bocor.
+   - Tabel ini sengaja di luar RLS (alur berjalan sebelum konteks tenant),
+     sejalan dengan `users`/`refresh_tokens`.
+
+4. **Hierarki Kewenangan Undangan & Mutasi Role**
    - `company_owner`: boleh mengundang/mengubah `company_admin`, `office_admin`, `inventory_manager` di seluruh kantor perusahaan.
    - `company_admin`: hanya boleh mengundang/mengubah `office_admin` dan `inventory_manager` (dilarang menyentuh `company_owner` atau sesama/promosi ke `company_owner`).
    - `office_admin`: hanya boleh mengundang/mengubah `inventory_manager` di `office_id` miliknya sendiri.

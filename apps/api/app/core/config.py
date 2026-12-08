@@ -63,10 +63,18 @@ class Settings(BaseSettings):
     # --- Auth / JWT ---------------------------------------------------------
     # `jwt_secret_key` has a dev-only default so imports stay side-effect free
     # without a `.env`; deployments MUST override it (see `.env.example`).
-    jwt_secret_key: str = Field(default="change-me-super-secret-jwt-key")
+    jwt_secret_key: str = Field(default="change-me-super-secret-jwt-key-32-bytes")
     jwt_algorithm: str = Field(default="HS256")
     jwt_access_token_expire_minutes: int = Field(default=15, ge=1)
     jwt_refresh_token_expire_days: int = Field(default=7, ge=1)
+    email_verification_token_expire_hours: int = Field(default=24, ge=1)
+    password_reset_token_expire_minutes: int = Field(default=60, ge=1)
+
+    # Basic per-client (IP) rate limiting for abuse-prone auth endpoints.
+    auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
+    auth_login_rate_limit: int = Field(default=10, ge=1)
+    auth_forgot_password_rate_limit: int = Field(default=5, ge=1)
+    auth_verify_email_rate_limit: int = Field(default=10, ge=1)
 
     # --- Object storage (S3 / MinIO) ---------------------------------------
     s3_endpoint_url: str = Field(default="http://localhost:9000")

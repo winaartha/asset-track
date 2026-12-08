@@ -10,6 +10,8 @@ from __future__ import annotations
 from app.db.base import Base, TenantModel
 from app.db.models import (
     AssetCategory,
+    AuthToken,
+    AuthTokenPurpose,
     Company,
     Office,
     RefreshToken,
@@ -22,6 +24,8 @@ from app.db.models import (
 
 __all__ = [
     "AssetCategory",
+    "AuthToken",
+    "AuthTokenPurpose",
     "Base",
     "Company",
     "Office",

@@ -59,6 +59,32 @@ Konfigurasi terkait ada di `Settings` dan `.env.example`:
 `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`,
 `JWT_REFRESH_TOKEN_EXPIRE_DAYS`.
 
+## Endpoint Autentikasi (task 2.1)
+
+Modul `app/modules/auth/` menyediakan seluruh alur identitas di
+`/api/v1/auth/*`. Semua route memakai `get_bypass_rls_db()` karena berjalan
+sebelum/ di luar konteks tenant, lalu commit eksplisit sebelum email
+dijadwalkan sebagai *background task*.
+
+| Endpoint | Keterangan |
+| --- | --- |
+| `POST /auth/register` | Bootstrap atomik `companies`, kantor pertama (`is_primary=true`), langganan paket `free`, 4 `asset_categories` default, dan `users` (`company_owner`). Email sudah dicek case-insensitive dan duplikat mengembalikan `409 EMAIL_TAKEN`. |
+| `POST /auth/login` | Validasi kredensial + `is_active` + `is_email_verified`, lalu terbitkan Access Token (15 menit) dan Refresh Token. Hash SHA-256 refresh token disimpan di `refresh_tokens`; `last_login_at` diperbarui. |
+| `POST /auth/refresh` | Rotasi sekali pakai. Token lama ditandai `revoked_at`/`replaced_by_token_hash`; pemakaian ulang token yang sudah dirotasi/dicabut mengembalikan `401 REFRESH_TOKEN_REUSED` **dan** mencabut seluruh rantai keluarga token. |
+| `POST /auth/logout` | Mencabut seluruh keluarga refresh token terkait (idempoten, `204`). |
+| `POST /auth/verify-email` | Token sekali pakai dari tabel `auth_tokens`; sukses mengisi `is_email_verified`/`email_verified_at` dan menonaktifkan token verifikasi lain milik user. |
+| `POST /auth/forgot-password` | Selalu menjawab `202` dengan pesan generik (anti-enumerasi). Token reset hanya dibuat untuk akun aktif & terverifikasi. |
+| `POST /auth/reset-password` | Memperbarui hash Argon2id, menandai token terpakai, dan mencabut seluruh refresh token aktif pengguna. |
+| `GET /auth/me` | Profil user (`role`, `company_id`, `office_id`) + metadata perusahaan/kantor dari Access Token Bearer. |
+
+Token sekali pakai (`email_verification`, `password_reset`) disimpan di tabel
+`auth_tokens` hanya sebagai SHA-256 (`token_hash`) dengan `expires_at` dan
+`used_at`, sehingga tautan yang bocor tidak dapat dipakai ulang. Endpoint
+`login`, `forgot-password`, dan `verify-email` memakai rate limit per-IP
+(`AUTH_*_RATE_LIMIT`, `AUTH_RATE_LIMIT_WINDOW_SECONDS`) yang mengembalikan
+`429 RATE_LIMITED` beserta `retry_after_seconds`.
+
+
 
 ## Format Error & Pagination
 
@@ -219,6 +245,11 @@ tenant memakai `bypass_rls_session()`. Constraint
 `ck_user_invitations_no_super_admin` menolak kombinasi role/company/office yang
 tidak valid (`office_id` wajib untuk `office_admin`/`inventory_manager`, `NULL`
 untuk level company/platform; `company_id` hanya `NULL` untuk `super_admin`).
+
+Revisi ketiga (`20261208_0003`) menambahkan tabel `auth_tokens` untuk token
+verifikasi email dan reset password. Seperti `users`/`refresh_tokens`, tabel ini
+tidak memakai RLS karena dipakai sebelum konteks tenant ada; token disimpan
+sebagai hash SHA-256 dengan `expires_at` dan `used_at` (sekali pakai).
 
 ### Test migrasi RLS tenant (task 1.2)
 
