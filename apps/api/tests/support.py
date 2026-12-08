@@ -164,6 +164,34 @@ async def create_user(
         return user
 
 
+async def create_super_admin(
+    maker: async_sessionmaker[AsyncSession],
+    *,
+    email: str | None = None,
+    name: str = "Super Admin",
+    password: str = PASSWORD,
+) -> User:
+    """Create a platform-only account (``company_id``/``office_id`` NULL)."""
+    async with maker() as session:
+        user = User(
+            id=uuid.uuid4(),
+            company_id=None,
+            office_id=None,
+            name=name,
+            email=(email or unique_email("superadmin")).lower(),
+            password_hash=hash_password(password),
+            role=UserRole.SUPER_ADMIN,
+            is_email_verified=True,
+            is_active=True,
+            email_verified_at=datetime.now(UTC),
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
+        )
+        session.add(user)
+        await session.commit()
+        return user
+
+
 async def set_user_limit(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -194,6 +222,7 @@ __all__ = [
     "PASSWORD",
     "bearer",
     "create_office",
+    "create_super_admin",
     "create_user",
     "login",
     "register_owner",
