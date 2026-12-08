@@ -6,9 +6,10 @@ Tables are grouped by ownership:
   ``asset_categories``, ``subscriptions``;
 - auth & membership: ``users``, ``refresh_tokens``, ``user_invitations``.
 
-RLS policies and the role/office integrity constraints belong to task 1.2 and
-are deliberately **not** created here; this module only fixes the shape of the
-schema. Column choices follow ``prd.md`` Bagian 25/18:
+Tenant RLS policies are applied by Alembic revision ``20261208_0002`` (task
+1.2); this module fixes the shape of the schema, including the role/office
+CHECK constraints that reject invalid combinations before they reach the API.
+Column choices follow ``prd.md`` Bagian 25/18:
 
 - money is ``NUMERIC(15,2)`` (``Decimal`` in Python), never float;
 - ``*_unlimited`` booleans accompany quota columns so "Unlimited" is explicit
