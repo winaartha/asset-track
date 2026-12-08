@@ -17,9 +17,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 
-# Importing app.db.base registers all models on Base.metadata so Alembic can
-# diff the full schema.
+# Register every model on Base.metadata so Alembic can diff the full schema.
 from app.core.config import get_settings
+from app.db import models  # noqa: F401 - imports register models on Base.metadata
 from app.db.base import Base
 
 config = context.config
@@ -27,12 +27,15 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Inject the migration URL (owner role) from application settings.
-config.set_main_option("sqlalchemy.url", get_settings().migration_database_url)
+# Resolve the migration URL (owner role) from application settings. A URL
+# already present in the Alembic config (tests point it at a scratch database)
+# wins, so programmatic ``command.*`` calls can target a throwaway database.
+if not config.get_main_option("sqlalchemy.url"):
+    config.set_main_option("sqlalchemy.url", get_settings().migration_database_url)
 
-# Autogenerate/check diff against the shared declarative Base metadata. Empty
-# until task 2.x introduces the first model, but non-None so `alembic check`
-# works and always reflects the real models rather than a throwaway MetaData.
+# Autogenerate/check diff against the shared declarative Base metadata, which
+# `app.db.models` populated above, so `alembic check` always reflects the real
+# models rather than a throwaway MetaData.
 target_metadata = Base.metadata
 
 
