@@ -116,6 +116,41 @@ helper level rendah, tetapi `company_id`-nya **wajib** berasal dari token yang
 sudah diverifikasi — jangan pernah dari input klien. Untuk endpoint terotentikasi
 gunakan `get_current_tenant_db`/`TenantSession`.
 
+## Manajemen Anggota & Undangan (task 2.3)
+
+Modul `app/modules/users/` dan `app/modules/invitations/` mengelola anggota
+perusahaan. Semua endpoint memakai `TenantSession` (kecuali `POST
+/invitations/accept` yang berjalan sebelum konteks tenant) dan aturan hierarki
+role murni di `app/core/rbac.py`:
+
+| Endpoint | Akses | Keterangan |
+| --- | --- | --- |
+| `GET /users` | `company_owner`, `company_admin`, `office_admin` | Daftar anggota dengan pagination (maks. 100). `office_admin` otomatis dibatasi ke kantornya; filter `office_id`, `role`, `is_active`, dan `search` tersedia (wildcard `%`/`_` di-escape sebagai karakter literal). |
+| `PATCH /users/{id}/role` | `company_owner`, `company_admin`, `office_admin` | Ubah role + `office_id`. `company_owner` boleh `company_admin`/`office_admin`/`inventory_manager`; `company_admin` hanya `office_admin`/`inventory_manager`; `office_admin` hanya `inventory_manager` di kantornya. Role `company_owner`/`super_admin` tidak pernah dapat diberikan. |
+| `PATCH /users/{id}/status` | `company_owner`, `company_admin`, `office_admin` | Aktif/nonaktifkan anggota. Menonaktifkan langsung mencabut seluruh refresh token aktif; access token lama ikut ditolak `get_current_user`. |
+| `POST /invitations` | `company_owner`, `company_admin`, `office_admin` | Buat undangan ber-token (SHA-256) dan kirim email via Mailpit setelah commit. `office_id` wajib untuk `office_admin`/`inventory_manager` dan tidak boleh untuk role perusahaan. |
+| `POST /invitations/accept` | publik | Terima token sekali pakai, set nama + password, aktifkan akun (`is_email_verified=true`), dan tandai `accepted_at`. Token kedaluwarsa/replay/revoked ditolak `400 INVALID_TOKEN`. |
+
+Aturan penting:
+
+- **Kuota**: sebelum undangan dibuat, sistem mengunci subscription aktif lalu
+  menghitung `active users + pending invitations` terhadap `max_users` (kecuali
+  `max_users_unlimited`). Bila penuh, respons `403 USER_QUOTA_EXCEEDED` dengan
+  `details.limit/used/active_users/pending_invitations`. Menerima undangan yang
+  mengisi kursi terakhir tetap diizinkan; user nonaktif tidak dihitung.
+  **Re-aktivasi** anggota (`PATCH /users/{id}/status` dengan `is_active: true`)
+  juga mengonsumsi kursi dan ditolak `403 USER_QUOTA_EXCEEDED` bila
+  `active users + pending invitations` sudah mencapai `max_users`.
+- **Anti privilege escalation**: pelanggaran hierarki menghasilkan `403
+  ROLE_ESCALATION_FORBIDDEN`; target di luar kantor aktor menghasilkan `403
+  OFFICE_ACCESS_DENIED`. `inventory_manager` ditolak `403 ROLE_FORBIDDEN` di
+  seluruh endpoint manajemen user/undangan.
+- **Single-Company**: email yang sudah memiliki akun tidak bisa diundang ke
+  perusahaan lain (`409 EMAIL_TAKEN`). Undangan pending ganda ditolak `409
+  INVITATION_PENDING`; undangan kedaluwarsa otomatis di-revoke agar alamat yang
+  sama bisa diundang ulang.
+- Konfigurasi masa berlaku token: `INVITATION_TOKEN_EXPIRE_DAYS` (default 7).
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
