@@ -35,6 +35,31 @@ apps/api/
 - `RLS_POLICY_EXPRESSION` — ekspresi policy baku yang dipakai runtime dan
   helper migrasi (`app.db.rls.enable_tenant_rls`).
 
+## Kriptografi Autentikasi (task 1.3)
+
+`app/core/security.py` menyatukan seluruh operasi rahasia:
+
+- `hash_password()` / `verify_password()` — **Argon2id** (`argon2-cffi`) dengan
+  parameter OWASP yang dipatok eksplisit: 64 MiB memori, 3 iterasi, 4 lane,
+  salt 16 byte. Hash rusak/tidak dikenal mengembalikan `False`, bukan 500.
+- `create_access_token()` / `decode_access_token()` — JWT HMAC (default
+  `HS256`) berisi klaim `sub`, `role`, `company_id`, `office_id`, `type`,
+  `jti`, `iat`, dan `exp`. Masa berlaku dari
+  `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` (default 15 menit). Decode hanya menerima
+  algoritma yang di-allow-list (`HS256`/`HS384`/`HS512`), sehingga `alg: none`
+  dan algorithm confusion ditolak; token invalid/kedaluwarsa menjadi
+  `401 INVALID_TOKEN`.
+- `generate_token()` — token acak URL-safe (minimal 128 bit, default 256 bit)
+  untuk refresh token, verifikasi email, reset password, dan undangan.
+- `hash_token()` / `verify_token_hash()` — SHA-256 hex (64 karakter, sesuai
+  kolom `token_hash`) dan perbandingan constant-time. Token mentah tidak pernah
+  disimpan di database.
+
+Konfigurasi terkait ada di `Settings` dan `.env.example`:
+`JWT_SECRET_KEY`, `JWT_ALGORITHM`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`,
+`JWT_REFRESH_TOKEN_EXPIRE_DAYS`.
+
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
