@@ -74,7 +74,9 @@ asset-track/
 │   └── postgres/init/    # Script SQL init PostgreSQL (task 1.3)
 ├── scripts/
 │   ├── generate-api-client.mjs   # Entry point `npm run generate:api-client`
-│   └── run-api.mjs               # Launcher dev API lintas OS
+│   ├── run-api.mjs               # Launcher dev API lintas OS
+│   ├── verify-auth-emails.mjs    # Verifikasi e2e email auth via Mailpit
+│   └── verify-foundation.mjs     # Verifikasi kesiapan infrastruktur fondasi
 ├── docs/                 # Style guide & dokumen SDD
 ├── openspec/             # Spesifikasi SDD modular (9 modul)
 ├── docker-compose.yml    # PostgreSQL 16, MinIO, Mailpit, Redis
@@ -133,12 +135,37 @@ memeriksa:
 Skrip tidak menyalakan atau mematikan container; ia hanya memverifikasi kondisi
 yang sudah berjalan.
 
+## Verifikasi Email Autentikasi (Modul 02, Task 4.2)
+
+Skrip `scripts/verify-auth-emails.mjs` menguji alur email autentikasi terhadap
+API yang berjalan, SMTP/HTTP API Mailpit, dan PostgreSQL nyata (bukan adapter
+email in-memory seperti pada pytest):
+
+```bash
+npm run verify:auth-emails
+```
+
+Skenario yang diverifikasi:
+
+1. registrasi perusahaan baru → email verifikasi diterima di Mailpit → token
+   diekstrak dari body email → `POST /auth/verify-email` → login berhasil;
+2. `POST /auth/forgot-password` → email reset diterima → `POST
+   /auth/reset-password` → refresh token lama ditolak `401`, kata sandi lama
+   ditolak, dan login dengan kata sandi baru berhasil;
+3. undangan anggota → email undangan diterima → `POST /invitations/accept`
+   dengan token dari email → anggota baru dapat login.
+
+Setiap run memakai email dan perusahaan unik, sehingga data lama tidak
+tersentuh. Opsi `--api-url`, `--mailpit-url`, `--timeout`, dan `--wait` dapat
+diberikan setelah `--` (mis. `npm run verify:auth-emails -- --wait=60`).
+
 ## Skrip Root
 
 | Skrip | Deskripsi |
 |---|---|
 | `npm run dev:mobile` | Menjalankan aplikasi Expo (`apps/mobile`, task `3.1`) |
 | `npm run dev:api` | Menjalankan FastAPI dengan reload via `scripts/run-api.mjs` (lintas OS; aktif setelah task `2.1`) |
-| `npm run verify:foundation` | Verifikasi e2e fondasi: container Compose sehat, `GET /api/v1/health` 200, error envelope, dan pagination (task `4.2`) |
+| `npm run verify:foundation` | Verifikasi e2e fondasi: container Compose sehat, `GET /api/v1/health` 200, error envelope, dan pagination (modul 01 task `4.2`) |
+| `npm run verify:auth-emails` | Verifikasi e2e email autentikasi lewat Mailpit: registrasi & verifikasi, reset password & pencabutan sesi, serta undangan anggota (modul 02 task `4.2`) |
 | `npm run generate:api-client` | Regenerasi tipe TypeScript dari OpenAPI FastAPI → `packages/api-client/src/generated/schema.d.ts` (lihat `packages/api-client/README.md`) |
 | `npm run lint` / `npm run typecheck` / `npm test` | Menjalankan lint/typecheck/test di seluruh workspace |

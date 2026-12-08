@@ -14,6 +14,7 @@
     "dev:mobile": "npm run start --workspace @asset-track/mobile",
     "dev:api": "node scripts/run-api.mjs",
     "verify:foundation": "node scripts/verify-foundation.mjs",
+    "verify:auth-emails": "node scripts/verify-auth-emails.mjs",
     "generate:api-client": "node scripts/generate-api-client.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

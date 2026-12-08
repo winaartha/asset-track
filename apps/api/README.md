@@ -261,7 +261,23 @@ $env:TEST_MIGRATION_DATABASE_URL="postgresql+psycopg://postgres:...@localhost:54
 Tanpa kedua environment variable tersebut test live di-skip, sehingga `pytest`
 biasa tetap dapat dijalankan tanpa database.
 
-### Verifikasi end-to-end fondasi (task 4.2)
+### Verifikasi email autentikasi live (task 4.2)
+
+Pytest di atas memakai adapter email in-memory. Untuk membuktikan email benar-
+benar terkirim lewat SMTP/API Mailpit, jalankan skrip verifikasi dari root repo
+setelah `docker compose up -d --wait` dan API hidup:
+
+```bash
+npm run verify:auth-emails
+```
+
+Skrip membuat satu perusahaan percobaan lalu memverifikasi tiga skenario wajib:
+registrasi → email verifikasi → token → login; forgot password → email reset →
+token → sesi lama `401` → login kata sandi baru; serta undangan anggota → email
+→ `POST /invitations/accept` → login anggota baru. Rincian opsi dan prasyarat
+ada di [`README.md` root](../../README.md#verifikasi-email-autentikasi-modul-02-task-42).
+
+### Verifikasi end-to-end fondasi (modul 01, task 4.2)
 
 Skrip `scripts/verify-foundation.mjs` (root repo) memverifikasi kesiapan
 infrastruktur yang sedang berjalan:
