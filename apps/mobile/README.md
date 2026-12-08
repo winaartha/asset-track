@@ -6,8 +6,8 @@ Proyek Expo sudah menyiapkan Expo Router, tiga route group utama, deep link
 scheme `assettrack://`, TanStack Query, Zustand (auth + tema), token di secure
 storage, HTTP client dengan bearer token + single-flight refresh, dan komponen
 enam UI state wajib. Modul `02-auth-and-rbac` melengkapi layar autentikasi
-(task `3.1`), rotasi refresh token (task `3.2`), dan manajemen anggota di menu
-More (task `3.3`).
+(task `3.1`), rotasi refresh token (task `3.2`), manajemen anggota (task `3.3`),
+serta shell tab 5-slot dan Profile & Settings (task `3.4`).
 
 Modul `02-auth-and-rbac` task `3.1` mengganti placeholder route `(auth)` dengan
 layar Login, Register (perusahaan + kantor pertama), Verifikasi Email, Lupa Kata
@@ -31,27 +31,44 @@ apps/mobile/
 │   │   ├── verify-email.tsx
 │   │   └── reset-password.tsx
 │   ├── (app)/                  # pengguna tenant (company/office)
-│   │   ├── _layout.tsx
-│   │   ├── dashboard.tsx
-│   │   └── assets.tsx
+│   │   ├── _layout.tsx         # guard + stack detail (di atas tab bar)
+│   │   ├── (tabs)/             # shell tab 5-slot
+│   │   │   ├── _layout.tsx
+│   │   │   ├── home.tsx
+│   │   │   ├── assets.tsx
+│   │   │   ├── borrowings.tsx
+│   │   │   └── more.tsx
+│   │   ├── profile.tsx         # Profile & Settings
+│   │   ├── scan.tsx            # QR scanner (modal)
+│   │   ├── users.tsx
+│   │   ├── invite-member.tsx
+│   │   ├── company.tsx         # placeholder modul 05
+│   │   ├── offices.tsx         # placeholder modul 05
+│   │   ├── notifications.tsx   # placeholder modul 03
+│   │   ├── subscription.tsx    # placeholder modul 04
+│   │   └── reports.tsx         # placeholder modul 09
 │   └── (super-admin)/          # kondisional: hanya super_admin
 │       ├── _layout.tsx
 │       └── companies.tsx
 ├── src/
 │   ├── components/
 │   │   ├── auth/               # AuthScreen, AuthResult, PasswordField, links
+│   │   ├── navigation/         # AppTabBar (5 slot + QR FAB)
 │   │   ├── placeholder-screen.tsx
 │   │   └── ui/                 # 6 UI state components + Button/Skeleton
 │   ├── constants/env.ts        # EXPO_PUBLIC_API_URL (build-time)
-│   ├── hooks/use-theme.ts      # palet aktif (mode + preferensi OS)
+│   ├── hooks/
+│   │   ├── use-me.ts           # GET /auth/me (perusahaan & kantor)
+│   │   └── use-theme.ts        # palet aktif (mode + preferensi OS)
 │   ├── lib/
 │   │   ├── api.ts              # endpoint typed dari @asset-track/api-client
 │   │   ├── api-client.ts       # instance HTTP client aplikasi
 │   │   ├── api-error.ts        # ApiError + parsing error envelope
-│   │   ├── auth-service.ts     # login/register/verify/reset + sesi
+│   │   ├── auth-service.ts     # login/register/verify/reset/change-password
 │   │   ├── error-message.ts    # pesan ramah dari ApiError
 │   │   ├── http.ts             # fetch wrapper (token, refresh, query)
 │   │   ├── key-value.ts        # kontrak storage + memori
+│   │   ├── menu-access.ts      # gating role untuk menu More
 │   │   ├── runtime.ts          # singleton tokenStore
 │   │   ├── session.ts          # tipe Session/Role + validasi
 │   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
@@ -60,7 +77,9 @@ apps/mobile/
 │   │   └── validation/auth.ts  # skema Zod form (auth)
 │   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
 │   ├── store/                  # auth-store, auth (hooks), theme-store
-│   └── theme/tokens.ts         # warna light/dark, spacing, tipografi, badge
+│   └── theme/
+│       ├── fonts.ts            # aset @expo-google-fonts yang dimuat root
+│       └── tokens.ts           # warna, spacing, tipografi, badge, tabular-nums
 ├── tests/                      # unit test Node (`npm test`)
 ├── app.json                    # Expo config (scheme: assettrack)
 ├── tsconfig.json
@@ -185,11 +204,54 @@ Semua aturan form ada di `src/lib/validation/auth.ts` dan dicerminkan dari
 `apps/api/app/modules/auth/schemas.py` (panjang, komposisi password, kode kantor).
 Skema undangan/terima undangan ada di `src/lib/validation/users.ts`.
 
+## Shell Navigasi & Profile (task 3.4)
+
+`app/(app)/_layout.tsx` adalah Stack yang menjaga sesi tenant dan memasang
+`(tabs)` sebagai layar utama. Detail (anggota, undangan, profil, scanner, dan
+modul yang belum dibangun) mendorong di atas tab bar sehingga selalu ada tombol
+kembali.
+
+`app/(app)/(tabs)/_layout.tsx` memakai `Tabs` dari `expo-router/js-tabs` dengan
+`tabBar` kustom `src/components/navigation/app-tab-bar.tsx`:
+
+| Slot | Route | Isi |
+|---|---|---|
+| Home | `(tabs)/home.tsx` | Sapaan, nama perusahaan/kantor dari `/auth/me`, badge role, akses cepat |
+| Aset | `(tabs)/assets.tsx` | Placeholder registry aset (modul 06) |
+| **QR FAB** | `(app)/scan.tsx` | Tombol tengah elevated, membuka scanner modal (kamera menyusul di modul 06) |
+| Pinjam | `(tabs)/borrowings.tsx` | Placeholder peminjaman (modul 08) |
+| Menu | `(tabs)/more.tsx` | Direktori role-aware seluruh area tenant |
+
+Menu **More** hanya menampilkan pintu masuk yang sesuai role
+(`src/lib/menu-access.ts`): manajemen perusahaan untuk `company_owner`/
+`company_admin`, kantor & laporan untuk `company_owner`/`company_admin`/
+`office_admin`, langganan hanya `company_owner`, notifikasi & profil untuk semua
+role tenant, dan Anggota memakai matriks `canManageUsers` yang sama dengan layar
+Users. Modul yang belum dibangun tetap punya route placeholder agar tautan tidak
+menemui 404.
+
+### Profile & Settings
+
+`app/(app)/profile.tsx` berisi:
+
+- Identitas akun + badge role, nama perusahaan, kantor (kode), dan status email
+  dari `GET /auth/me` via `useMe()`; state `LoadingState`/`ErrorState` dengan
+  retry.
+- **Ubah kata sandi** — `current_password`, kata sandi baru, konfirmasi; validasi
+  Zod (`changePasswordSchema`) mencerminkan kebijakan backend. Sukses memakai
+  endpoint `POST /auth/change-password`, yang memverifikasi kata sandi lama,
+  mencabut refresh token perangkat lain, dan mengembalikan token baru untuk
+  sesi ini (pengguna tidak ter-logout). Feedback inline sukses/gagal.
+- **Tampilan** — pemilih `Light` / `Dark` / `System` yang menulis ke
+  `useThemeStore`; seluruh root Stack dan StatusBar langsung ikut berubah.
+- **Keluar** — `ConfirmDialog`, lalu `signOut()` dan redirect ke
+  `/(auth)/login`.
+
 ## Manajemen Anggota (task 3.3)
 
-Menu **More** (`app/(app)/more.tsx`) menampilkan profil singkat, badge role, dan
-pintu masuk **Anggota & Undangan**. Hanya `company_owner`, `company_admin`, dan
-`office_admin` melihat pintu masuk itu; role lain mendapat
+Menu **More** (`app/(app)/(tabs)/more.tsx`) menampilkan profil singkat, badge
+role, dan pintu masuk **Anggota & Undangan**. Hanya `company_owner`,
+`company_admin`, dan `office_admin` melihat pintu masuk itu; role lain mendapat
 `EntitlementLockBanner` bertone `permission`.
 
 | Layar | File | Isi |
@@ -230,10 +292,16 @@ Token desain ada di `src/theme/tokens.ts` (mirror `docs/design/style-guide.html`
   StatusBar, dan semua komponen ikut berganti saat mode berubah.
 - `spacing` (skala 4px), `radii`, `typography` (display/h1–h3/body/bodySm/caption),
   `minTouchTarget = 44`.
+- `fontFamilies` + `src/theme/fonts.ts` — `Plus Jakarta Sans` untuk display,
+  `Inter` untuk body, `JetBrains Mono` untuk angka/kode. `app/_layout.tsx`
+  memuatnya lewat `useFonts` dan menahan splash sampai siap; setiap token
+  `typography` membawa `fontFamily` agar iOS/Android tidak menyintesis bold.
+- `tabularNums` — helper `fontVariant: ["tabular-nums"]` untuk nominal/kuota
+  agar digit tidak bergeser saat nilai berubah.
 - `assetConditionBadge` vs `assetStatusBadge` — mapping badge kondisi fisik vs
   status operasional, sesuai style guide.
-- `roleBadge` — mapping lima role RBAC ke label/warna/border badge, dipakai
-  `RoleBadge` di layar anggota dan menu More.
+- `rbacRoleBadge` (`roleBadge`) — mapping lima role RBAC ke label/warna/border
+  badge, dipakai `RoleBadge` di layar anggota, Home, dan menu More.
 
 Komponen state reusable di `src/components/ui/` (barrel: `@/components/ui`):
 
@@ -266,11 +334,19 @@ Route group tidak tampil di URL, jadi pola tautannya:
 | `assettrack://verify-email?token=…` | `(auth)/verify-email` |
 | `assettrack://reset-password` | `(auth)/reset-password` |
 | `assettrack://accept-invitation?token=…` | `(auth)/accept-invitation` |
-| `assettrack://more` | `(app)/more` |
+| `assettrack://home` | `(app)/(tabs)/home` |
+| `assettrack://assets` | `(app)/(tabs)/assets` |
+| `assettrack://borrowings` | `(app)/(tabs)/borrowings` |
+| `assettrack://more` | `(app)/(tabs)/more` |
+| `assettrack://scan` | `(app)/scan` |
+| `assettrack://profile` | `(app)/profile` |
 | `assettrack://users` | `(app)/users` |
 | `assettrack://invite-member` | `(app)/invite-member` |
-| `assettrack://dashboard` | `(app)/dashboard` |
-| `assettrack://assets` | `(app)/assets` |
+| `assettrack://notifications` | `(app)/notifications` |
+| `assettrack://subscription` | `(app)/subscription` |
+| `assettrack://reports` | `(app)/reports` |
+| `assettrack://company` | `(app)/company` |
+| `assettrack://offices` | `(app)/offices` |
 | `assettrack://companies` | `(super-admin)/companies` |
 
 Scheme didaftarkan di `app.json` (`"scheme": "assettrack"`) dan dipakai untuk
@@ -285,17 +361,16 @@ sehingga deep link langsung ke layar privat tetap aman:
 |---|---|---|---|
 | `null` (belum login) | tetap | → `/(auth)/login` | → `/(auth)/login` |
 | `super_admin` | → `/(super-admin)/companies` | → `/(super-admin)/companies` | tetap |
-| user tenant | → `/(app)/dashboard` | tetap | → `/(app)/dashboard` |
+| user tenant | → `/(app)/(tabs)/home` | tetap | → `/(app)/(tabs)/home` |
 
 ## Catatan
 
-- Task `3.4` akan mengganti `more.tsx` sederhana ini dengan shell tab 5-slot
-  (Home, Aset, QR FAB, Pinjam, Menu) dan memindahkan profil/tema/ubah kata sandi
-  ke layar **Profile & Settings**.
-- Badge role dan komponen anggota sudah memakai token tema, jadi shell tab
-  tinggal mengimpor komponen yang sama.
-- Entry `(app)/dashboard` menyediakan tautan sementara ke More agar manajemen
-  anggota bisa diuji sebelum tab bar tersedia.
+- Shell tab `3.4` sudah aktif: Aset, Pinjam, Notifikasi, Langganan, Laporan,
+  Perusahaan, dan Kantor masih berupa placeholder yang menunjuk modul
+  pembangunnya, jadi tautan Menu tidak pernah berakhir di 404.
+- Profile & Settings memakai endpoint `POST /auth/change-password`; setelah
+  sukses perangkat ini tetap login dengan token baru, sedangkan refresh token
+  perangkat lain dicabut.
 
 ## Test
 
@@ -313,4 +388,10 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   paling rendah, badge role, dan parsing detail `USER_QUOTA_EXCEEDED`.
 - `tests/user-validation.test.ts` — skema undangan per peran aktor, aturan
   kantor untuk role office-scoped, dan validasi terima undangan.
+- `tests/change-password-validation.test.ts` — konfirmasi cocok, penolakan
+  reuse kata sandi lama, dan kebijakan password global.
+- `tests/menu-access.test.ts` — gating role untuk perusahaan, kantor, laporan,
+  langganan, dan notifikasi.
+- `tests/theme-tokens.test.ts` — badge role (`rbacRoleBadge`), `fontFamily`
+  tipografi, dan helper `tabularNums`.
 

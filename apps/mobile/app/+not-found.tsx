@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { spacing, typography } from "@/theme/tokens";
+import { fontFamilies, spacing, typography } from "@/theme/tokens";
 
 export default function NotFound() {
   const { colors } = useTheme();
@@ -31,5 +31,6 @@ const styles = StyleSheet.create({
   link: {
     marginTop: spacing.md,
     fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
   },
 });

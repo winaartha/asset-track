@@ -10,7 +10,7 @@ import {
   manageableRoles,
   roleLabel,
 } from "@/lib/user-management";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 import { ChoiceChips } from "./choice-chips";
 import { RoleBadge } from "./role-badge";
@@ -118,7 +118,13 @@ export function ChangeRoleModal({
               <Text style={[typography.h2, { color: colors.textPrimary }]}>Ubah Role</Text>
               <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
                 {member.name} saat ini{" "}
-                <Text style={{ color: colors.textPrimary, fontWeight: "600" }}>
+                <Text
+                  style={{
+                    color: colors.textPrimary,
+                    fontWeight: "600",
+                    fontFamily: fontFamilies.bodySemi,
+                  }}
+                >
                   {roleLabel(member.role)}
                 </Text>
                 .
@@ -196,6 +202,7 @@ const styles = StyleSheet.create({
   error: {
     fontSize: 13,
     fontWeight: "500",
+    fontFamily: fontFamilies.bodyMedium,
   },
   actions: {
     flexDirection: "row",

@@ -75,6 +75,7 @@ dijadwalkan sebagai *background task*.
 | `POST /auth/verify-email` | Token sekali pakai dari tabel `auth_tokens`; sukses mengisi `is_email_verified`/`email_verified_at` dan menonaktifkan token verifikasi lain milik user. |
 | `POST /auth/forgot-password` | Selalu menjawab `202` dengan pesan generik (anti-enumerasi). Token reset hanya dibuat untuk akun aktif & terverifikasi. |
 | `POST /auth/reset-password` | Memperbarui hash Argon2id, menandai token terpakai, dan mencabut seluruh refresh token aktif pengguna. |
+| `POST /auth/change-password` | Untuk pengguna yang sudah login (Bearer token). Memverifikasi `current_password`, menolak password yang sama (`422 PASSWORD_UNCHANGED`), lalu mencabut seluruh refresh token lain dan menerbitkan pasangan token baru agar perangkat ini tetap masuk. |
 | `GET /auth/me` | Profil user (`role`, `company_id`, `office_id`) + metadata perusahaan/kantor dari Access Token Bearer. |
 
 Token sekali pakai (`email_verification`, `password_reset`) disimpan di tabel

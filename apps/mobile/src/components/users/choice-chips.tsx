@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { minTouchTarget, radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, minTouchTarget, radii, spacing, typography } from "@/theme/tokens";
 
 export type ChoiceOption<T extends string> = {
   value: T;
@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
   },
   options: {
     flexDirection: "row",
@@ -116,13 +117,16 @@ const styles = StyleSheet.create({
     fontSize: typography.bodySm.fontSize,
     lineHeight: typography.bodySm.lineHeight,
     fontWeight: typography.bodySm.fontWeight,
+    fontFamily: typography.bodySm.fontFamily,
   },
   optionHint: {
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
+    fontFamily: fontFamilies.bodyMedium,
   },
   error: {
     fontSize: 12,
     fontWeight: "500",
+    fontFamily: fontFamilies.bodyMedium,
   },
 });

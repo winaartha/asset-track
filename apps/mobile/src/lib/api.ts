@@ -14,6 +14,7 @@ import { apiClient } from "./api-client";
 export const api = createApiClient(apiClient);
 
 export type {
+  ChangePasswordRequest,
   ForgotPasswordRequest,
   HealthComponents,
   HealthResponse,

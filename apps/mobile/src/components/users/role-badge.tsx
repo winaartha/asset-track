@@ -44,5 +44,6 @@ const styles = StyleSheet.create({
     fontSize: typography.caption.fontSize,
     lineHeight: typography.caption.lineHeight,
     fontWeight: typography.caption.fontWeight,
+    fontFamily: typography.caption.fontFamily,
   },
 });

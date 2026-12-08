@@ -173,17 +173,62 @@ export type TypographyToken = {
   fontSize: number;
   lineHeight: number;
   fontWeight: "400" | "500" | "600" | "700" | "800";
+  /** Loaded via `expo-font` in the root layout (style guide sections 03/04). */
+  fontFamily: string;
 };
 
+/**
+ * Font family names registered by `useFonts` in `app/_layout.tsx`.
+ *
+ * Each weight gets its own family because `@expo-google-fonts` ships one file
+ * per weight; this keeps iOS/Android from synthesising a faux-bold face.
+ */
+export const fontFamilies = {
+  display: "PlusJakartaSans_700Bold",
+  displayExtra: "PlusJakartaSans_800ExtraBold",
+  displaySemi: "PlusJakartaSans_600SemiBold",
+  body: "Inter_400Regular",
+  bodyMedium: "Inter_500Medium",
+  bodySemi: "Inter_600SemiBold",
+  bodyBold: "Inter_700Bold",
+  mono: "JetBrainsMono_400Regular",
+  monoMedium: "JetBrainsMono_500Medium",
+  monoSemi: "JetBrainsMono_600SemiBold",
+} as const;
+
 export const typography = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: "800" },
-  h1: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
-  h2: { fontSize: 18, lineHeight: 24, fontWeight: "700" },
-  h3: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: "400" },
-  bodySm: { fontSize: 13, lineHeight: 18, fontWeight: "500" },
-  caption: { fontSize: 11.5, lineHeight: 16, fontWeight: "600" },
+  display: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: "800",
+    fontFamily: fontFamilies.displayExtra,
+  },
+  h1: { fontSize: 22, lineHeight: 28, fontWeight: "700", fontFamily: fontFamilies.display },
+  h2: { fontSize: 18, lineHeight: 24, fontWeight: "700", fontFamily: fontFamilies.display },
+  h3: { fontSize: 16, lineHeight: 22, fontWeight: "600", fontFamily: fontFamilies.displaySemi },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: "400", fontFamily: fontFamilies.body },
+  bodySm: { fontSize: 13, lineHeight: 18, fontWeight: "500", fontFamily: fontFamilies.bodyMedium },
+  caption: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
+  },
+  mono: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: "500",
+    fontFamily: fontFamilies.monoMedium,
+  },
 } as const satisfies Record<string, TypographyToken>;
+
+/**
+ * Numeric text helper for money/quota figures (style guide `.tabular` class):
+ * fixed-width digits keep counters from shifting as values change.
+ */
+export const tabularNums: { fontVariant: "tabular-nums"[] } = {
+  fontVariant: ["tabular-nums"],
+};
 
 /** Minimum touch target from the style guide (buttons, inputs). */
 export const minTouchTarget = 44;
@@ -251,5 +296,8 @@ export const roleBadge = {
     border: "#CBD5E1",
   },
 } as const satisfies Record<string, BadgeToken>;
+
+/** Task 3.4 naming alias for the same RBAC badge map. */
+export const rbacRoleBadge = roleBadge;
 
 export type RoleKey = keyof typeof roleBadge;

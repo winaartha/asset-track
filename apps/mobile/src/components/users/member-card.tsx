@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import type { UserSummary } from "@/lib/api";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { radii, spacing, typography, fontFamilies } from "@/theme/tokens";
 import { Button } from "@/components/ui";
 
 import { RoleBadge } from "./role-badge";
@@ -157,6 +157,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     fontWeight: "700",
+    fontFamily: fontFamilies.bodyBold,
   },
   actions: {
     flexDirection: "row",

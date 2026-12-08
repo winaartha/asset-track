@@ -100,6 +100,13 @@ class ResetPasswordRequest(BaseModel):
     new_password: PasswordStr
 
 
+class ChangePasswordRequest(BaseModel):
+    """Authenticated password change (Profile & Settings, task 3.4)."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: PasswordStr
+
+
 # --------------------------------------------------------------------------- #
 # Responses
 # --------------------------------------------------------------------------- #
@@ -195,6 +202,7 @@ class LoginResponse(TokenPair):
 
 
 __all__ = [
+    "ChangePasswordRequest",
     "CompanySummary",
     "ForgotPasswordRequest",
     "LoginRequest",

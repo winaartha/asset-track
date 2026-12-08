@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 import { TextLink } from "./text-link";
 
@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
   iconText: {
     fontSize: 24,
     fontWeight: "700",
+    fontFamily: fontFamilies.display,
   },
   copy: {
     gap: spacing.xs,

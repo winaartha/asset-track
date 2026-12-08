@@ -579,6 +579,82 @@ async def test_reset_password_revokes_sessions_and_rotates_hash(auth) -> None:
     assert new_login["access_token"]
 
 
+async def test_change_password_rotates_credentials_and_keeps_current_session(auth) -> None:
+    client, email, _maker = auth
+    payload, login = await _ready_user(client, email)
+    headers = {"Authorization": f"Bearer {login['access_token']}"}
+    new_password = "KataSandiBaru456"
+
+    response = await client.post(
+        f"{AUTH}/change-password",
+        headers=headers,
+        json={"current_password": PASSWORD, "new_password": new_password},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["user"]["id"] == login["user"]["id"]
+    assert body["access_token"]
+    assert body["refresh_token"] != login["refresh_token"]
+
+    # The previous refresh token family is dead, but the freshly minted one
+    # keeps the current device signed in.
+    old_refresh = await client.post(
+        f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]}
+    )
+    assert old_refresh.status_code == 401
+
+    rotated = await client.post(
+        f"{AUTH}/refresh", json={"refresh_token": body["refresh_token"]}
+    )
+    assert rotated.status_code == 200, rotated.text
+
+    # Old credentials no longer work; the new password does.
+    old_login = await client.post(
+        f"{AUTH}/login", json={"email": payload["email"], "password": PASSWORD}
+    )
+    assert old_login.status_code == 401
+    assert old_login.json()["error"]["code"] == "INVALID_CREDENTIALS"
+
+    new_login = await _login(client, email=payload["email"], password=new_password)
+    assert new_login["access_token"]
+
+
+async def test_change_password_rejects_wrong_or_unchanged_password(auth) -> None:
+    client, email, _maker = auth
+    _payload, login = await _ready_user(client, email)
+    headers = {"Authorization": f"Bearer {login['access_token']}"}
+
+    wrong = await client.post(
+        f"{AUTH}/change-password",
+        headers=headers,
+        json={"current_password": "SalahBanget1", "new_password": "KataSandiBaru456"},
+    )
+    assert wrong.status_code == 422
+    assert wrong.json()["error"]["code"] == "INVALID_CURRENT_PASSWORD"
+
+    unchanged = await client.post(
+        f"{AUTH}/change-password",
+        headers=headers,
+        json={"current_password": PASSWORD, "new_password": PASSWORD},
+    )
+    assert unchanged.status_code == 422
+    assert unchanged.json()["error"]["code"] == "PASSWORD_UNCHANGED"
+
+    # The failed attempts did not rotate anything.
+    still_valid = await _login(client, email=_payload["email"], password=PASSWORD)
+    assert still_valid["access_token"]
+
+
+async def test_change_password_requires_authentication(auth) -> None:
+    client, _email, _maker = auth
+
+    response = await client.post(
+        f"{AUTH}/change-password",
+        json={"current_password": PASSWORD, "new_password": "KataSandiBaru456"},
+    )
+    assert response.status_code == 401
+
+
 async def test_forgot_password_does_not_reveal_unknown_email(auth) -> None:
     client, email, _maker = auth
 
