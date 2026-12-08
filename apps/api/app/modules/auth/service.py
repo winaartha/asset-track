@@ -141,6 +141,7 @@ async def register_company(
     company_name: str,
     office_name: str,
     settings: Settings,
+    office_code: str = DEFAULT_OFFICE_CODE,
 ) -> RegistrationResult:
     """Atomically bootstrap company + office + Free plan + categories + owner."""
     normalized_email = normalize_email(email)
@@ -181,7 +182,7 @@ async def register_company(
         id=uuid.uuid4(),
         company_id=company.id,
         name=office_name.strip(),
-        code=DEFAULT_OFFICE_CODE,
+        code=(office_code.strip().upper() or DEFAULT_OFFICE_CODE),
         is_primary=True,
         is_active=True,
     )

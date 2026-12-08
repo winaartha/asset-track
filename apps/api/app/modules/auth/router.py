@@ -89,6 +89,7 @@ async def register(
         company_name=payload.company_name,
         office_name=payload.office_name,
         settings=settings,
+        office_code=payload.office_code,
     )
     subject, text, html = build_verification_email(
         settings,

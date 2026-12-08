@@ -1,4 +1,4 @@
-import { forwardRef, type ComponentRef } from "react";
+import { forwardRef, type ComponentRef, type ReactNode } from "react";
 import {
   StyleSheet,
   Text,
@@ -20,6 +20,8 @@ export type TextFieldProps = Omit<TextInputProps, "style"> & {
   /** Helper text shown when there is no error. */
   hint?: string;
   required?: boolean;
+  /** Rendered inside the field on the right (e.g. a reveal-password toggle). */
+  rightAccessory?: ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
 };
@@ -37,6 +39,7 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
     error,
     hint,
     required = false,
+    rightAccessory,
     containerStyle,
     inputStyle,
     editable = true,
@@ -58,25 +61,29 @@ export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextF
         </Text>
       ) : null}
 
-      <TextInput
-        ref={ref}
-        {...inputProps}
-        editable={editable}
-        accessibilityLabel={
-          accessibilityLabel ?? (description ? `${label ?? "Input"}, ${description}` : label)
-        }
-        placeholderTextColor={colors.textMuted}
-        style={[
-          styles.input,
-          {
-            borderColor: hasError ? colors.danger : colors.borderStrong,
-            backgroundColor: hasError ? colors.dangerBg : colors.surface,
-            color: colors.textPrimary,
-          },
-          !editable && { backgroundColor: colors.surfaceAlt, color: colors.textMuted },
-          inputStyle,
-        ]}
-      />
+      <View style={styles.inputWrap}>
+        <TextInput
+          ref={ref}
+          {...inputProps}
+          editable={editable}
+          accessibilityLabel={
+            accessibilityLabel ?? (description ? `${label ?? "Input"}, ${description}` : label)
+          }
+          placeholderTextColor={colors.textMuted}
+          style={[
+            styles.input,
+            rightAccessory ? styles.inputWithAccessory : null,
+            {
+              borderColor: hasError ? colors.danger : colors.borderStrong,
+              backgroundColor: hasError ? colors.dangerBg : colors.surface,
+              color: colors.textPrimary,
+            },
+            !editable && { backgroundColor: colors.surfaceAlt, color: colors.textMuted },
+            inputStyle,
+          ]}
+        />
+        {rightAccessory ? <View style={styles.accessory}>{rightAccessory}</View> : null}
+      </View>
 
       {hasError ? (
         <Text accessibilityLiveRegion="polite" style={[styles.message, { color: colors.danger }]}>
@@ -97,6 +104,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
   },
+  inputWrap: {
+    position: "relative",
+    justifyContent: "center",
+  },
   input: {
     minHeight: minTouchTarget,
     paddingHorizontal: spacing.md,
@@ -104,6 +115,16 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     borderWidth: 1,
     fontSize: 14,
+  },
+  inputWithAccessory: {
+    paddingRight: 60,
+  },
+  accessory: {
+    position: "absolute",
+    top: 0,
+    right: spacing.sm,
+    bottom: 0,
+    justifyContent: "center",
   },
   message: {
     fontSize: 12,

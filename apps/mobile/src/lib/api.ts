@@ -13,4 +13,20 @@ import { apiClient } from "./api-client";
 
 export const api = createApiClient(apiClient);
 
-export type { HealthComponents, HealthResponse, HealthStatus } from "@asset-track/api-client";
+export type {
+  ForgotPasswordRequest,
+  HealthComponents,
+  HealthResponse,
+  HealthStatus,
+  LoginRequest,
+  LoginResponse,
+  MeResponse,
+  MessageResponse,
+  RegisterRequest,
+  RegisterResponse,
+  ResetPasswordRequest,
+  TokenPair,
+  UserProfile,
+  UserRole,
+  VerifyEmailRequest,
+} from "@asset-track/api-client";

@@ -74,6 +74,7 @@ async def register_owner(
     email: str | None = None,
     company_name: str = "PT Acme Indonesia",
     office_name: str = "Kantor Pusat",
+    office_code: str = "MAIN",
 ) -> tuple[dict[str, str], dict]:
     """Register + verify + login a fresh company owner."""
     payload = {
@@ -82,6 +83,7 @@ async def register_owner(
         "password": PASSWORD,
         "company_name": company_name,
         "office_name": office_name,
+        "office_code": office_code,
     }
     response = await harness.client.post(f"{AUTH}/register", json=payload)
     assert response.status_code == 201, response.text
