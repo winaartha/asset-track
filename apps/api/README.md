@@ -184,3 +184,27 @@ paket ada di `app/db/seeds.py` (`SUBSCRIPTION_PLANS`, dan
 seluruh skema dan `alembic check` melaporkan "No new upgrade operations
 detected." setelah `upgrade head`. URL yang sudah di-set di konfigurasi Alembic
 (dipakai test skema untuk database scratch) tidak ditimpa settings.
+
+Revisi kedua (`20261208_0002`) mengaktifkan `ENABLE` + `FORCE ROW LEVEL SECURITY`
+dan policy `tenant_isolation_policy` pada `offices`, `asset_categories`,
+`subscriptions`, dan `user_invitations`. `users`/`refresh_tokens` sengaja tidak
+di-RLS karena login/refresh berjalan sebelum konteks tenant ada; alur lintas
+tenant memakai `bypass_rls_session()`. Constraint
+`ck_users_role_company_office`, `ck_user_invitations_role_office`, dan
+`ck_user_invitations_no_super_admin` menolak kombinasi role/company/office yang
+tidak valid (`office_id` wajib untuk `office_admin`/`inventory_manager`, `NULL`
+untuk level company/platform; `company_id` hanya `NULL` untuk `super_admin`).
+
+### Test migrasi RLS tenant (task 1.2)
+
+`tests/test_tenant_rls_migration.py` menerapkan seluruh rantai migrasi ke
+database scratch PostgreSQL, lalu memeriksa policy RLS, perilaku constraint
+untuk setiap kombinasi role, dan `downgrade` yang menghapus policy:
+
+```powershell
+$env:TEST_MIGRATION_DATABASE_URL=$env:MIGRATION_DATABASE_URL
+.venv\Scripts\python -m pytest tests/test_tenant_rls_migration.py -v
+```
+
+Tanpa `TEST_MIGRATION_DATABASE_URL` test live di-skip; satu test statis tetap
+memastikan model ORM menandai tepat empat tabel tenant dengan `__rls__ = True`.

@@ -1,9 +1,8 @@
 """Declarative base shared by every tenant-scoped model.
 
-Tenant tables set `__rls__ = True`; Alembic then enables `FORCE ROW LEVEL
-SECURITY` and applies `RLS_POLICY_EXPRESSION` via the helpers in
-`app.db.rls`. Nothing uses this yet (first model arrives in task 2.x), but the
-contract is fixed here so modules stay consistent.
+Tenant tables set `__rls__ = True`; the owning Alembic migration then enables
+`FORCE ROW LEVEL SECURITY` and applies `RLS_POLICY_EXPRESSION` via the helpers
+in `app.db.rls`. The contract lives here so every module opts in the same way.
 """
 
 from __future__ import annotations
