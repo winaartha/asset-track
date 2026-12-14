@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { bindAuthQueryCacheReset } from "@/lib/query-cache-reset";
 import { authStore } from "@/store/auth";
 
 /**
@@ -33,8 +34,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    const unsubscribe = bindAuthQueryCacheReset(authStore, queryClient);
     void authStore.getState().hydrate();
-  }, []);
+    return unsubscribe;
+  }, [queryClient]);
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
