@@ -1,5 +1,7 @@
 # Tasks
 
+> **Jadwal Paralel**: **Wave 1 — Dev 3 (Fullstack)**. Tabel `companies`, `offices`, dan `asset_categories` sudah ada dari Modul `02`; gunakan interface/stub `EntitlementGuard` untuk `max_offices` & `soft_locked` lalu sambungkan ke `04` Part A saat merge Wave 1.
+
 ## 1. Organization Schema Verification & Extensions (`apps/api`)
 
 - [ ] 1.1 Verifikasi & lengkapi skema `companies`, `offices`, dan `asset_categories` (dari migrasi bootstrap Modul `02`): pastikan constraint RLS, unique index `(company_id, lower(name))` pada `asset_categories`, unique index `(company_id, code)` pada `offices`, serta kolom profil organisasi siap digunakan modul `companies` & `offices`

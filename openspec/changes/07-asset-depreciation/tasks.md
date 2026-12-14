@@ -1,5 +1,7 @@
 # Tasks
 
+> **Jadwal Paralel**: **Wave 2 — Dev 3 (Fullstack)**. Task `1.1`, `2.2`, dan `3.1` berjalan independen memakai kontrak field finansial `Asset`; task `1.2`, `1.3`, dan `2.1` di-wire ke endpoint/layar `06` saat `06` Part A merge.
+
 ## 1. Depreciation Domain Service (`apps/api`)
 
 - [ ] 1.1 Implementasi `DepreciationCalculatorService` menggunakan `Decimal` (`ROUND_HALF_UP`) dan `relativedelta` untuk perhitungan pro-rata harian, non-depreciable, batas residu, dan `depreciation_stopped_at`

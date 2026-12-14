@@ -1,5 +1,7 @@
 # Tasks
 
+> **Jadwal Paralel**: **Wave 1 — Dev 1 (Fullstack)**. Tidak memiliki blocker; `NotificationDispatcher` (task `2.1`) menjadi kontrak bersama bagi `04`, `06`, dan `08`.
+
 ## 1. Database Schema (`apps/api`)
 
 - [ ] 1.1 Buat migrasi Alembic untuk tabel `notifications` (`id`, `company_id`, `user_id`, `type`, `title`, `body`, `reference_type`, `reference_id`, `is_read`, `read_at`, `created_at`) beserta RLS policy dan index `(user_id, is_read, created_at)`

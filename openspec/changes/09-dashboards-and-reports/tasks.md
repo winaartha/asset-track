@@ -1,5 +1,9 @@
 # Tasks
 
+> **Jadwal Paralel (Wave 3 — Dev 2, dibantu Dev 3 setelah `08` Mobile selesai)**:
+> - **Phase 1 (awal Wave 3, tanpa menunggu `08`)**: kerangka `1.1` (aset/penyusutan/kuota), `1.2` untuk 7 laporan non-borrowing (`all_assets`, `assets_by_office`, `asset_conditions`, `lost_or_damaged`, `activity_logs`, `depreciation`, `book_value`), `1.3` (presenter CSV & ReportLab PDF), serta UI `2.1` & `2.2`.
+> - **Phase 2 (setelah `08` Part A merge)**: integrasi metrik pending approvals di `1.1`, tambah 3 laporan peminjaman (`borrowing_history`, `return_history`, `physical_movements`) di `1.2`, dan selesaikan `3.1` (`AC-09`).
+
 ## 1. Dashboard & Reports API (`apps/api`)
 
 - [ ] 1.1 Implementasi endpoint `GET /api/v1/dashboard/office` dan `GET /api/v1/dashboard/company` terintegrasi dengan `DepreciationCalculatorService`, `borrowings`, dan kuota `subscriptions`
