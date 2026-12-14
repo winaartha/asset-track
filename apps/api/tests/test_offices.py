@@ -89,3 +89,54 @@ async def test_inventory_manager_cannot_list_offices(app_harness) -> None:
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "ROLE_FORBIDDEN"
+
+
+async def test_owner_cannot_deactivate_primary_office(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    async with harness.maker() as session:
+        from sqlalchemy import select
+        from app.db.models import Office
+
+        primary = await session.scalar(
+            select(Office).where(
+                Office.company_id == company_id,
+                Office.is_primary.is_(True),
+            )
+        )
+
+    assert primary is not None
+    response = await harness.client.patch(
+        f"{OFFICES}/{primary.id}",
+        json={"is_active": False},
+        headers=bearer(owner),
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "PRIMARY_OFFICE_DEACTIVATION"
+
+
+async def test_owner_cannot_delete_office_with_active_user(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+
+    office = await create_office(
+        harness.maker,
+        company_id=company_id,
+        name="Kantor Cabang",
+        code="BRANCH",
+    )
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.OFFICE_ADMIN,
+        office_id=office.id,
+    )
+
+    response = await harness.client.delete(
+        f"{OFFICES}/{office.id}",
+        headers=bearer(owner),
+    )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "OFFICE_HAS_ACTIVE_USERS"

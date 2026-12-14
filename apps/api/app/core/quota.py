@@ -1,4 +1,4 @@
-"""Plan user-quota enforcement shared by invitations and user activation.
+"""Plan quota enforcement shared by member and office management.
 
 A company's user quota is the number of **active users plus pending
 invitations**. Creating an invitation and re-activating a member both consume a
@@ -25,6 +25,8 @@ from app.db.models import Subscription, SubscriptionPlan, User, UserInvitation
 ACTIVE_SUBSCRIPTION_STATUSES = ("active", "past_due")
 
 USER_QUOTA_EXCEEDED = "USER_QUOTA_EXCEEDED"
+OFFICE_QUOTA_EXCEEDED = "OFFICE_QUOTA_EXCEEDED"
+SOFT_LOCKED = "SUBSCRIPTION_SOFT_LOCKED"
 
 
 async def active_plan(
@@ -89,6 +91,74 @@ async def enforce_user_quota(
             status_code=500,
             code="SUBSCRIPTION_NOT_CONFIGURED",
         )
+
+
+async def office_usage(session: AsyncSession, *, company_id: UUID) -> int:
+    """Return the number of currently active offices for one company."""
+    from app.db.models import Office
+
+    used = await session.scalar(
+        select(func.count())
+        .select_from(Office)
+        .where(
+            Office.company_id == company_id,
+            Office.is_active.is_(True),
+        )
+    )
+    return used or 0
+
+
+async def enforce_office_quota(
+    session: AsyncSession,
+    *,
+    company_id: UUID,
+) -> None:
+    """Reject office creation while soft-lock is active or quota is full."""
+    subscription = await session.scalar(
+        select(Subscription)
+        .where(
+            Subscription.company_id == company_id,
+            Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES),
+        )
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if subscription is None:
+        raise AppError(
+            "Langganan aktif perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_NOT_CONFIGURED",
+        )
+
+    if getattr(subscription, "soft_locked", False):
+        raise ForbiddenError(
+            "Perusahaan sedang dalam status Soft Lock.",
+            code=SOFT_LOCKED,
+            details={"upgrade_required": True},
+        )
+
+    plan = await session.get(SubscriptionPlan, subscription.plan_id)
+    if plan is None:
+        raise AppError(
+            "Paket langganan perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_PLAN_NOT_CONFIGURED",
+        )
+    if plan.max_offices_unlimited:
+        return
+
+    used = await office_usage(session, company_id=company_id)
+    if used >= plan.max_offices:
+        raise ForbiddenError(
+            "Kuota kantor paket langganan Anda sudah penuh.",
+            code=OFFICE_QUOTA_EXCEEDED,
+            details={
+                "limit": plan.max_offices,
+                "used": used,
+                "upgrade_required": True,
+            },
+        )
     if plan.max_users_unlimited:
         return
 
@@ -112,8 +182,12 @@ async def enforce_user_quota(
 
 __all__ = [
     "ACTIVE_SUBSCRIPTION_STATUSES",
+    "OFFICE_QUOTA_EXCEEDED",
+    "SOFT_LOCKED",
     "USER_QUOTA_EXCEEDED",
     "active_plan",
     "enforce_user_quota",
+    "enforce_office_quota",
+    "office_usage",
     "usage",
 ]

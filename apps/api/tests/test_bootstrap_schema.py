@@ -116,6 +116,12 @@ def test_user_role_check_encodes_the_office_binding_rules() -> None:
 def test_seeds_cover_three_plans_and_four_categories() -> None:
     assert [plan["code"] for plan in SUBSCRIPTION_PLANS] == ["free", "pro", "enterprise"]
     assert len(DEFAULT_ASSET_CATEGORIES) == 4
+    assert [name for name, _description in DEFAULT_ASSET_CATEGORIES] == [
+        "Elektronik & IT",
+        "Furnitur",
+        "Kendaraan",
+        "Peralatan Kantor",
+    ]
     assert all(isinstance(plan["price_monthly"], Decimal) for plan in SUBSCRIPTION_PLANS)
 
     free = SUBSCRIPTION_PLANS[0]

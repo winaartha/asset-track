@@ -7,6 +7,7 @@ expose an `APIRouter` and be included here as they are implemented.
 from fastapi import APIRouter
 
 from app.modules.auth.router import router as auth_router
+from app.modules.companies.router import router as companies_router
 from app.modules.health.router import router as health_router
 from app.modules.invitations.router import router as invitations_router
 from app.modules.offices.router import router as offices_router
@@ -18,3 +19,4 @@ api_router.include_router(auth_router)
 api_router.include_router(users_router)
 api_router.include_router(invitations_router)
 api_router.include_router(offices_router)
+api_router.include_router(companies_router)
