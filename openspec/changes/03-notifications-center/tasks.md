@@ -8,7 +8,7 @@
 
 ## 2. Notification Dispatcher & API (`apps/api`)
 
-- [ ] 2.1 Implementasi `NotificationDispatcher` dengan `InAppChannel` dan `EmailChannel` (adapter Mailpit async + pengecekan entitlement `email_alerts`)
+- [x] 2.1 Implementasi `NotificationDispatcher` dengan `InAppChannel` dan `EmailChannel` (adapter Mailpit async + pengecekan entitlement `email_alerts`)
 - [ ] 2.2 Implementasi endpoint `/api/v1/notifications` (`list`, `unread-count`, `mark-read`, `mark-all-read`) dengan pagination
 
 ## 3. Mobile Notifications Center (`apps/mobile`)

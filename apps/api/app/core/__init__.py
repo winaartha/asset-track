@@ -31,6 +31,15 @@ from app.core.errors import (
     UnauthorizedError,
     ValidationFailedError,
 )
+from app.core.notifications import (
+    DispatchResult,
+    EmailChannel,
+    InAppChannel,
+    NotificationCategory,
+    NotificationChannel,
+    NotificationDispatcher,
+    NotificationEvent,
+)
 from app.core.pagination import (
     MAX_PAGE_SIZE,
     PaginatedResponse,
@@ -68,9 +77,16 @@ __all__ = [
     "AsyncSessionLocal",
     "ConflictError",
     "CurrentUser",
+    "DispatchResult",
+    "EmailChannel",
     "ForbiddenError",
+    "InAppChannel",
     "InvalidTokenError",
     "NotFoundError",
+    "NotificationCategory",
+    "NotificationChannel",
+    "NotificationDispatcher",
+    "NotificationEvent",
     "PaginatedResponse",
     "PaginationParams",
     "RLS_POLICY_EXPRESSION",
