@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { NotificationBadge } from "@/components/notifications/notification-badge";
 import { EntitlementLockBanner } from "@/components/ui";
 import { RoleBadge } from "@/components/users/role-badge";
 import { useMe } from "@/hooks/use-me";
 import { useTheme } from "@/hooks/use-theme";
+import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
 import {
   canManageCompany,
   canManageOffices,
@@ -20,16 +22,19 @@ type MenuRowProps = {
   title: string;
   description: string;
   onPress: () => void;
+  /** Optional unread counter rendered before the chevron. */
+  badge?: number;
 };
 
-function MenuRow({ icon, title, description, onPress }: MenuRowProps) {
+function MenuRow({ icon, title, description, onPress, badge = 0 }: MenuRowProps) {
   const { colors } = useTheme();
+  const hasBadge = badge > 0;
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${description}`}
+      accessibilityLabel={`${title}. ${description}${hasBadge ? ` ${badge} belum dibaca.` : ""}`}
       style={({ pressed }) => [
         styles.menuItem,
         {
@@ -46,6 +51,7 @@ function MenuRow({ icon, title, description, onPress }: MenuRowProps) {
         <Text style={[typography.body, { color: colors.textPrimary }]}>{title}</Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>{description}</Text>
       </View>
+      {hasBadge ? <NotificationBadge count={badge} /> : null}
       <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
     </Pressable>
   );
@@ -60,6 +66,7 @@ export default function MoreScreen() {
   const session = useSession();
   const { colors } = useTheme();
   const me = useMe(session?.user.id);
+  const unread = unreadCountValue(useUnreadCount(session?.user.id, session?.companyId));
 
   if (!session) return null;
 
@@ -174,6 +181,7 @@ export default function MoreScreen() {
           icon="🔔"
           title="Notifikasi"
           description="Pengingat pemeliharaan dan persetujuan."
+          badge={unread}
           onPress={() => router.push("/(app)/notifications")}
         />
 

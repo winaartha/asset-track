@@ -44,7 +44,7 @@ apps/mobile/
 │   │   ├── invite-member.tsx
 │   │   ├── company.tsx         # placeholder modul 05
 │   │   ├── offices.tsx         # placeholder modul 05
-│   │   ├── notifications.tsx   # placeholder modul 03
+│   │   ├── notifications.tsx   # Pusat Notifikasi (modul 03)
 │   │   ├── subscription.tsx    # placeholder modul 04
 │   │   └── reports.tsx         # placeholder modul 09
 │   └── (super-admin)/          # kondisional: hanya super_admin
@@ -283,6 +283,45 @@ Aturan UI (backend tetap sumber kebenaran):
 Pemilihan kantor memakai endpoint read-only `GET /api/v1/offices`; CRUD kantor
 penuh akan dibangun pada modul `05-organization-and-offices`.
 
+## Pusat Notifikasi (task 3.1)
+
+`app/(app)/notifications.tsx` adalah inbox per pengguna dari endpoint
+`/api/v1/notifications` (task `2.2`):
+
+| Bagian | Implementasi |
+|---|---|
+| Daftar + pagination | `useNotificationList()` (`useInfiniteQuery`, 20 item/halaman) memanggil `GET /notifications` dengan `limit`/`offset` |
+| Filter | `ChoiceChips` **Semua** / **Belum dibaca**; filter unread mengirim `is_read=false` ke API |
+| Tandai satu | Aksi **Tandai dibaca** per kartu memanggil `PATCH /notifications/{id}/read`; kartu yang sudah dibaca tidak menampilkan aksi |
+| Tandai semua | Tombol **Tandai semua (n)** memanggil `POST /notifications/read-all` saat masih ada unread |
+| Badge unread | `useUnreadCount()` mem-poll `GET /notifications/unread-count` tiap 60 detik; badge tampil di header bell, tab **Menu**, dan baris Notifikasi di More |
+| Refresh | Pull-to-refresh + `onEndReached` untuk halaman berikutnya |
+
+Query key notifikasi (`src/lib/notification-keys.ts`) selalu menyertakan
+`userId` dan `companyId`, sehingga berganti akun/tenant tidak pernah memakai
+cache inbox pengguna lain. Mutasi mark-read memperbarui cache halaman secara
+optimistis lalu menginvalidasi badge unread.
+
+**Deep link** — `src/lib/notification-link.ts` memetakan pasangan
+`reference_type`/`reference_id`:
+
+| `reference_type` | Tujuan |
+|---|---|
+| `borrowing_request` | `(app)/(tabs)/borrowings` |
+| `asset` | `(app)/(tabs)/assets` |
+| `subscription` | `(app)/subscription` |
+
+Detail aset/peminjaman baru dibangun pada modul `06`/`08`; sampai saat itu
+tautan diarahkan ke layar daftarnya (bukan 404). Tipe referensi yang tidak
+dikenal atau `reference_id` kosong menghasilkan `null`, sehingga kartu hanya
+ditandai dibaca tanpa navigasi. `src/lib/notification-display.ts` menyediakan
+label/ikon tipe, badge `99+`, dan waktu relatif berbahasa Indonesia yang
+identik di Node, iOS, Android, dan web.
+
+State wajib tetap memakai komponen bersama: `LoadingState` (skeleton),
+`EmptyState` (inbox kosong / filter unread kosong dengan CTA ke semua
+notifikasi), dan `ErrorState` (gagal muat + retry).
+
 ## Tema & Enam UI State
 
 Token desain ada di `src/theme/tokens.ts` (mirror `docs/design/style-guide.html`):
@@ -365,9 +404,10 @@ sehingga deep link langsung ke layar privat tetap aman:
 
 ## Catatan
 
-- Shell tab `3.4` sudah aktif: Aset, Pinjam, Notifikasi, Langganan, Laporan,
-  Perusahaan, dan Kantor masih berupa placeholder yang menunjuk modul
-  pembangunnya, jadi tautan Menu tidak pernah berakhir di 404.
+- Shell tab `3.4` sudah aktif: Aset, Pinjam, Langganan, Laporan, Perusahaan,
+  dan Kantor masih berupa placeholder yang menunjuk modul pembangunnya, jadi
+  tautan Menu tidak pernah berakhir di 404. Notifikasi sudah menjadi layar
+  penuh pada task `3.1`.
 - Profile & Settings memakai endpoint `POST /auth/change-password`; setelah
   sukses perangkat ini tetap login dengan token baru, sedangkan refresh token
   perangkat lain dicabut.
@@ -392,6 +432,10 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   reuse kata sandi lama, dan kebijakan password global.
 - `tests/menu-access.test.ts` — gating role untuk perusahaan, kantor, laporan,
   langganan, dan notifikasi.
+- `tests/notification-display.test.ts` — label/ikon tipe, badge `99+`, dan waktu
+  relatif (termasuk tanggal masa depan/validasi input).
+- `tests/notification-link.test.ts` — pemetaan `reference_type`/`reference_id`
+  ke rute aman dan fallback `null` untuk referensi tak dikenal.
 - `tests/theme-tokens.test.ts` — badge role (`rbacRoleBadge`), `fontFamily`
   tipografi, dan helper `tabularNums`.
 

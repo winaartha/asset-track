@@ -2,7 +2,10 @@ import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { NotificationBadge } from "@/components/notifications/notification-badge";
 import { useTheme } from "@/hooks/use-theme";
+import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
+import { useSession } from "@/store/auth";
 import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 type TabMeta = { label: string; icon: string };
@@ -23,6 +26,8 @@ const TAB_META: Record<string, TabMeta> = {
  */
 export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useTheme();
+  const session = useSession();
+  const unread = unreadCountValue(useUnreadCount(session?.user.id, session?.companyId));
   const activeKey = state.routes[state.index]?.key;
 
   const findRoute = (name: string) => state.routes.find((route) => route.name === name);
@@ -33,6 +38,7 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
 
     const meta = TAB_META[name] ?? { label: name, icon: "•" };
     const selected = route.key === activeKey;
+    const showBadge = name === "more" && unread > 0;
 
     return (
       <Pressable
@@ -40,16 +46,23 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         onPress={() => navigateToTab(route.key)}
         accessibilityRole="tab"
         accessibilityState={{ selected }}
-        accessibilityLabel={meta.label}
+        accessibilityLabel={
+          showBadge ? `${meta.label}, ${unread} notifikasi belum dibaca` : meta.label
+        }
         style={({ pressed }) => [styles.item, { opacity: pressed ? 0.7 : 1 }]}
       >
-        <Text
-          style={[styles.icon, { color: selected ? colors.primary : colors.textMuted }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {meta.icon}
-        </Text>
+        <View style={styles.iconWrap}>
+          <Text
+            style={[styles.icon, { color: selected ? colors.primary : colors.textMuted }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {meta.icon}
+          </Text>
+          {showBadge ? (
+            <NotificationBadge count={unread} style={styles.tabBadge} />
+          ) : null}
+        </View>
         <Text
           style={[
             styles.label,
@@ -130,6 +143,17 @@ const styles = StyleSheet.create({
     fontSize: 19,
     lineHeight: 22,
     fontFamily: fontFamilies.body,
+  },
+  iconWrap: {
+    width: 30,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabBadge: {
+    position: "absolute",
+    top: -6,
+    right: -8,
   },
   label: {
     fontSize: 11,

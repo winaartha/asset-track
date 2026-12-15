@@ -13,7 +13,7 @@
 
 ## 3. Mobile Notifications Center (`apps/mobile`)
 
-- [ ] 3.1 Bangun layar Notifications Center di `(app)/(tabs)` Menu/More & header (badge unread pada tab/menu bar, daftar notifikasi, filter belum dibaca, mark all read, navigasi deep-link berdasarkan `reference_type`/`reference_id`, serta `LoadingState`/`EmptyState`/`ErrorState` dan `@/theme/tokens` sesuai `docs/design/style-guide.html`)
+- [x] 3.1 Bangun layar Notifications Center di `(app)/(tabs)` Menu/More & header (badge unread pada tab/menu bar, daftar notifikasi, filter belum dibaca, mark all read, navigasi deep-link berdasarkan `reference_type`/`reference_id`, serta `LoadingState`/`EmptyState`/`ErrorState` dan `@/theme/tokens` sesuai `docs/design/style-guide.html`)
 
 ## 4. Verification & Testing
 
