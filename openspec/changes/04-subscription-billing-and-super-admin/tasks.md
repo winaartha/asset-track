@@ -7,7 +7,7 @@
 ## 1. Database Schema & Plan Seeder (`apps/api`) — `[Part A · Wave 1 · Dev 2]`
 
 - [x] 1.1 Buat migrasi Alembic untuk tabel `invoices` serta kolom siklus billing pada `subscriptions` (`grace_period_ends_at`, `pending_downgrade_plan_id`, `soft_locked`) lengkap dengan RLS policy
-- [ ] 1.2 Lengkapi seeder/CLI akun awal `super_admin` platform dan verifikasi seed 3 paket (`Free`, `Pro`, `Enterprise`) dari Modul `02`
+- [x] 1.2 Lengkapi seeder/CLI akun awal `super_admin` platform dan verifikasi seed 3 paket (`Free`, `Pro`, `Enterprise`) dari Modul `02`
 
 ## 2. Subscription, Entitlement & Billing Simulator (`apps/api`) — `[Part A · Wave 1 · Dev 2]`
 
