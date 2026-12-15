@@ -198,6 +198,28 @@ logika billing:
   nyata, jadi tombol simulator dan gateway produksi melewati state machine
   billing yang sama.
 
+## Endpoint Subscription (task 2.3)
+
+Modul `app/modules/subscriptions/` mengekspos `/api/v1/subscriptions/*`:
+
+| Endpoint | Akses | Keterangan |
+| --- | --- | --- |
+| `GET /subscriptions/plans` | semua user terautentikasi | Tiga tier aktif (`free`, `pro`, `enterprise`) beserta harga, kuota, flag `*_unlimited`, dan fitur berbayar. |
+| `GET /subscriptions/current` | semua user tenant | Paket aktif, status, periode, `grace_period_ends_at`, `soft_locked`, paket downgrade terjadwal, dan meter pemakaian `offices`/`assets`/`users`. |
+| `POST /subscriptions/checkout` | `company_owner` | Upgrade ke paket lebih mahal: membuat invoice `pending` + checkout simulator. Paket belum berubah sampai callback sukses. |
+| `POST /subscriptions/simulate-callback` | `company_owner` | `{"invoice_id","outcome":"success"|"failed"}`. Sukses → invoice `paid`, paket aktif langsung, periode baru 30 hari, Soft Lock dievaluasi ulang. Gagal → invoice `failed`, paket tetap. Replay outcome yang sama idempoten; outcome berbeda `409 INVOICE_NOT_PENDING`. |
+| `POST /subscriptions/downgrade` | `company_owner` | Menjadwalkan paket lebih murah pada `current_period_end`; paket lama tetap aktif sampai evaluator task 2.4 berjalan. |
+| `POST /subscriptions/cancel` | `company_owner` | Menjadwalkan turun ke `free` pada akhir periode (perpanjangan berhenti). |
+| `GET /subscriptions/invoices` | `company_owner`, `company_admin` | Riwayat invoice terbaru lebih dulu dengan `limit`/`offset` (maks. 100). |
+
+Aturan tambahan: paket sama → `409 PLAN_UNCHANGED`; target lebih murah di
+endpoint checkout → `422 NOT_AN_UPGRADE`; target lebih mahal di endpoint
+downgrade → `422 NOT_A_DOWNGRADE`; periode belum punya tanggal akhir saat
+menjadwalkan downgrade/cancel → `409 BILLING_PERIOD_MISSING`.
+`company_admin` hanya baca, seluruh mutasi billing ditolak `403 ROLE_FORBIDDEN`.
+Event pembayaran memakai interface `NotificationDispatcher` dengan implementasi
+no-op sampai dispatcher Modul `03` disambungkan di Part B.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
