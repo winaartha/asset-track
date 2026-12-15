@@ -246,6 +246,23 @@ Contoh penjadwalan harian (dari `apps/api`):
 ```powershell
 python scripts/run_billing_cycle.py
 ```
+## Notification Dispatcher (task 2.1)
+
+`app/core/notifications.py` adalah satu-satunya jalur pembuatan notifikasi bagi
+modul domain (`04`, `06`, `08`). Pemanggil mengirim satu `NotificationEvent`
+(tipe, judul, isi, `reference_type`/`reference_id`, penerima) ke
+`NotificationDispatcher`, yang meneruskannya ke channel terpasang:
+
+- `InAppChannel` menyimpan baris belum dibaca ke tabel `notifications` memakai
+  sesi pemanggil. Channel hanya `flush()`, tidak `commit()`, sehingga operasi
+  domain dan notifikasi tetap satu transaksi.
+- `EmailChannel` mengirim lewat `EmailAdapter` (Mailpit/SMTP). Bila
+  `BackgroundTasks` tersedia, pengiriman dijadwalkan setelah response/commit
+  sehingga kegagalan SMTP tidak membatalkan tulisan domain.
+- Email operasional/billing hanya dikirim bila paket aktif memiliki entitlement
+  `email_alerts` (`Pro`/`Enterprise`). Email autentikasi
+  (`NotificationCategory.AUTH`) melewati pengecekan tersebut di semua paket.
+
 ## Pusat Notifikasi In-App (task 2.2)
 
 Modul `app/modules/notifications/` menyediakan inbox per pengguna. Semua
@@ -371,6 +388,23 @@ $env:TEST_MIGRATION_DATABASE_URL="postgresql+psycopg://postgres:...@localhost:54
 
 Tanpa kedua environment variable tersebut test live di-skip, sehingga `pytest`
 biasa tetap dapat dijalankan tanpa database.
+
+### Acceptance test Modul 03 (task 4.1)
+
+`tests/test_notifications_acceptance.py` memverifikasi keandalan dispatcher,
+isolasi tenant, dan kepatuhan entitlement memakai database scratch yang sama.
+Test ini membutuhkan kedua environment variable live di atas; tanpa
+`TEST_DATABASE_URL` pemeriksaan RLS sebagai role runtime di-skip.
+
+| Skenario | Test utama |
+|---|---|
+| Dispatcher membuat baris In-App yang langsung terlihat di API, unread-count, lalu mark-read | `test_dispatcher_writes_an_unread_row_visible_through_the_api` |
+| Mark-read menolak notifikasi milik pengguna lain (satu perusahaan) dan tenant lain | `test_mark_read_rejects_another_users_notification`, `test_mark_read_rejects_another_tenants_notification` |
+| Endpoint inbox menolak request tanpa Bearer token | `test_mark_read_requires_authentication` |
+| `unread-count` hanya menghitung baris milik pengguna saat ini | `test_unread_count_ignores_other_users_and_tenants` |
+| `mark-all-read` tidak menyentuh inbox rekan satu kantor maupun tenant lain | `test_mark_all_read_only_touches_the_current_users_inbox` |
+| PostgreSQL RLS (`app_user`, `NOBYPASSRLS`) menyembunyikan baris tenant lain, menolak update lintas tenant, dan hanya terbuka lewat konteks bypass | `test_notifications_are_isolated_by_postgres_rls` |
+| Paket Free hanya In-App; Pro/Enterprise mengantrekan email operasional; email auth tetap terkirim di Free | `test_free_tier_keeps_the_operational_email_suppressed`, `test_paid_tier_sends_the_operational_email`, `test_authentication_email_bypasses_the_entitlement_on_free` |
 
 ### Verifikasi email autentikasi live (task 4.2)
 
