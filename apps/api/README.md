@@ -180,6 +180,24 @@ model aset terdaftar di `Base.metadata`. `app/core/quota.py` sekarang mendelegas
 aturan kuota Modul `02` ke service ini tanpa mengubah kode error yang sudah
 dipakai klien.
 
+## Payment Adapter & Billing Simulator (task 2.2)
+
+`app/modules/subscriptions/payments.py` memisahkan provider pembayaran dari
+logika billing:
+
+- `PaymentProviderAdapter` mendefinisikan `create_checkout(invoice)` dan
+  `handle_callback(payload)`.
+- `InternalSimulatorAdapter` (provider `internal_simulator`) mengembalikan
+  referensi deterministik `SIM-<invoice_id>` tanpa jaringan, sehingga checkout
+  yang diulang tidak menggandakan transaksi.
+- Callback dinormalisasi ke `PaymentOutcome.succeeded|failed` dengan
+  `invoice_id`, `external_reference`, dan `occurred_at`; payload tidak lengkap,
+  provider lain, atau outcome tak dikenal ditolak `422
+  INVALID_PAYMENT_CALLBACK`.
+- `simulate(invoice, success=...)` membentuk payload yang sama dengan webhook
+  nyata, jadi tombol simulator dan gateway produksi melewati state machine
+  billing yang sama.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
