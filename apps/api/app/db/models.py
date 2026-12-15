@@ -1,15 +1,18 @@
-"""SQLAlchemy models introduced by module ``02-auth-and-rbac`` (task 1.1).
+"""SQLAlchemy models for the bootstrap, auth, and notification tables.
 
 Tables are grouped by ownership:
 
 - bootstrap: ``subscription_plans``, ``companies``, ``offices``,
   ``asset_categories``, ``subscriptions``;
 - auth & membership: ``users``, ``refresh_tokens``, ``auth_tokens``,
-  ``user_invitations``.
+  ``user_invitations``;
+- notifications: ``notifications`` (module ``03-notifications-center``).
 
-Tenant RLS policies are applied by Alembic revision ``20261208_0002`` (task
-1.2); this module fixes the shape of the schema, including the role/office
-CHECK constraints that reject invalid combinations before they reach the API.
+Tenant RLS policies are applied by each owning Alembic revision
+(``20261208_0002`` for the module 02 tables, ``20261215_0004`` for
+``notifications``); this module fixes the shape of the schema, including the
+role/office CHECK constraints that reject invalid combinations before they
+reach the API.
 Column choices follow ``prd.md`` Bagian 25/18:
 
 - money is ``NUMERIC(15,2)`` (``Decimal`` in Python), never float;
@@ -459,11 +462,61 @@ class UserInvitation(TenantModel):
     )
 
 
+class Notification(TenantModel):
+    """In-App notification for one recipient (module 03, task 1.1).
+
+    Tenant-isolated through ``company_id`` + RLS, with the composite index
+    ``(user_id, is_read, created_at)`` backing the inbox list, unread badge,
+    and mark-all-read queries. ``reference_type``/``reference_id`` form a
+    soft reference so mobile can deep-link without cross-module foreign keys.
+    """
+
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    type: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    reference_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), nullable=True
+    )
+    is_read: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_notifications_user_id_is_read_created_at",
+            "user_id",
+            "is_read",
+            "created_at",
+        ),
+    )
+
+
 __all__ = [
     "AssetCategory",
     "AuthToken",
     "AuthTokenPurpose",
     "Company",
+    "Notification",
     "Office",
     "RefreshToken",
     "Subscription",

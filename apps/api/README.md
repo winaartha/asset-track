@@ -361,6 +361,14 @@ verifikasi email dan reset password. Seperti `users`/`refresh_tokens`, tabel ini
 tidak memakai RLS karena dipakai sebelum konteks tenant ada; token disimpan
 sebagai hash SHA-256 dengan `expires_at` dan `used_at` (sekali pakai).
 
+Revisi keempat (`20261215_0004`) menambahkan tabel `notifications` untuk pusat
+notifikasi In-App per pengguna (`id`, `company_id`, `user_id`, `type`, `title`,
+`body`, `reference_type`, `reference_id`, `is_read`, `read_at`, `created_at`).
+Tabel ini memakai RLS tenant (`enable_tenant_rls("notifications")`) dan index
+komposit `ix_notifications_user_id_is_read_created_at`
+(`user_id`, `is_read`, `created_at`). Model ORM-nya adalah
+`app.db.models.Notification` (`TenantModel`).
+
 ### Test migrasi RLS tenant (task 1.2)
 
 `tests/test_tenant_rls_migration.py` menerapkan seluruh rantai migrasi ke
@@ -373,4 +381,7 @@ $env:TEST_MIGRATION_DATABASE_URL=$env:MIGRATION_DATABASE_URL
 ```
 
 Tanpa `TEST_MIGRATION_DATABASE_URL` test live di-skip; satu test statis tetap
-memastikan model ORM menandai tepat empat tabel tenant dengan `__rls__ = True`.
+memastikan model ORM menandai tepat lima tabel tenant (`offices`,
+`asset_categories`, `subscriptions`, `user_invitations`, `notifications`)
+dengan `__rls__ = True`. Kontrak skema `notifications` (kolom, index komposit,
+RLS, dan downgrade) juga diuji di `tests/test_notifications_schema.py`.

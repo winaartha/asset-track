@@ -3,8 +3,9 @@
 The suite upgrades a throwaway database through the real Alembic chain and
 checks, as the owner role:
 
-1. exactly the four bootstrap tenant tables have ``ENABLE`` + ``FORCE ROW LEVEL
-   SECURITY`` and the canonical ``tenant_isolation_policy``;
+1. every tenant table (the bootstrap tables plus module 03 ``notifications``)
+   has ``ENABLE`` + ``FORCE ROW LEVEL SECURITY`` and the canonical
+   ``tenant_isolation_policy``;
 2. ``users``/``refresh_tokens`` stay outside RLS (login happens before a tenant
    context exists);
 3. the role-vs-office CHECK constraints accept every valid combination and
@@ -45,6 +46,7 @@ API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_tenant_rls_test"
 TENANT_TABLES = {
     "asset_categories",
+    "notifications",
     "offices",
     "subscriptions",
     "user_invitations",
@@ -56,7 +58,7 @@ TENANT_TABLES = {
 # --------------------------------------------------------------------------- #
 
 
-def test_orm_marks_exactly_the_bootstrap_tenant_tables_for_rls() -> None:
+def test_orm_marks_exactly_the_tenant_tables_for_rls() -> None:
     marked = {
         mapper.class_.__tablename__
         for mapper in models.Base.registry.mappers
