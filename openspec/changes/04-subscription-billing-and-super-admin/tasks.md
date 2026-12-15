@@ -14,7 +14,7 @@
 - [x] 2.1 Implementasi `EntitlementService` dan `EntitlementGuard` untuk pengecekan fitur boolean (`inter_office_borrowing`, `export_reports`, `email_alerts`) dan kuota (`max_offices`, `max_assets`, `max_users`, `soft_locked`)
 - [x] 2.2 Implementasi `PaymentProviderAdapter` dan `InternalSimulatorAdapter`
 - [x] 2.3 Implementasi endpoint `/api/v1/subscriptions/*` (plans, current + quota usage, checkout upgrade, simulate success/fail callback, downgrade, cancel, invoices)
-- [ ] 2.4 Implementasi job evaluasi `past_due` Grace Period 7 hari dan penjadwalan downgrade akhir periode
+- [x] 2.4 Implementasi job evaluasi `past_due` Grace Period 7 hari dan penjadwalan downgrade akhir periode
 
 ## 3. Super Admin API & Mobile Screens (`apps/api` & `apps/mobile`) — `[Part B · Wave 2 · Dev 2]`
 

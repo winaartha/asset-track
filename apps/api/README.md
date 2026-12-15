@@ -220,6 +220,33 @@ menjadwalkan downgrade/cancel → `409 BILLING_PERIOD_MISSING`.
 Event pembayaran memakai interface `NotificationDispatcher` dengan implementasi
 no-op sampai dispatcher Modul `03` disambungkan di Part B.
 
+## Siklus Billing & Grace Period (task 2.4)
+
+`app/modules/subscriptions/billing_cycle.py` adalah satu pass evaluator yang
+dipanggil oleh worker/cron harian (`scripts/run_billing_cycle.py`, memakai
+sesi bypass-RLS karena berjalan lintas tenant):
+
+| Kondisi | Aksi |
+| --- | --- |
+| `past_due` dan `grace_period_ends_at <= now` | Turun ke paket `Free`, hapus grace & jadwal downgrade, lalu hitung ulang `soft_locked`. Data tidak dihapus. |
+| `active`, `current_period_end <= now`, ada `pending_downgrade_plan_id` | Aktifkan paket terjadwal (downgrade atau `Free` karena cancel), mulai periode baru 30 hari bila paket berbayar, lalu hitung ulang `soft_locked`. |
+| Lainnya | Tidak disentuh. |
+
+- `begin_past_due(company_id)` memindahkan langganan berbayar ke `past_due`
+  dengan `grace_period_ends_at = now + 7 hari`; entitlement tetap berlaku
+  selama masa tenggang. Memanggil ulang tidak menggeser tenggat.
+- Grace expiry diproses lebih dulu daripada downgrade terjadwal pada hari yang
+  sama (perpanjangan sudah gagal → perusahaan berakhir di `Free`).
+- Baris dikunci `FOR UPDATE SKIP LOCKED` sehingga dua worker tidak menerapkan
+  transisi yang sama dua kali; evaluator idempoten dan bisa dijalankan berulang.
+- Waktu dapat diinjeksi (`now=`) untuk test dan akselerator waktu Part B.
+
+Contoh penjadwalan harian (dari `apps/api`):
+
+```powershell
+python scripts/run_billing_cycle.py
+```
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
