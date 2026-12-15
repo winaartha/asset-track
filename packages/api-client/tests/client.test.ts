@@ -67,6 +67,94 @@ test("the generated declaration includes member management endpoints", () => {
   assert.match(schema, /OfficeSummary: \{/);
 });
 
+test("the generated declaration includes notification endpoints", () => {
+  const schema = readFileSync(new URL("../src/generated/schema.d.ts", import.meta.url), "utf8");
+
+  for (const path of [
+    "/api/v1/notifications",
+    "/api/v1/notifications/unread-count",
+    "/api/v1/notifications/read-all",
+    "/api/v1/notifications/{notification_id}/read",
+  ]) {
+    assert.match(schema, new RegExp(`"${path}"`));
+  }
+
+  assert.match(schema, /NotificationResponse: \{/);
+  assert.match(schema, /PaginatedResponse_NotificationResponse_: \{/);
+  assert.match(schema, /UnreadCountResponse: \{/);
+  assert.match(schema, /MarkAllReadResponse: \{/);
+});
+
+test("notifications helpers forward filters and use the authenticated transport", async () => {
+  const calls: Array<{
+    method: string;
+    path: string;
+    body?: unknown;
+    options?: { query?: Record<string, unknown> };
+  }> = [];
+  const notification = {
+    id: "notification-1",
+    type: "borrowing_request",
+    title: "Permintaan pinjam",
+    body: "Kantor Bali mengajukan peminjaman.",
+    reference_type: "borrowing_request",
+    reference_id: "borrowing-1",
+    is_read: false,
+    read_at: null,
+    created_at: "2026-12-15T00:00:00Z",
+  };
+  const http = {
+    async get<T>(path: string, options?: { query?: Record<string, unknown> }): Promise<T> {
+      calls.push({ method: "GET", path, options });
+      if (path.endsWith("/unread-count")) return { unread_count: 2 } as T;
+      return { items: [notification], total: 1, limit: 20, offset: 0 } as T;
+    },
+    async post<T>(
+      path: string,
+      body?: unknown,
+      options?: { query?: Record<string, unknown> },
+    ): Promise<T> {
+      calls.push({ method: "POST", path, body, options });
+      return { updated: 2 } as T;
+    },
+    async patch<T>(
+      path: string,
+      body?: unknown,
+      options?: { query?: Record<string, unknown> },
+    ): Promise<T> {
+      calls.push({ method: "PATCH", path, body, options });
+      return { ...notification, is_read: true, read_at: "2026-12-15T01:00:00Z" } as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.notifications.list({ is_read: false, limit: 10 });
+  await api.notifications.unreadCount();
+  await api.notifications.markRead("notification-1");
+  await api.notifications.readAll();
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      path: "/notifications",
+      options: { query: { limit: 10, is_read: false } },
+    },
+    { method: "GET", path: "/notifications/unread-count", options: undefined },
+    {
+      method: "PATCH",
+      path: "/notifications/notification-1/read",
+      body: undefined,
+      options: undefined,
+    },
+    {
+      method: "POST",
+      path: "/notifications/read-all",
+      body: undefined,
+      options: undefined,
+    },
+  ]);
+});
+
 test("auth.login() posts credentials to the public endpoint", async () => {
   const calls: Array<{ path: string; body: unknown; options?: unknown }> = [];
   const http = {
