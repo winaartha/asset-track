@@ -15,6 +15,11 @@ export const api = createApiClient(apiClient);
 
 export type {
   ChangePasswordRequest,
+  AssetCategoryCreateRequest,
+  AssetCategoryResponse,
+  AssetCategoryUpdateRequest,
+  CompanyResponse,
+  CompanyUpdateRequest,
   ForgotPasswordRequest,
   HealthComponents,
   HealthResponse,
