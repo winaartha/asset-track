@@ -6,7 +6,8 @@ Tables are grouped by ownership:
   ``asset_categories``, ``subscriptions``;
 - auth & membership: ``users``, ``refresh_tokens``, ``auth_tokens``,
   ``user_invitations``;
-- notifications: ``notifications`` (module ``03-notifications-center``).
+- notifications: ``notifications`` (module ``03-notifications-center``);
+- billing: ``invoices`` (module 04, task 1.1).
 
 Tenant RLS policies are applied by each owning Alembic revision
 (``20261208_0002`` for the module 02 tables, ``20261215_0005`` for
@@ -266,9 +267,29 @@ class Subscription(TenantModel):
         DateTime(timezone=True), nullable=True
     )
     trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Billing cycle / Soft Lock columns (module 04, task 1.1).
+    #
+    # ``grace_period_ends_at`` is the 7-day window after a failed renewal;
+    # ``pending_downgrade_plan_id`` schedules the downgrade for the end of the
+    # paid period; ``soft_locked`` is the stored result of the entitlement
+    # evaluation (usage exceeds the plan quota) so guards stay a single read.
+    grace_period_ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    pending_downgrade_plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey(
+            "subscription_plans.id",
+            ondelete="SET NULL",
+            name="fk_subscriptions_pending_downgrade_plan_id",
+        ),
+        nullable=True,
+    )
     soft_locked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
@@ -280,10 +301,64 @@ class Subscription(TenantModel):
         # Exactly one subscription per company.
         Index("uq_subscriptions_company_id", "company_id", unique=True),
         Index("ix_subscriptions_plan_id", "plan_id"),
+        Index("ix_subscriptions_pending_downgrade_plan_id", "pending_downgrade_plan_id"),
         CheckConstraint(
             "status IN ('active', 'past_due', 'cancelled', 'expired')",
             name="ck_subscriptions_status",
         ),
+    )
+
+
+class Invoice(TenantModel):
+    """Billing invoice for an upgrade/renewal (module 04, task 1.1).
+
+    One row is written when checkout starts (``pending``) and the simulated
+    payment callback moves it to ``paid`` or ``failed``. Money is
+    ``NUMERIC(15,2)`` like every other price column; ``provider`` names the
+    adapter (``internal_simulator`` in V1) and ``external_reference`` stores the
+    provider-side payment id for idempotent callbacks.
+    """
+
+    __tablename__ = "invoices"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    subscription_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("subscriptions.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("subscription_plans.id"), nullable=False
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default=text("'IDR'"))
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, server_default=text("'pending'")
+    )
+    provider: Mapped[str] = mapped_column(
+        String(40), nullable=False, server_default=text("'internal_simulator'")
+    )
+    external_reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint("amount >= 0", name="ck_invoices_amount_non_negative"),
+        CheckConstraint(
+            "status IN ('pending', 'paid', 'failed')",
+            name="ck_invoices_status",
+        ),
+        Index("ix_invoices_company_id", "company_id"),
+        Index("ix_invoices_subscription_id", "subscription_id"),
+        Index("ix_invoices_plan_id", "plan_id"),
+        Index("ix_invoices_status", "status"),
+        Index("ix_invoices_external_reference", "external_reference"),
     )
 
 
@@ -516,6 +591,7 @@ __all__ = [
     "AuthToken",
     "AuthTokenPurpose",
     "Company",
+    "Invoice",
     "Notification",
     "Office",
     "RefreshToken",

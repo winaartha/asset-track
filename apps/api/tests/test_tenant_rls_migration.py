@@ -46,6 +46,7 @@ API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_tenant_rls_test"
 TENANT_TABLES = {
     "asset_categories",
+    "invoices",
     "notifications",
     "offices",
     "subscriptions",
