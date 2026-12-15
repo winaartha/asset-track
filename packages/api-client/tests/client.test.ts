@@ -132,6 +132,13 @@ test("notifications helpers forward filters and use the authenticated transport"
       calls.push({ method: "PATCH", path, body, options });
       return { ...notification, is_read: true, read_at: "2026-12-15T01:00:00Z" } as T;
     },
+    async delete<T>(
+      path: string,
+      options?: { query?: Record<string, unknown> },
+    ): Promise<T> {
+      calls.push({ method: "DELETE", path, options });
+      return { ...notification } as T;
+    },
   };
 
   const api = createApiClient(http);
