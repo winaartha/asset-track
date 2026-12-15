@@ -34,10 +34,14 @@ async def _office_has_active_assets(
     office_id: UUID,
 ) -> bool:
     columns = await _table_columns(session, "assets")
-    if "office_id" not in columns:
+    office_cols = [
+        col for col in ("home_office_id", "current_office_id", "office_id") if col in columns
+    ]
+    if not office_cols:
         return False
 
-    conditions = ["office_id = :office_id"]
+    office_filter = " OR ".join(f"{col} = :office_id" for col in office_cols)
+    conditions = [f"({office_filter})"]
     if "archived_at" in columns:
         conditions.append("archived_at IS NULL")
     if "is_archived" in columns:

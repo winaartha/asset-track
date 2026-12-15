@@ -42,7 +42,10 @@ from app.db.seeds import DEFAULT_ASSET_CATEGORIES, SUBSCRIPTION_PLANS
 API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_schema_test"
 CORE_TABLES = {
+    "asset_activity_logs",
     "asset_categories",
+    "asset_photos",
+    "assets",
     "auth_tokens",
     "companies",
     "invoices",

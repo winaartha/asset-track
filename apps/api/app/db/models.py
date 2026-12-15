@@ -28,12 +28,13 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -586,8 +587,259 @@ class Notification(TenantModel):
     )
 
 
+class AssetCondition(enum.StrEnum):
+    """Physical condition of a fixed asset (PRD Bagian 13)."""
+
+    GOOD = "good"
+    DAMAGED = "damaged"
+    UNDER_REPAIR = "under_repair"
+
+
+class AssetOperationalStatus(enum.StrEnum):
+    """Operational availability of a fixed asset (PRD Bagian 13)."""
+
+    AVAILABLE = "available"
+    BORROWED = "borrowed"
+    UNDER_MAINTENANCE = "under_maintenance"
+    RETIRED = "retired"
+    LOST = "lost"
+
+
+ASSET_CONDITION_ENUM = Enum(
+    AssetCondition,
+    name="asset_condition",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=lambda enum_cls: [member.value for member in enum_cls],
+)
+
+ASSET_OPERATIONAL_STATUS_ENUM = Enum(
+    AssetOperationalStatus,
+    name="asset_operational_status",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=lambda enum_cls: [member.value for member in enum_cls],
+)
+
+
+class Asset(TenantModel):
+    """Tenant fixed asset with separated official owner and physical office."""
+
+    __tablename__ = "assets"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    home_office_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("offices.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    current_office_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("offices.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("asset_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    asset_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    qr_payload: Mapped[str] = mapped_column(String(100), nullable=False)
+    asset_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    brand: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    serial_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    condition: Mapped[AssetCondition] = mapped_column(
+        ASSET_CONDITION_ENUM,
+        nullable=False,
+        server_default=text("'good'"),
+    )
+    operational_status: Mapped[AssetOperationalStatus] = mapped_column(
+        ASSET_OPERATIONAL_STATUS_ENUM,
+        nullable=False,
+        server_default=text("'available'"),
+    )
+    is_depreciable: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("true"),
+    )
+    depreciation_method: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        server_default=text("'straight_line'"),
+    )
+    purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    purchase_price: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+    residual_value: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2),
+        nullable=False,
+        server_default=text("0"),
+    )
+    useful_life_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    depreciation_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    depreciation_stopped_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    warranty_expiration: Mapped[date | None] = mapped_column(Date, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "depreciation_method IN ('straight_line')",
+            name="ck_assets_depreciation_method",
+        ),
+        CheckConstraint(
+            "purchase_price IS NULL OR purchase_price >= 0",
+            name="ck_assets_purchase_price_non_negative",
+        ),
+        CheckConstraint(
+            "residual_value >= 0",
+            name="ck_assets_residual_value_non_negative",
+        ),
+        CheckConstraint(
+            "useful_life_months IS NULL OR useful_life_months > 0",
+            name="ck_assets_useful_life_positive",
+        ),
+        CheckConstraint(
+            "purchase_price IS NULL OR residual_value <= purchase_price",
+            name="ck_assets_residual_le_purchase",
+        ),
+        CheckConstraint(
+            "(NOT is_depreciable) OR ("
+            "purchase_date IS NOT NULL "
+            "AND purchase_price IS NOT NULL "
+            "AND useful_life_months IS NOT NULL)",
+            name="ck_assets_depreciable_fields",
+        ),
+        CheckConstraint(
+            "(condition = 'good') OR (operational_status <> 'available')",
+            name="ck_assets_condition_not_available_when_impaired",
+        ),
+        Index(
+            "uq_assets_company_asset_code_active",
+            "company_id",
+            "asset_code",
+            unique=True,
+            postgresql_where=text("archived_at IS NULL"),
+        ),
+        Index("uq_assets_qr_payload", "qr_payload", unique=True),
+        Index("ix_assets_company_home_office", "company_id", "home_office_id"),
+        Index("ix_assets_company_current_office", "company_id", "current_office_id"),
+        Index("ix_assets_company_operational_status", "company_id", "operational_status"),
+        Index("ix_assets_company_condition", "company_id", "condition"),
+        Index("ix_assets_company_category", "company_id", "category_id"),
+    )
+
+
+class AssetPhoto(TenantModel):
+    """Photo metadata stored on S3/MinIO for a fixed asset (max 5 per asset)."""
+
+    __tablename__ = "asset_photos"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    asset_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("assets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    object_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sort_order: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    uploaded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "file_size_bytes > 0 AND file_size_bytes <= 5242880",
+            name="ck_asset_photos_size",
+        ),
+        CheckConstraint(
+            "content_type IN ('image/jpeg', 'image/png', 'image/webp')",
+            name="ck_asset_photos_content_type",
+        ),
+        Index("uq_asset_photos_object_key", "object_key", unique=True),
+        Index("ix_asset_photos_company_asset", "company_id", "asset_id"),
+    )
+
+
+class AssetActivityLog(TenantModel):
+    """Append-only audit trail for every mutation on an asset."""
+
+    __tablename__ = "asset_activity_logs"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    asset_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("assets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    old_values: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    new_values: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index(
+            "ix_asset_activity_logs_company_asset_created",
+            "company_id",
+            "asset_id",
+            "created_at",
+        ),
+    )
+
+
 __all__ = [
+    "Asset",
+    "AssetActivityLog",
     "AssetCategory",
+    "AssetCondition",
+    "AssetOperationalStatus",
+    "AssetPhoto",
     "AuthToken",
     "AuthTokenPurpose",
     "Company",

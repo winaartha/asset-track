@@ -1,8 +1,9 @@
 # Tasks
 
 > **Jadwal Paralel**:
-> - **Part A (Wave 1 — Dev 2)**: Task `1.1`–`2.4` (Core EntitlementGuard & Billing API — membuka blokir `05`, `06`, `08`, `09`). Pakai no-op/interface `NotificationDispatcher` hingga `03` merge.
-> - **Part B (Wave 2 — Dev 2)**: Task `3.1`–`4.1` (Super Admin API, Mobile Subscription & `(super-admin)`, wiring notifikasi `03`, serta integration test `AC-06`/`AC-07`).
+> - **Part A (Wave 1 — Dev 2)**: Task `1.1`–`2.4` *(selesai)*.
+> - **Wave 2 · Phase 0 (Schema-First)**: Pydantic schemas & typed router skeleton `/api/v1/super-admin/*` + `packages/api-client` codegen + badge paket di `tokens.ts`.
+> - **Part B (Wave 2 — Dev 2)**: Task `3.1`–`4.1` (Implementasi Super Admin API, Mobile Subscription & `(super-admin)`, wiring notifikasi `03`, serta integration test `AC-06`/`AC-07`).
 
 ## 1. Database Schema & Plan Seeder (`apps/api`) — `[Part A · Wave 1 · Dev 2]`
 

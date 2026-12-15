@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
-from app.db.models import UserRole
+from app.db.models import Asset, Office, UserRole
 from tests.support import (
     API,
     bearer,
@@ -198,18 +198,25 @@ async def test_category_in_use_by_unarchived_asset_cannot_be_deleted(
     assert category.status_code == 201, category.text
     category_id = UUID(category.json()["id"])
 
+    company_id = UUID(owner["user"]["company_id"])
     async with harness.maker() as session:
-        await session.execute(
-            text(
-                "CREATE TABLE assets ("
-                "category_id uuid NOT NULL, archived_at timestamptz)"
-            )
+        office = await session.scalar(
+            select(Office).where(Office.company_id == company_id).limit(1)
         )
-        await session.execute(
-            text("INSERT INTO assets (category_id) VALUES (:category_id)"),
-            {"category_id": category_id},
+        assert office is not None
+        asset = Asset(
+            company_id=company_id,
+            home_office_id=office.id,
+            current_office_id=office.id,
+            category_id=category_id,
+            asset_code="AST-TEST-0001",
+            qr_payload=f"assettrack://assets/{uuid4()}",
+            asset_name="Laptop Uji",
+            is_depreciable=False,
         )
+        session.add(asset)
         await session.commit()
+        asset_id = asset.id
 
     blocked = await harness.client.delete(
         f"{CATEGORIES}/{category_id}",
@@ -220,11 +227,8 @@ async def test_category_in_use_by_unarchived_asset_cannot_be_deleted(
 
     async with harness.maker() as session:
         await session.execute(
-            text(
-                "UPDATE assets SET archived_at = now() "
-                "WHERE category_id = :category_id"
-            ),
-            {"category_id": category_id},
+            text("UPDATE assets SET archived_at = now() WHERE id = :asset_id"),
+            {"asset_id": asset_id},
         )
         await session.commit()
 

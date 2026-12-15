@@ -9,7 +9,12 @@ from __future__ import annotations
 
 from app.db.base import Base, TenantModel
 from app.db.models import (
+    Asset,
+    AssetActivityLog,
     AssetCategory,
+    AssetCondition,
+    AssetOperationalStatus,
+    AssetPhoto,
     AuthToken,
     AuthTokenPurpose,
     Company,
@@ -25,7 +30,12 @@ from app.db.models import (
 )
 
 __all__ = [
+    "Asset",
+    "AssetActivityLog",
     "AssetCategory",
+    "AssetCondition",
+    "AssetOperationalStatus",
+    "AssetPhoto",
     "AuthToken",
     "AuthTokenPurpose",
     "Base",

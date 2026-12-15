@@ -45,7 +45,10 @@ from app.db.rls import POLICY_NAME
 API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_tenant_rls_test"
 TENANT_TABLES = {
+    "asset_activity_logs",
     "asset_categories",
+    "asset_photos",
+    "assets",
     "invoices",
     "notifications",
     "offices",

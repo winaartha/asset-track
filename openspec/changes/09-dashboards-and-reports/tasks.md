@@ -1,8 +1,9 @@
 # Tasks
 
-> **Jadwal Paralel (Wave 3 — Dev 2, dibantu Dev 3 setelah `08` Mobile selesai)**:
-> - **Phase 1 (awal Wave 3, tanpa menunggu `08`)**: kerangka `1.1` (aset/penyusutan/kuota), `1.2` untuk 7 laporan non-borrowing (`all_assets`, `assets_by_office`, `asset_conditions`, `lost_or_damaged`, `activity_logs`, `depreciation`, `book_value`), `1.3` (presenter CSV & ReportLab PDF), serta UI `2.1` & `2.2`.
-> - **Phase 2 (setelah `08` Part A merge)**: integrasi metrik pending approvals di `1.1`, tambah 3 laporan peminjaman (`borrowing_history`, `return_history`, `physical_movements`) di `1.2`, dan selesaikan `3.1` (`AC-09`).
+> **Jadwal Paralel (4 Developer + Schema-First)**:
+> - **Wave 3 · Phase 0 (Schema-First Freeze)**: Kontrak Pydantic + typed router skeleton `/api/v1/dashboard/*` & `/api/v1/reports/*` + `packages/api-client` codegen.
+> - **Part A (Wave 3 — Dev 2)**: Task `1.2` (`ReportQueryService`: Phase 1 untuk 7 laporan non-borrowing, Phase 2 tambah 3 laporan borrowing setelah `08` Part A merge), `1.3` (presenter CSV & `ReportLab` PDF), dan `3.1` (`AC-09`).
+> - **Part B (Wave 3 — Dev 4)**: Task `1.1` (`/api/v1/dashboard/office` & `/dashboard/company`; Phase 2 sambungkan metrik pending borrowing), `2.1` (Mobile Home Dashboard), dan `2.2` (Mobile Reports & Export CSV/PDF).
 
 ## 1. Dashboard & Reports API (`apps/api`)
 

@@ -491,6 +491,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/super-admin/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar perusahaan tenant dan status langganannya */
+        get: operations["list_companies_api_v1_super_admin_companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-admin/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail metadata langganan perusahaan tenant */
+        get: operations["get_company_detail_api_v1_super_admin_companies__company_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-admin/companies/{company_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Aktifkan atau suspend perusahaan tenant */
+        patch: operations["update_company_status_api_v1_super_admin_companies__company_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/super-admin/companies/{company_id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Override paket atau status langganan perusahaan */
+        patch: operations["override_company_subscription_api_v1_super_admin_companies__company_id__subscription_patch"];
+        trace?: never;
+    };
+    "/api/v1/super-admin/companies/{company_id}/simulate-billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulasi jatuh tempo dan grace period langganan untuk testing */
+        post: operations["simulate_company_billing_api_v1_super_admin_companies__company_id__simulate_billing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar seluruh konfigurasi paket langganan */
+        get: operations["list_plans_api_v1_super_admin_plans_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-admin/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Perbarui konfigurasi limit dan fitur paket langganan */
+        patch: operations["update_plan_api_v1_super_admin_plans__plan_id__patch"];
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -559,10 +678,169 @@ export interface paths {
         patch: operations["mark_notification_read_api_v1_notifications__notification_id__read_patch"];
         trace?: never;
     };
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar aset tetap perusahaan dengan filter dan pagination */
+        get: operations["list_assets_api_v1_assets_get"];
+        put?: never;
+        /** Daftarkan aset tetap baru dengan validasi kuota max_assets */
+        post: operations["create_asset_api_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/by-qr/{payload}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lookup detail aset berdasarkan QR payload terisolasi tenant */
+        get: operations["get_asset_by_qr_api_v1_assets_by_qr__payload__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail aset lengkap beserta foto dan penyusutan */
+        get: operations["get_asset_api_v1_assets__asset_id__get"];
+        put?: never;
+        post?: never;
+        /** Arsipkan aset tetap (soft delete) */
+        delete: operations["archive_asset_api_v1_assets__asset_id__delete"];
+        options?: never;
+        head?: never;
+        /** Perbarui atribut, kondisi, status, atau parameter finansial aset */
+        patch: operations["update_asset_api_v1_assets__asset_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/activity-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat aktivitas append-only satu aset */
+        get: operations["list_asset_activity_logs_api_v1_assets__asset_id__activity_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unggah foto aset ke penyimpanan objek (maks 5 MB, maks 5 foto) */
+        post: operations["upload_asset_photo_api_v1_assets__asset_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Hapus foto aset */
+        delete: operations["delete_asset_photo_api_v1_assets__asset_id__photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/depreciation/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ringkasan nilai perolehan, akumulasi penyusutan, dan nilai buku aset */
+        get: operations["get_depreciation_summary_api_v1_depreciation_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AssetActivityLogResponse
+         * @description Append-only asset activity log row.
+         */
+        AssetActivityLogResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /** Action */
+            action: string;
+            /** Description */
+            description: string | null;
+            /** Old Values */
+            old_values: {
+                [key: string]: unknown;
+            } | null;
+            /** New Values */
+            new_values: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** AssetCategoryCreateRequest */
         AssetCategoryCreateRequest: {
             /** Name */
@@ -602,6 +880,363 @@ export interface components {
             description?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * AssetCondition
+         * @description Physical condition of a fixed asset (PRD Bagian 13).
+         * @enum {string}
+         */
+        AssetCondition: "good" | "damaged" | "under_repair";
+        /**
+         * AssetCreateRequest
+         * @description Payload to register a new fixed asset.
+         */
+        AssetCreateRequest: {
+            /**
+             * Home Office Id
+             * Format: uuid
+             */
+            home_office_id: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Asset Code */
+            asset_code?: string | null;
+            /** Asset Name */
+            asset_name: string;
+            /** Brand */
+            brand?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** @default good */
+            condition: components["schemas"]["AssetCondition"];
+            /** @default available */
+            operational_status: components["schemas"]["AssetOperationalStatus"];
+            /**
+             * Is Depreciable
+             * @default true
+             */
+            is_depreciable: boolean;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: number | string | null;
+            /**
+             * Residual Value
+             * @default 0
+             */
+            residual_value: number | string;
+            /** Useful Life Months */
+            useful_life_months?: number | null;
+            /** Depreciation Start Date */
+            depreciation_start_date?: string | null;
+            /** Warranty Expiration */
+            warranty_expiration?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * AssetDepreciationItem
+         * @description Per-asset depreciation row shown in the Depreciation Overview.
+         */
+        AssetDepreciationItem: {
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Asset Name */
+            asset_name: string;
+            /**
+             * Home Office Id
+             * Format: uuid
+             */
+            home_office_id: string;
+            /** Home Office Name */
+            home_office_name: string;
+            operational_status: components["schemas"]["AssetOperationalStatus"];
+            /** Is Depreciable */
+            is_depreciable: boolean;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Residual Value */
+            residual_value: string;
+            /** Useful Life Months */
+            useful_life_months: number | null;
+            /** Accumulated Depreciation */
+            accumulated_depreciation: string;
+            /** Current Book Value */
+            current_book_value: string;
+        };
+        /**
+         * AssetDepreciationResponse
+         * @description Dynamic straight-line pro-rata depreciation snapshot for one asset.
+         */
+        AssetDepreciationResponse: {
+            /** Is Depreciable */
+            is_depreciable: boolean;
+            /** Method */
+            method: string;
+            /** Purchase Date */
+            purchase_date: string | null;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Residual Value */
+            residual_value: string;
+            /** Useful Life Months */
+            useful_life_months: number | null;
+            /** Depreciation Start Date */
+            depreciation_start_date: string | null;
+            /** Depreciation Stopped At */
+            depreciation_stopped_at: string | null;
+            /** Annual Depreciation */
+            annual_depreciation: string;
+            /** Monthly Depreciation */
+            monthly_depreciation: string;
+            /** Accumulated Depreciation */
+            accumulated_depreciation: string;
+            /** Current Book Value */
+            current_book_value: string;
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Disclaimer */
+            disclaimer: string;
+        };
+        /**
+         * AssetDetailResponse
+         * @description Full asset detail including photos and calculated depreciation.
+         */
+        AssetDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Home Office Id
+             * Format: uuid
+             */
+            home_office_id: string;
+            /** Home Office Name */
+            home_office_name: string;
+            /**
+             * Current Office Id
+             * Format: uuid
+             */
+            current_office_id: string;
+            /** Current Office Name */
+            current_office_name: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Qr Payload */
+            qr_payload: string;
+            /** Asset Name */
+            asset_name: string;
+            /** Brand */
+            brand: string | null;
+            /** Model */
+            model: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            condition: components["schemas"]["AssetCondition"];
+            operational_status: components["schemas"]["AssetOperationalStatus"];
+            /** Is Depreciable */
+            is_depreciable: boolean;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Current Book Value */
+            current_book_value: string | null;
+            /** Primary Photo Url */
+            primary_photo_url: string | null;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Description */
+            description: string | null;
+            /** Warranty Expiration */
+            warranty_expiration: string | null;
+            depreciation: components["schemas"]["AssetDepreciationResponse"];
+            /** Photos */
+            photos: components["schemas"]["AssetPhotoResponse"][];
+        };
+        /**
+         * AssetOperationalStatus
+         * @description Operational availability of a fixed asset (PRD Bagian 13).
+         * @enum {string}
+         */
+        AssetOperationalStatus: "available" | "borrowed" | "under_maintenance" | "retired" | "lost";
+        /**
+         * AssetPhotoResponse
+         * @description Uploaded asset photo metadata with controlled presigned URL.
+         */
+        AssetPhotoResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Object Key */
+            object_key: string;
+            /** Url */
+            url: string;
+            /** Content Type */
+            content_type: string;
+            /** File Size Bytes */
+            file_size_bytes: number;
+            /** Sort Order */
+            sort_order: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AssetSummaryResponse
+         * @description Compact asset item returned by list/filter endpoints.
+         */
+        AssetSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Home Office Id
+             * Format: uuid
+             */
+            home_office_id: string;
+            /** Home Office Name */
+            home_office_name: string;
+            /**
+             * Current Office Id
+             * Format: uuid
+             */
+            current_office_id: string;
+            /** Current Office Name */
+            current_office_name: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Qr Payload */
+            qr_payload: string;
+            /** Asset Name */
+            asset_name: string;
+            /** Brand */
+            brand: string | null;
+            /** Model */
+            model: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            condition: components["schemas"]["AssetCondition"];
+            operational_status: components["schemas"]["AssetOperationalStatus"];
+            /** Is Depreciable */
+            is_depreciable: boolean;
+            /** Purchase Price */
+            purchase_price: string | null;
+            /** Current Book Value */
+            current_book_value: string | null;
+            /** Primary Photo Url */
+            primary_photo_url: string | null;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AssetUpdateRequest
+         * @description Partial update payload for an existing fixed asset.
+         */
+        AssetUpdateRequest: {
+            /** Category Id */
+            category_id?: string | null;
+            /** Asset Code */
+            asset_code?: string | null;
+            /** Asset Name */
+            asset_name?: string | null;
+            /** Brand */
+            brand?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            condition?: components["schemas"]["AssetCondition"] | null;
+            operational_status?: components["schemas"]["AssetOperationalStatus"] | null;
+            /** Is Depreciable */
+            is_depreciable?: boolean | null;
+            /** Purchase Date */
+            purchase_date?: string | null;
+            /** Purchase Price */
+            purchase_price?: number | string | null;
+            /** Residual Value */
+            residual_value?: number | string | null;
+            /** Useful Life Months */
+            useful_life_months?: number | null;
+            /** Depreciation Start Date */
+            depreciation_start_date?: string | null;
+            /** Warranty Expiration */
+            warranty_expiration?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** Body_upload_asset_photo_api_v1_assets__asset_id__photos_post */
+        Body_upload_asset_photo_api_v1_assets__asset_id__photos_post: {
+            /** File */
+            file: string;
         };
         /**
          * ChangePasswordRequest
@@ -685,6 +1320,33 @@ export interface components {
             phone?: string | null;
             /** Address */
             address?: string | null;
+        };
+        /**
+         * DepreciationSummaryResponse
+         * @description Company/office depreciation summary with non-accounting disclaimer.
+         */
+        DepreciationSummaryResponse: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Total Assets */
+            total_assets: number;
+            /** Depreciable Assets */
+            depreciable_assets: number;
+            /** Total Acquisition Cost */
+            total_acquisition_cost: string;
+            /** Total Accumulated Depreciation */
+            total_accumulated_depreciation: string;
+            /** Total Book Value */
+            total_book_value: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /** By Office */
+            by_office: components["schemas"]["OfficeDepreciationSummary"][];
+            /** Assets */
+            assets: components["schemas"]["AssetDepreciationItem"][];
         };
         /** DowngradeRequest */
         DowngradeRequest: {
@@ -980,6 +1642,29 @@ export interface components {
             /** City */
             city?: string | null;
         };
+        /**
+         * OfficeDepreciationSummary
+         * @description Aggregated acquisition cost and book value for one office.
+         */
+        OfficeDepreciationSummary: {
+            /**
+             * Office Id
+             * Format: uuid
+             */
+            office_id: string;
+            /** Office Name */
+            office_name: string;
+            /** Office Code */
+            office_code: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Total Acquisition Cost */
+            total_acquisition_cost: string;
+            /** Total Accumulated Depreciation */
+            total_accumulated_depreciation: string;
+            /** Total Book Value */
+            total_book_value: string;
+        };
         /** OfficeQuotaResponse */
         OfficeQuotaResponse: {
             /** Plan Name */
@@ -1055,10 +1740,43 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** PaginatedResponse[AssetActivityLogResponse] */
+        PaginatedResponse_AssetActivityLogResponse_: {
+            /** Items */
+            items: components["schemas"]["AssetActivityLogResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[AssetSummaryResponse] */
+        PaginatedResponse_AssetSummaryResponse_: {
+            /** Items */
+            items: components["schemas"]["AssetSummaryResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** PaginatedResponse[NotificationResponse] */
         PaginatedResponse_NotificationResponse_: {
             /** Items */
             items: components["schemas"]["NotificationResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[SuperAdminCompanySummary] */
+        PaginatedResponse_SuperAdminCompanySummary_: {
+            /** Items */
+            items: components["schemas"]["SuperAdminCompanySummary"][];
             /** Total */
             total: number;
             /** Limit */
@@ -1259,6 +1977,119 @@ export interface components {
              * Format: date-time
              */
             evaluated_at: string;
+        };
+        /** SuperAdminBillingSimulationRequest */
+        SuperAdminBillingSimulationRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "advance_to_past_due" | "expire_grace_period" | "renew_period" | "apply_pending_downgrade";
+            /**
+             * Grace Days Offset
+             * @default 0
+             */
+            grace_days_offset: number;
+        };
+        /**
+         * SuperAdminCompanyDetailResponse
+         * @description Company metadata, subscription state, and billing history.
+         */
+        SuperAdminCompanyDetailResponse: {
+            company: components["schemas"]["CompanyResponse"];
+            subscription: components["schemas"]["SubscriptionStateResponse"];
+            /** Recent Invoices */
+            recent_invoices: components["schemas"]["InvoiceResponse"][];
+        };
+        /** SuperAdminCompanyStatusRequest */
+        SuperAdminCompanyStatusRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended";
+        };
+        /**
+         * SuperAdminCompanySummary
+         * @description Tenant summary row for the Super Admin companies list.
+         */
+        SuperAdminCompanySummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Phone */
+            phone: string | null;
+            /** Address */
+            address: string | null;
+            /** Status */
+            status: string;
+            /** Plan Code */
+            plan_code: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Subscription Status */
+            subscription_status: string;
+            /** Soft Locked */
+            soft_locked: boolean;
+            /** Current Period End */
+            current_period_end: string | null;
+            /** Grace Period Ends At */
+            grace_period_ends_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** SuperAdminPlanUpdateRequest */
+        SuperAdminPlanUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Price Monthly */
+            price_monthly?: number | string | null;
+            /** Max Offices */
+            max_offices?: number | null;
+            /** Max Offices Unlimited */
+            max_offices_unlimited?: boolean | null;
+            /** Max Assets */
+            max_assets?: number | null;
+            /** Max Assets Unlimited */
+            max_assets_unlimited?: boolean | null;
+            /** Max Users */
+            max_users?: number | null;
+            /** Max Users Unlimited */
+            max_users_unlimited?: boolean | null;
+            /** Inter Office Borrowing */
+            inter_office_borrowing?: boolean | null;
+            /** Company Dashboard */
+            company_dashboard?: boolean | null;
+            /** Full Reports */
+            full_reports?: boolean | null;
+            /** Export Reports */
+            export_reports?: boolean | null;
+            /** Email Alerts */
+            email_alerts?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** SuperAdminSubscriptionOverrideRequest */
+        SuperAdminSubscriptionOverrideRequest: {
+            /** Plan Code */
+            plan_code?: ("free" | "pro" | "enterprise") | null;
+            /** Status */
+            status?: ("active" | "past_due" | "cancelled" | "expired") | null;
+            /** Soft Locked */
+            soft_locked?: boolean | null;
+            /** Extend Days */
+            extend_days?: number | null;
         };
         /**
          * TokenPair
@@ -2439,6 +3270,239 @@ export interface operations {
             };
         };
     };
+    list_companies_api_v1_super_admin_companies_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                status?: ("active" | "suspended") | null;
+                plan_code?: string | null;
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_SuperAdminCompanySummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_detail_api_v1_super_admin_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company id */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdminCompanyDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_company_status_api_v1_super_admin_companies__company_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company id */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdminCompanyStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdminCompanySummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    override_company_subscription_api_v1_super_admin_companies__company_id__subscription_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company id */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdminSubscriptionOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdminCompanyDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_company_billing_api_v1_super_admin_companies__company_id__simulate_billing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company id */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdminBillingSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperAdminCompanyDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_super_admin_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"][];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_super_admin_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Subscription plan id */
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdminPlanUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_notifications_api_v1_notifications_get: {
         parameters: {
             query?: {
@@ -2534,6 +3598,351 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_assets_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                home_office_id?: string | null;
+                current_office_id?: string | null;
+                category_id?: string | null;
+                condition?: components["schemas"]["AssetCondition"] | null;
+                operational_status?: components["schemas"]["AssetOperationalStatus"] | null;
+                include_archived?: boolean;
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_AssetSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_asset_api_v1_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_by_qr_api_v1_assets_by_qr__payload__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description QR payload aset */
+                payload: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_api_v1_assets__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_asset_api_v1_assets__asset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_asset_api_v1_assets__asset_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_asset_activity_logs_api_v1_assets__asset_id__activity_logs_get: {
+        parameters: {
+            query?: {
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_AssetActivityLogResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_asset_photo_api_v1_assets__asset_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_asset_photo_api_v1_assets__asset_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPhotoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_asset_photo_api_v1_assets__asset_id__photos__photo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Asset id */
+                asset_id: string;
+                /** @description Photo id */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_depreciation_summary_api_v1_depreciation_summary_get: {
+        parameters: {
+            query?: {
+                office_id?: string | null;
+                as_of_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepreciationSummaryResponse"];
                 };
             };
             /** @description Validation Error */

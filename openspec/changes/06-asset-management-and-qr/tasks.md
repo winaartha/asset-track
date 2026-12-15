@@ -1,13 +1,15 @@
 # Tasks
 
-> **Jadwal Paralel**:
-> - **Part A (Wave 2 — Dev 1)**: Task `1.1`, `1.2`, `2.1`–`2.4`, `3.1`–`3.3`, dan `4.1` bagian `AC-02`/kuota/upload (Core Assets API + List/Form/Detail). Sepakati kolom finansial `assets` di awal Wave 2 bersama Dev 3 (`07`).
+> **Jadwal Paralel (4 Developer + Schema-First)**:
+> - **Wave 2 · Phase 0 (Schema-First Freeze)**: Task `1.1`–`1.2` (migrasi `0007`, ORM `Asset`/`AssetPhoto`/`AssetActivityLog`, RLS, indexes), Pydantic schemas + typed router skeletons `/api/v1/assets/*`, & `packages/api-client` codegen.
+> - **Part A1 (Wave 2 — Dev 1)**: Task `2.1`–`2.4` dan `4.1` bagian `AC-02`/kuota/upload (Backend Core Assets + MinIO + Activity Logs).
+> - **Part A2 (Wave 2 — Dev 4)**: Task `3.1`–`3.3` dan unit test validasi Zod (Mobile Asset List, Add/Edit Form, Asset Detail + QR preview/share).
 > - **Part B (Wave 2 — Dev 3)**: Task `2.5` (`GET /api/v1/assets/by-qr/{payload}`), `3.4` (QR Code Scanner `scan.tsx` via QR FAB), dan `4.1` bagian `AC-01` (isolasi lookup QR lintas tenant).
 
 ## 1. Database Schema (`apps/api`) — `[Part A · Wave 2 · Dev 1]`
 
-- [ ] 1.1 Buat migrasi Alembic untuk tabel `assets`, `asset_photos`, `asset_activity_logs` beserta enum `asset_condition` dan `asset_operational_status`
-- [ ] 1.2 Tambahkan RLS policy pada ketiga tabel, partial unique index `UNIQUE(company_id, asset_code) WHERE archived_at IS NULL`, `UNIQUE(qr_payload)`, dan composite indexes
+- [x] 1.1 Buat migrasi Alembic untuk tabel `assets`, `asset_photos`, `asset_activity_logs` beserta enum `asset_condition` dan `asset_operational_status`
+- [x] 1.2 Tambahkan RLS policy pada ketiga tabel, partial unique index `UNIQUE(company_id, asset_code) WHERE archived_at IS NULL`, `UNIQUE(qr_payload)`, dan composite indexes
 
 ## 2. Backend Services & Endpoints (`apps/api`) — `[Part A: 2.1–2.4 · Dev 1 | Part B: 2.5 · Dev 3]`
 

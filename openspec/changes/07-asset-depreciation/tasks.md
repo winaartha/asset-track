@@ -1,6 +1,6 @@
 # Tasks
 
-> **Jadwal Paralel**: **Wave 2 — Dev 3 (Fullstack)**. Task `1.1`, `2.2`, dan `3.1` berjalan independen memakai kontrak field finansial `Asset`; task `1.2`, `1.3`, dan `2.1` di-wire ke endpoint/layar `06` saat `06` Part A merge.
+> **Jadwal Paralel (4 Developer + Schema-First)**: **Wave 2 — Dev 3 (Fullstack)**. Skema kolom finansial `assets` dan kontrak OpenAPI `/api/v1/depreciation/summary` sudah di-freeze di Wave 2 Phase 0 sehingga seluruh task `1.1`–`3.1` berjalan paralel sejak hari pertama; task `1.2`–`1.3` disambungkan ke service aset saat `06` Part A1 siap.
 
 ## 1. Depreciation Domain Service (`apps/api`)
 

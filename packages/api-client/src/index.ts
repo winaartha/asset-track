@@ -65,6 +65,23 @@ export const API_ROUTES = {
     profile: "/company",
     categories: "/company/categories",
   },
+  subscriptions: {
+    plans: "/subscriptions/plans",
+    current: "/subscriptions/current",
+    checkout: "/subscriptions/checkout",
+    simulateCallback: "/subscriptions/simulate-callback",
+    downgrade: "/subscriptions/downgrade",
+    cancel: "/subscriptions/cancel",
+    invoices: "/subscriptions/invoices",
+  },
+  superAdmin: {
+    companies: "/super-admin/companies",
+    plans: "/super-admin/plans",
+  },
+  assets: "/assets",
+  depreciation: {
+    summary: "/depreciation/summary",
+  },
 } as const satisfies {
   health: keyof ApiRoutes;
   auth: Record<string, keyof ApiRoutes>;
@@ -74,21 +91,32 @@ export const API_ROUTES = {
   notifications: Record<string, keyof ApiRoutes>;
   officeQuota: keyof ApiRoutes;
   company: Record<string, keyof ApiRoutes>;
+  subscriptions: Record<string, keyof ApiRoutes>;
+  superAdmin: Record<string, keyof ApiRoutes>;
+  assets: keyof ApiRoutes;
+  depreciation: Record<string, keyof ApiRoutes>;
 };
 
 type AuthRoutes = (typeof API_ROUTES)["auth"];
 type InvitationRoutes = (typeof API_ROUTES)["invitations"];
 type NotificationRoutes = (typeof API_ROUTES)["notifications"];
 type CompanyRoutes = (typeof API_ROUTES)["company"];
+type SubscriptionRoutes = (typeof API_ROUTES)["subscriptions"];
+type SuperAdminRoutes = (typeof API_ROUTES)["superAdmin"];
+type DepreciationRoutes = (typeof API_ROUTES)["depreciation"];
 export type ApiRoute =
   | (typeof API_ROUTES)["health"]
   | (typeof API_ROUTES)["users"]
   | (typeof API_ROUTES)["offices"]
+  | (typeof API_ROUTES)["assets"]
   | AuthRoutes[keyof AuthRoutes]
   | InvitationRoutes[keyof InvitationRoutes]
   | NotificationRoutes[keyof NotificationRoutes]
   | (typeof API_ROUTES)["officeQuota"]
-  | CompanyRoutes[keyof CompanyRoutes];
+  | CompanyRoutes[keyof CompanyRoutes]
+  | SubscriptionRoutes[keyof SubscriptionRoutes]
+  | SuperAdminRoutes[keyof SuperAdminRoutes]
+  | DepreciationRoutes[keyof DepreciationRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type HealthComponents = components["schemas"]["HealthComponents"];
@@ -139,6 +167,70 @@ export type CompanyUpdateRequest = components["schemas"]["CompanyUpdateRequest"]
 export type AssetCategoryResponse = components["schemas"]["AssetCategoryResponse"];
 export type AssetCategoryCreateRequest = components["schemas"]["AssetCategoryCreateRequest"];
 export type AssetCategoryUpdateRequest = components["schemas"]["AssetCategoryUpdateRequest"];
+export type PlanResponse = components["schemas"]["PlanResponse"];
+export type PlanSummary = components["schemas"]["PlanSummary"];
+export type QuotaUsageResponse = components["schemas"]["QuotaUsageResponse"];
+export type SubscriptionStateResponse = components["schemas"]["SubscriptionStateResponse"];
+export type CheckoutRequest = components["schemas"]["CheckoutRequest"];
+export type CheckoutResponse = components["schemas"]["CheckoutResponse"];
+export type SimulateCallbackRequest = components["schemas"]["SimulateCallbackRequest"];
+export type SimulateCallbackResponse = components["schemas"]["SimulateCallbackResponse"];
+export type DowngradeRequest = components["schemas"]["DowngradeRequest"];
+export type InvoiceResponse = components["schemas"]["InvoiceResponse"];
+export type InvoiceListResponse = components["schemas"]["InvoiceListResponse"];
+export type SuperAdminCompanySummary = components["schemas"]["SuperAdminCompanySummary"];
+export type PaginatedSuperAdminCompanySummary =
+  components["schemas"]["PaginatedResponse_SuperAdminCompanySummary_"];
+export type SuperAdminCompanyDetailResponse =
+  components["schemas"]["SuperAdminCompanyDetailResponse"];
+export type SuperAdminCompanyStatusRequest =
+  components["schemas"]["SuperAdminCompanyStatusRequest"];
+export type SuperAdminSubscriptionOverrideRequest =
+  components["schemas"]["SuperAdminSubscriptionOverrideRequest"];
+export type SuperAdminBillingSimulationRequest =
+  components["schemas"]["SuperAdminBillingSimulationRequest"];
+export type SuperAdminPlanUpdateRequest = components["schemas"]["SuperAdminPlanUpdateRequest"];
+export type AssetCondition = components["schemas"]["AssetCondition"];
+export type AssetOperationalStatus = components["schemas"]["AssetOperationalStatus"];
+export type AssetDepreciationResponse = components["schemas"]["AssetDepreciationResponse"];
+export type AssetPhotoResponse = components["schemas"]["AssetPhotoResponse"];
+export type AssetActivityLogResponse = components["schemas"]["AssetActivityLogResponse"];
+export type AssetSummaryResponse = components["schemas"]["AssetSummaryResponse"];
+export type PaginatedAssetSummary = components["schemas"]["PaginatedResponse_AssetSummaryResponse_"];
+export type PaginatedAssetActivityLog =
+  components["schemas"]["PaginatedResponse_AssetActivityLogResponse_"];
+export type AssetDetailResponse = components["schemas"]["AssetDetailResponse"];
+export type AssetCreateRequest = components["schemas"]["AssetCreateRequest"];
+export type AssetUpdateRequest = components["schemas"]["AssetUpdateRequest"];
+export type OfficeDepreciationSummary = components["schemas"]["OfficeDepreciationSummary"];
+export type AssetDepreciationItem = components["schemas"]["AssetDepreciationItem"];
+export type DepreciationSummaryResponse = components["schemas"]["DepreciationSummaryResponse"];
+
+export type PaginationQuery = {
+  limit?: number;
+  offset?: number;
+};
+
+export type SuperAdminCompanyListQuery = PaginationQuery & {
+  search?: string;
+  status?: "active" | "suspended";
+  plan_code?: string;
+};
+
+export type AssetListQuery = PaginationQuery & {
+  search?: string;
+  home_office_id?: string;
+  current_office_id?: string;
+  category_id?: string;
+  condition?: AssetCondition;
+  operational_status?: AssetOperationalStatus;
+  include_archived?: boolean;
+};
+
+export type DepreciationSummaryQuery = {
+  office_id?: string;
+  as_of_date?: string;
+};
 
 /** Filters accepted by `GET /users` (task 2.3). */
 export type UserListQuery = {
@@ -295,6 +387,109 @@ export type ApiClient = {
       ): Promise<AssetCategoryResponse>;
     };
   };
+  subscriptions: {
+    /** `GET /api/v1/subscriptions/plans` — available plans. */
+    listPlans(options?: ApiRequestOptions): Promise<PlanResponse[]>;
+    /** `GET /api/v1/subscriptions/current` — active subscription and quota meter. */
+    current(options?: ApiRequestOptions): Promise<SubscriptionStateResponse>;
+    /** `POST /api/v1/subscriptions/checkout` — start an upgrade checkout. */
+    checkout(body: CheckoutRequest, options?: ApiRequestOptions): Promise<CheckoutResponse>;
+    /** `POST /api/v1/subscriptions/simulate-callback` — simulate billing callback. */
+    simulateCallback(
+      body: SimulateCallbackRequest,
+      options?: ApiRequestOptions,
+    ): Promise<SimulateCallbackResponse>;
+    /** `POST /api/v1/subscriptions/downgrade` — schedule end-of-period downgrade. */
+    downgrade(
+      body: DowngradeRequest,
+      options?: ApiRequestOptions,
+    ): Promise<SubscriptionStateResponse>;
+    /** `POST /api/v1/subscriptions/cancel` — cancel auto-renewal. */
+    cancel(options?: ApiRequestOptions): Promise<SubscriptionStateResponse>;
+    /** `GET /api/v1/subscriptions/invoices` — paginated billing history. */
+    listInvoices(query?: PaginationQuery, options?: ApiRequestOptions): Promise<InvoiceListResponse>;
+  };
+  superAdmin: {
+    /** `GET /api/v1/super-admin/companies` — paginated tenant companies. */
+    listCompanies(
+      query?: SuperAdminCompanyListQuery,
+      options?: ApiRequestOptions,
+    ): Promise<PaginatedSuperAdminCompanySummary>;
+    /** `GET /api/v1/super-admin/companies/{id}` — tenant subscription detail. */
+    getCompany(
+      companyId: string,
+      options?: ApiRequestOptions,
+    ): Promise<SuperAdminCompanyDetailResponse>;
+    /** `PATCH /api/v1/super-admin/companies/{id}/status` — activate/suspend tenant. */
+    updateCompanyStatus(
+      companyId: string,
+      body: SuperAdminCompanyStatusRequest,
+      options?: ApiRequestOptions,
+    ): Promise<SuperAdminCompanySummary>;
+    /** `PATCH /api/v1/super-admin/companies/{id}/subscription` — override plan/status. */
+    overrideSubscription(
+      companyId: string,
+      body: SuperAdminSubscriptionOverrideRequest,
+      options?: ApiRequestOptions,
+    ): Promise<SuperAdminCompanyDetailResponse>;
+    /** `POST /api/v1/super-admin/companies/{id}/simulate-billing` — test time accelerator. */
+    simulateBilling(
+      companyId: string,
+      body: SuperAdminBillingSimulationRequest,
+      options?: ApiRequestOptions,
+    ): Promise<SuperAdminCompanyDetailResponse>;
+    /** `GET /api/v1/super-admin/plans` — all subscription plans. */
+    listPlans(options?: ApiRequestOptions): Promise<PlanResponse[]>;
+    /** `PATCH /api/v1/super-admin/plans/{id}` — edit plan limits/features. */
+    updatePlan(
+      planId: string,
+      body: SuperAdminPlanUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<PlanResponse>;
+  };
+  assets: {
+    /** `GET /api/v1/assets` — paginated & filtered asset registry. */
+    list(query?: AssetListQuery, options?: ApiRequestOptions): Promise<PaginatedAssetSummary>;
+    /** `GET /api/v1/assets/by-qr/{payload}` — tenant-isolated QR lookup. */
+    byQr(payload: string, options?: ApiRequestOptions): Promise<AssetDetailResponse>;
+    /** `POST /api/v1/assets` — register a new fixed asset. */
+    create(body: AssetCreateRequest, options?: ApiRequestOptions): Promise<AssetDetailResponse>;
+    /** `GET /api/v1/assets/{id}` — full asset detail + photos + depreciation. */
+    get(assetId: string, options?: ApiRequestOptions): Promise<AssetDetailResponse>;
+    /** `PATCH /api/v1/assets/{id}` — update asset attributes, condition, or status. */
+    update(
+      assetId: string,
+      body: AssetUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<AssetDetailResponse>;
+    /** `DELETE /api/v1/assets/{id}` — soft-archive an asset. */
+    archive(assetId: string, options?: ApiRequestOptions): Promise<AssetDetailResponse>;
+    /** `GET /api/v1/assets/{id}/activity-logs` — append-only activity log. */
+    listActivityLogs(
+      assetId: string,
+      query?: PaginationQuery,
+      options?: ApiRequestOptions,
+    ): Promise<PaginatedAssetActivityLog>;
+    /** `POST /api/v1/assets/{id}/photos` — upload multipart image file. */
+    uploadPhoto(
+      assetId: string,
+      formData: FormData,
+      options?: ApiRequestOptions,
+    ): Promise<AssetPhotoResponse>;
+    /** `DELETE /api/v1/assets/{id}/photos/{photo_id}` — remove an asset photo. */
+    deletePhoto(
+      assetId: string,
+      photoId: string,
+      options?: ApiRequestOptions,
+    ): Promise<MessageResponse>;
+  };
+  depreciation: {
+    /** `GET /api/v1/depreciation/summary` — company/office depreciation overview. */
+    summary(
+      query?: DepreciationSummaryQuery,
+      options?: ApiRequestOptions,
+    ): Promise<DepreciationSummaryResponse>;
+  };
 };
 
 export function createApiClient(http: ApiTransport): ApiClient {
@@ -415,6 +610,117 @@ export function createApiClient(http: ApiTransport): ApiClient {
             options,
           ),
       },
+    },
+    subscriptions: {
+      listPlans: (options) => http.get<PlanResponse[]>(API_ROUTES.subscriptions.plans, options),
+      current: (options) =>
+        http.get<SubscriptionStateResponse>(API_ROUTES.subscriptions.current, options),
+      checkout: (body, options) =>
+        http.post<CheckoutResponse>(API_ROUTES.subscriptions.checkout, body, options),
+      simulateCallback: (body, options) =>
+        http.post<SimulateCallbackResponse>(
+          API_ROUTES.subscriptions.simulateCallback,
+          body,
+          options,
+        ),
+      downgrade: (body, options) =>
+        http.post<SubscriptionStateResponse>(API_ROUTES.subscriptions.downgrade, body, options),
+      cancel: (options) =>
+        http.post<SubscriptionStateResponse>(API_ROUTES.subscriptions.cancel, undefined, options),
+      listInvoices: (query, options) =>
+        http.get<InvoiceListResponse>(API_ROUTES.subscriptions.invoices, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+    },
+    superAdmin: {
+      listCompanies: (query, options) =>
+        http.get<PaginatedSuperAdminCompanySummary>(API_ROUTES.superAdmin.companies, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      getCompany: (companyId, options) =>
+        http.get<SuperAdminCompanyDetailResponse>(
+          `${API_ROUTES.superAdmin.companies}/${encodeURIComponent(companyId)}`,
+          options,
+        ),
+      updateCompanyStatus: (companyId, body, options) =>
+        http.patch<SuperAdminCompanySummary>(
+          `${API_ROUTES.superAdmin.companies}/${encodeURIComponent(companyId)}/status`,
+          body,
+          options,
+        ),
+      overrideSubscription: (companyId, body, options) =>
+        http.patch<SuperAdminCompanyDetailResponse>(
+          `${API_ROUTES.superAdmin.companies}/${encodeURIComponent(companyId)}/subscription`,
+          body,
+          options,
+        ),
+      simulateBilling: (companyId, body, options) =>
+        http.post<SuperAdminCompanyDetailResponse>(
+          `${API_ROUTES.superAdmin.companies}/${encodeURIComponent(companyId)}/simulate-billing`,
+          body,
+          options,
+        ),
+      listPlans: (options) => http.get<PlanResponse[]>(API_ROUTES.superAdmin.plans, options),
+      updatePlan: (planId, body, options) =>
+        http.patch<PlanResponse>(
+          `${API_ROUTES.superAdmin.plans}/${encodeURIComponent(planId)}`,
+          body,
+          options,
+        ),
+    },
+    assets: {
+      list: (query, options) =>
+        http.get<PaginatedAssetSummary>(API_ROUTES.assets, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      byQr: (payload, options) =>
+        http.get<AssetDetailResponse>(
+          `${API_ROUTES.assets}/by-qr/${encodeURIComponent(payload)}`,
+          options,
+        ),
+      create: (body, options) => http.post<AssetDetailResponse>(API_ROUTES.assets, body, options),
+      get: (assetId, options) =>
+        http.get<AssetDetailResponse>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}`,
+          options,
+        ),
+      update: (assetId, body, options) =>
+        http.patch<AssetDetailResponse>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}`,
+          body,
+          options,
+        ),
+      archive: (assetId, options) =>
+        http.delete<AssetDetailResponse>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}`,
+          options,
+        ),
+      listActivityLogs: (assetId, query, options) =>
+        http.get<PaginatedAssetActivityLog>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}/activity-logs`,
+          { ...options, query: { ...options?.query, ...query } },
+        ),
+      uploadPhoto: (assetId, formData, options) =>
+        http.post<AssetPhotoResponse>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}/photos`,
+          formData,
+          options,
+        ),
+      deletePhoto: (assetId, photoId, options) =>
+        http.delete<MessageResponse>(
+          `${API_ROUTES.assets}/${encodeURIComponent(assetId)}/photos/${encodeURIComponent(photoId)}`,
+          options,
+        ),
+    },
+    depreciation: {
+      summary: (query, options) =>
+        http.get<DepreciationSummaryResponse>(API_ROUTES.depreciation.summary, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
     },
   };
 }

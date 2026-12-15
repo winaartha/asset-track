@@ -56,50 +56,57 @@ flowchart TD
 
 ---
 
-## 3. Rencana Eksekusi Paralel Sisa Modul (`03`–`09`) untuk 3 Developer
+## 3. Rencana Eksekusi Paralel Sisa Modul (`03`–`09`) dengan Schema-First
 
-Karena tabel `companies`, `offices`, `asset_categories`, `subscriptions`, dan `subscription_plans` sudah tersedia sejak `02-auth-and-rbac`, sisa modul `03`–`09` ditata ulang menjadi **3 Wave × 3 Jalur (Dev 1, Dev 2, Dev 3)** tanpa mengubah struktur folder OpenSpec ataupun matriks keterlacakan PRD.
+Wave 1 (`03`, `04` Part A, `05`) diselesaikan oleh 3 developer dan telah di-merge ke `main`. Mulai **Wave 2 dan Wave 3**, tim bertambah menjadi **4 developer (Dev 1–Dev 4)** dan menggunakan pola **Phase 0 (*Schema-First Freeze*)** sebelum masing-masing Wave dimulai.
 
-### 3.1 Pembagian Wave & Track
+### 3.1 Pembagian Wave & Track (4 Developer + Phase 0)
 
-| Wave | Dev 1 | Dev 2 | Dev 3 |
-|---|---|---|---|
-| **Wave 1** | **`03-notifications-center`** (Fullstack: migrasi `notifications`, `NotificationDispatcher`, API, Mobile) | **`04-subscription-billing-and-super-admin` — Part A** (Migrasi `invoices` + kolom billing `subscriptions`, `EntitlementService`/`EntitlementGuard`, `PaymentProviderAdapter`, `/subscriptions/*`, job `past_due`) | **`05-organization-and-offices`** (Fullstack: `GET/PATCH /company`, CRUD `/company/categories`, CRUD `/offices`, Mobile Company & Offices) |
-| **Wave 2** | **`06-asset-management-and-qr` — Part A** (Migrasi `assets`, `asset_photos`, `asset_activity_logs`, `ConditionStatusValidator`, CRUD `/assets`, upload MinIO, Mobile List/Form/Detail) | **`04-subscription-billing-and-super-admin` — Part B** (`/super-admin/*`, Mobile Subscription & `(super-admin)` console, wiring notifikasi `03` ke event billing `04`) | **`07-asset-depreciation`** (Fullstack: `DepreciationCalculatorService`, `/depreciation/summary`, unit test `AC-05`, Mobile Cards/Overview) + **`06` — Part B** (`GET /assets/by-qr/{payload}`, `scan.tsx` QR FAB, test `AC-01`) |
-| **Wave 3** | **`08-inter-office-borrowing` — Part A** (Backend: migrasi `borrowing_*`, `approve` row-lock `ORDER BY asset_id`, return/extension workflow, job `expired`/`overdue`, test `AC-03`/`AC-04`) | **`09-dashboards-and-reports`** (Phase 1: 7 laporan non-borrowing, presenter CSV/PDF `ReportLab`, UI Home Dashboard & Reports; Phase 2: integrasi metrik `08` + 3 laporan peminjaman + test `AC-09`) | **`08-inter-office-borrowing` — Part B** (Mobile: tab Pinjam, Create Borrowing, Borrowing Detail & Inspection) + bantu integrasi 3 laporan peminjaman / test `AC-09` di `09` |
+| Wave | Dev 1 | Dev 2 | Dev 3 | Dev 4 |
+|---|---|---|---|---|
+| **Wave 1 (Selesai · 3 Dev)** | **`03-notifications-center`** *(archived)* | **`04` Part A** (Migrasi `0006`, `EntitlementGuard`, Billing API, job `past_due`) | **`05-organization-and-offices`** *(archived)* | — |
+| **Wave 2 · Phase 0 (Schema-First)** | *Shared Freeze*: Migrasi `0007` (`assets`, `asset_photos`, `asset_activity_logs` + RLS), ORM models, Pydantic schemas + typed router skeletons (`04` Part B `/super-admin/*`, `06` `/assets/*` & `/assets/by-qr/*`, `07` `/depreciation/summary`), `packages/api-client` codegen, `python-dateutil`, paket kamera/galeri/QR Expo, & tokens | | | |
+| **Wave 2 (Paralel 4 Dev)** | **`06` Part A1 — Backend Core** (`ConditionStatusValidator`, CRUD `/assets`, upload/hapus foto S3/MinIO, `asset_activity_logs`, test `AC-02`/kuota/upload) | **`04` Part B** (`/super-admin/*`, wiring `NotificationDispatcher` `03` ke event billing `04`, Mobile Subscription & `(super-admin)`, test `AC-06`/`AC-07`) | **`07-asset-depreciation`** (Fullstack: `DepreciationCalculatorService`, `/depreciation/summary`, integrasi `GET /assets/{id}`, hook `depreciation_stopped_at`, Mobile Cards/Overview, test `AC-05`) + **`06` Part B** (`GET /assets/by-qr/{payload}`, `scan.tsx`, test `AC-01`) | **`06` Part A2 — Mobile Core** (Asset List + filter/infinite scroll, Add/Edit Form + upload foto, Asset Detail + QR preview/share + activity log + `ConfirmDialog`, test validasi Zod) |
+| **Wave 3 · Phase 0 (Schema-First)** | *Shared Freeze*: Migrasi `0008` (`borrowing_requests`, `borrowing_items`, `borrowing_extensions` + RLS), ORM models, Pydantic schemas + typed router skeletons (`08` `/borrowings/*`, `09` `/dashboard/*` & `/reports/*`), `packages/api-client` codegen, & token 9 status peminjaman | | | |
+| **Wave 3 (Paralel 4 Dev)** | **`08` Part A — Borrowing Backend** (`EntitlementGuard`, create/list/approve `SELECT ... FOR UPDATE ORDER BY asset_id`, reject/cancel/mark-ready/confirm-receive, extension/partial return, job `expired`/`overdue`, test `AC-03`/`AC-04`/`AC-08`) | **`09` Part A — Reports Backend** (`ReportQueryService` 10 laporan — Phase 1: 7 non-borrowing; Phase 2: 3 borrowing setelah `08` merge — presenter CSV & `ReportLab` PDF, test `AC-09`) | **`08` Part B — Borrowing Mobile** (Tab Pinjam + badge status, Create Borrowing Request, Borrowing Detail + QR receive + Partial Return & Inspection modal) | **`09` Part B — Dashboards & Reports UI** (`GET /dashboard/office` & `/dashboard/company`, Mobile Home Dashboard + Reports screen + export share CSV/PDF) |
 
 ```mermaid
 flowchart LR
-    subgraph W1["Wave 1 (Paralel Langsung)"]
-        D1W1["Dev 1: 03-notifications-center"]
-        D2W1["Dev 2: 04 Part A (Entitlement + Billing API)"]
-        D3W1["Dev 3: 05-organization-and-offices"]
+    subgraph W1["Wave 1 (Selesai · 3 Dev)"]
+        W1D1["Dev 1: 03-notifications"]
+        W1D2["Dev 2: 04 Part A"]
+        W1D3["Dev 3: 05-organization"]
     end
-    subgraph W2["Wave 2 (Setelah Wave 1 Merge)"]
-        D1W2["Dev 1: 06 Part A (Assets Core + UI)"]
-        D2W2["Dev 2: 04 Part B (Super Admin + Billing UI)"]
-        D3W2["Dev 3: 07-asset-depreciation + 06 Part B (QR)"]
+    P2["Wave 2 Phase 0\nSchema-First Freeze\n(0007 + DTO + api-client)"]
+    subgraph W2["Wave 2 (Paralel 4 Dev)"]
+        W2D1["Dev 1: 06 Backend Core"]
+        W2D2["Dev 2: 04 Part B"]
+        W2D3["Dev 3: 07 + 06 QR"]
+        W2D4["Dev 4: 06 Mobile Core"]
     end
-    subgraph W3["Wave 3 (Setelah Wave 2 Merge)"]
-        D1W3["Dev 1: 08 Part A (Borrowing Backend)"]
-        D2W3["Dev 2: 09-dashboards-and-reports"]
-        D3W3["Dev 3: 08 Part B (Borrowing UI) + 09 Borrowing Reports"]
+    P3["Wave 3 Phase 0\nSchema-First Freeze\n(0008 + DTO + api-client)"]
+    subgraph W3["Wave 3 (Paralel 4 Dev)"]
+        W3D1["Dev 1: 08 Backend"]
+        W3D2["Dev 2: 09 Reports API"]
+        W3D3["Dev 3: 08 Mobile"]
+        W3D4["Dev 4: 09 Dashboard + UI"]
     end
 
-    W1 --> W2 --> W3
+    W1 --> P2 --> W2 --> P3 --> W3
 ```
 
-### 3.2 Kontrak Bersama & Aturan Anti-Konflik
+### 3.2 Kontrak Bersama & Aturan Anti-Konflik (Schema-First)
 
-1. **Kontrak Interface Awal Wave 1**:
-   - `04` Part A dan `05` mengacu pada interface `NotificationDispatcher` (`03`) dan `EntitlementGuard` (`04`) di `apps/api/app/core/`; sebelum Wave 1 merge lengkap, `04` boleh memakai no-op dispatcher dan `05` memakai stub pengecekan `max_offices` lalu di-wire ke `EntitlementService` saat merge.
-2. **Kontrak Schema `Asset` Awal Wave 2**:
-   - `06` Part A dan `07` menyepakati nama kolom finansial pada `assets` (`purchase_price`, `purchase_date`, `useful_life_months`, `residual_value`, `is_depreciable`, `depreciation_stopped_at`, `operational_status`) sehingga `DepreciationCalculatorService` dan UI `07` tidak perlu menunggu seluruh endpoint `06` selesai.
-3. **Alembic Linear (`1 head`)**:
-   - Setiap PR yang membawa file migrasi baru wajib rebase ke `main` terbaru dan menyesuaikan `down_revision` sebelum merge agar tidak muncul *multiple Alembic heads*.
-4. **Shared Files & Codegen**:
-   - Jalankan `npm run generate:api-client` ulang **setelah rebase ke `main`** pada setiap PR backend agar `packages/api-client/src/generated/schema.d.ts` tidak berkonflik.
-   - File bersama (`apps/api/app/db/models.py`, `apps/api/app/modules/router.py`, `apps/mobile/src/theme/tokens.ts`) dijaga tetap modular dan direview di PR kecil per Wave.
+1. **Phase 0 (*Schema-First Freeze*) Sebelum Setiap Wave**:
+   - Seluruh perubahan skema database (`alembic/versions/` + `apps/api/app/db/models.py`), kontrak OpenAPI (`schemas.py` + skeleton router di `apps/api/app/modules/router.py`), hasil codegen (`packages/api-client`), shared dependencies, dan token tema baru di-freeze dalam 1 PR/commit fondasi ke `main` sebelum 4 branch developer dibuat.
+2. **Nol Konflik Migrasi Alembic (`1 head`)**:
+   - Selama branch paralel Wave 2 (setelah `0007`) dan Wave 3 (setelah `0008`) berjalan, developer tidak membuat file migrasi baru. Jika perubahan kolom darurat dibutuhkan, revisi dilakukan terpisah lewat `main` lalu seluruh branch melakukan rebase.
+3. **Nol Konflik `schema.d.ts` & Mobile Unblocked Hari ke-1**:
+   - Karena `packages/api-client` sudah ter-generate di Phase 0, developer mobile (`Dev 4` di Wave 2; `Dev 3` & `Dev 4` di Wave 3) langsung memakai method & tipe TypeScript final tanpa menunggu backend selesai dan tanpa bentrok `schema.d.ts`.
+4. **Kontrak Kolom Finansial `Asset` (Wave 2)**:
+   - Kolom `purchase_price`, `purchase_date`, `useful_life_months`, `residual_value`, `is_depreciable`, `depreciation_start_date`, `depreciation_stopped_at`, `condition`, dan `operational_status` diunci di migrasi `0007` sehingga `Dev 1` (`06` Backend) dan `Dev 3` (`07`) bekerja di atas ORM yang sama.
+5. **Revisi Kontrak Darurat**:
+   - Jika salah satu PR backend memang harus mengubah DTO, wajib rebase ke `main` terbaru dan menjalankan ulang `npm run generate:api-client` serta `npm run generate:api-client -- --check` sebelum merge.
 
 ---
 

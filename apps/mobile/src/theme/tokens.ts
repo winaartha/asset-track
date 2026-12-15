@@ -301,3 +301,62 @@ export const roleBadge = {
 export const rbacRoleBadge = roleBadge;
 
 export type RoleKey = keyof typeof roleBadge;
+
+/** Subscription tier badges (module 04, task 3.2). */
+export const subscriptionTierBadge = {
+  free: {
+    label: "Free",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+  pro: {
+    label: "Pro",
+    color: palette.primary,
+    bg: palette.primarySoft,
+    border: "#BFDBFE",
+  },
+  enterprise: {
+    label: "Enterprise",
+    color: palette.purple,
+    bg: palette.purpleBg,
+    border: "#C4B5FD",
+  },
+} as const satisfies Record<string, BadgeToken>;
+
+/** Subscription lifecycle badges (module 04, task 3.2). */
+export const subscriptionStatusBadge = {
+  active: {
+    label: "Active",
+    color: palette.success,
+    bg: palette.successBg,
+    border: "#86EFAC",
+  },
+  past_due: {
+    label: "Past Due",
+    color: palette.warning,
+    bg: palette.warningBg,
+    border: "#FCD34D",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+  expired: {
+    label: "Expired",
+    color: palette.danger,
+    bg: palette.dangerBg,
+    border: "#FCA5A5",
+  },
+  soft_locked: {
+    label: "Soft Lock",
+    color: palette.danger,
+    bg: palette.dangerBg,
+    border: "#FCA5A5",
+  },
+} as const satisfies Record<string, BadgeToken>;
+
+export type SubscriptionTierKey = keyof typeof subscriptionTierBadge;
+export type SubscriptionStatusKey = keyof typeof subscriptionStatusBadge;

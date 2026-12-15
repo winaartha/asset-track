@@ -570,3 +570,70 @@ test("auth.changePassword() keeps the authenticated transport and returns a fres
     },
   ]);
 });
+
+test("the generated declaration includes Wave 2 super-admin, assets, and depreciation endpoints", () => {
+  const schema = readFileSync(new URL("../src/generated/schema.d.ts", import.meta.url), "utf8");
+
+  for (const path of [
+    "/api/v1/super-admin/companies",
+    "/api/v1/super-admin/companies/{company_id}",
+    "/api/v1/super-admin/companies/{company_id}/status",
+    "/api/v1/super-admin/companies/{company_id}/subscription",
+    "/api/v1/super-admin/companies/{company_id}/simulate-billing",
+    "/api/v1/super-admin/plans",
+    "/api/v1/super-admin/plans/{plan_id}",
+    "/api/v1/assets",
+    "/api/v1/assets/by-qr/{payload}",
+    "/api/v1/assets/{asset_id}",
+    "/api/v1/assets/{asset_id}/activity-logs",
+    "/api/v1/assets/{asset_id}/photos",
+    "/api/v1/assets/{asset_id}/photos/{photo_id}",
+    "/api/v1/depreciation/summary",
+  ]) {
+    assert.match(schema, new RegExp(`"${path}"`));
+  }
+
+  assert.match(schema, /AssetDetailResponse: \{/);
+  assert.match(schema, /DepreciationSummaryResponse: \{/);
+  assert.match(schema, /SuperAdminCompanyDetailResponse: \{/);
+});
+
+test("assets, depreciation, and super-admin helpers hit the expected routes", async () => {
+  const calls: Array<{ method: string; path: string; body?: unknown; options?: unknown }> = [];
+  const http = {
+    async get<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "GET", path, options });
+      return {} as T;
+    },
+    async post<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "POST", path, body, options });
+      return {} as T;
+    },
+    async patch<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "PATCH", path, body, options });
+      return {} as T;
+    },
+    async delete<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "DELETE", path, options });
+      return {} as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.assets.list({ search: "MacBook", condition: "good", limit: 20, offset: 0 });
+  await api.assets.byQr("assettrack://assets/123");
+  await api.depreciation.summary({ office_id: "office-1" });
+  await api.subscriptions.current();
+  await api.superAdmin.listCompanies({ plan_code: "pro" });
+
+  assert.deepEqual(
+    calls.map((c) => [c.method, c.path]),
+    [
+      ["GET", "/assets"],
+      ["GET", "/assets/by-qr/assettrack%3A%2F%2Fassets%2F123"],
+      ["GET", "/depreciation/summary"],
+      ["GET", "/subscriptions/current"],
+      ["GET", "/super-admin/companies"],
+    ],
+  );
+});

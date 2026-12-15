@@ -1,8 +1,9 @@
 # Tasks
 
-> **Jadwal Paralel**:
-> - **Part A (Wave 3 — Dev 1)**: Task `1.1`, `2.1`–`2.6`, `4.1` (Backend Borrowing Engine + Tests).
-> - **Part B (Wave 3 — Dev 3)**: Task `3.1`–`3.3` (Mobile Borrowing Screens; mulai paralel dari DTO/Zod lalu sambungkan ke endpoint Part A).
+> **Jadwal Paralel (4 Developer + Schema-First)**:
+> - **Wave 3 · Phase 0 (Schema-First Freeze)**: Migrasi `0008` (`borrowing_requests`, `borrowing_items`, `borrowing_extensions` + RLS), Pydantic schemas + typed router skeletons `/api/v1/borrowings/*`, `packages/api-client` codegen, & token 9 status peminjaman di `tokens.ts`.
+> - **Part A (Wave 3 — Dev 1)**: Task `1.1` (validasi implementasi), `2.1`–`2.6`, `4.1` (Backend Borrowing Engine + Tests).
+> - **Part B (Wave 3 — Dev 3)**: Task `3.1`–`3.3` (Mobile Borrowing Screens menggunakan `packages/api-client` & token dari Phase 0).
 
 ## 1. Database Schema (`apps/api`) — `[Part A · Wave 3 · Dev 1]`
 
