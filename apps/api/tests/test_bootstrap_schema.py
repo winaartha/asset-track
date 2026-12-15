@@ -45,6 +45,7 @@ CORE_TABLES = {
     "asset_categories",
     "auth_tokens",
     "companies",
+    "invoices",
     "notifications",
     "offices",
     "refresh_tokens",
