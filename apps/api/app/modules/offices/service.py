@@ -7,10 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID, uuid4
 
 from app.core.dependencies import OFFICE_SCOPED_ROLES
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.core.quota import enforce_office_quota
+from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from app.core.quota import ACTIVE_SUBSCRIPTION_STATUSES, enforce_office_quota, office_usage
 from app.core.scoping import get_company_office
-from app.db.models import Office, User
+from app.db.models import Office, Subscription, SubscriptionPlan, User
 
 
 async def _table_columns(
@@ -136,6 +136,44 @@ async def list_offices(session: AsyncSession, *, actor: User) -> list[Office]:
         query = query.where(Office.id == actor.office_id)
 
     return list(await session.scalars(query))
+
+
+async def get_office_quota(
+    session: AsyncSession,
+    *,
+    company_id: UUID,
+) -> dict[str, int | str | bool]:
+    subscription = await session.scalar(
+        select(Subscription)
+        .where(
+            Subscription.company_id == company_id,
+            Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES),
+        )
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+    )
+    if subscription is None:
+        raise AppError(
+            "Langganan aktif perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_NOT_CONFIGURED",
+        )
+
+    plan = await session.get(SubscriptionPlan, subscription.plan_id)
+    if plan is None:
+        raise AppError(
+            "Paket langganan perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_PLAN_NOT_CONFIGURED",
+        )
+
+    return {
+        "plan_name": plan.name,
+        "active_offices": await office_usage(session, company_id=company_id),
+        "max_offices": plan.max_offices,
+        "max_offices_unlimited": plan.max_offices_unlimited,
+        "soft_locked": subscription.soft_locked,
+    }
 
 
 async def get_office(
@@ -347,6 +385,7 @@ __all__ = [
     "create_office",
     "deactivate_office",
     "get_office",
+    "get_office_quota",
     "list_offices",
     "update_office",
 ]

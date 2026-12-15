@@ -282,6 +282,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/offices/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kuota kantor perusahaan */
+        get: operations["get_office_quota_api_v1_offices_quota_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/offices/{office_id}": {
         parameters: {
             query?: never;
@@ -962,6 +979,19 @@ export interface components {
             address?: string | null;
             /** City */
             city?: string | null;
+        };
+        /** OfficeQuotaResponse */
+        OfficeQuotaResponse: {
+            /** Plan Name */
+            plan_name: string;
+            /** Active Offices */
+            active_offices: number;
+            /** Max Offices */
+            max_offices: number;
+            /** Max Offices Unlimited */
+            max_offices_unlimited: boolean;
+            /** Soft Locked */
+            soft_locked: boolean;
         };
         /** OfficeResponse */
         OfficeResponse: {
@@ -1918,6 +1948,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_office_quota_api_v1_offices_quota_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeQuotaResponse"];
                 };
             };
         };

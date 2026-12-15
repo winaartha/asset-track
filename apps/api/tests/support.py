@@ -249,6 +249,32 @@ async def set_user_limit(
         await session.commit()
 
 
+async def set_subscription_plan(
+    maker: async_sessionmaker[AsyncSession],
+    *,
+    company_id: uuid.UUID,
+    plan_code: str,
+) -> None:
+    """Assign a seeded plan to one test company's subscription."""
+    async with maker() as session:
+        subscription = await session.scalar(
+            select(Subscription)
+            .where(Subscription.company_id == company_id)
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
+        plan = await session.scalar(
+            select(SubscriptionPlan).where(
+                SubscriptionPlan.code == plan_code,
+                SubscriptionPlan.is_active.is_(True),
+            )
+        )
+        assert subscription is not None
+        assert plan is not None
+        subscription.plan_id = plan.id
+        await session.commit()
+
+
 __all__ = [
     "API",
     "AUTH",
@@ -262,6 +288,7 @@ __all__ = [
     "create_user",
     "login",
     "register_owner",
+    "set_subscription_plan",
     "set_user_limit",
     "unique_email",
 ]

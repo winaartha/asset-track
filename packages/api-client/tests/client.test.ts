@@ -58,6 +58,8 @@ test("the generated declaration includes member management endpoints", () => {
     "/api/v1/invitations",
     "/api/v1/invitations/accept",
     "/api/v1/offices",
+    "/api/v1/offices/quota",
+    "/api/v1/offices/{office_id}",
     "/api/v1/company",
     "/api/v1/company/categories",
     "/api/v1/company/categories/{category_id}",
@@ -355,6 +357,83 @@ test("invitations.accept() is public and offices.list() is authenticated", async
       path: "/invitations/accept",
       options: { auth: false },
     },
+  ]);
+});
+
+test("office quota and management methods use the expected routes", async () => {
+  const calls: Array<{
+    method: string;
+    path: string;
+    body?: unknown;
+  }> = [];
+  const office = {
+    id: "office-1",
+    name: "Kantor Utama",
+    code: "MAIN",
+    address: "Jakarta",
+    city: "Jakarta",
+    is_primary: true,
+    is_active: true,
+    created_at: "2026-12-08T00:00:00Z",
+    updated_at: "2026-12-08T00:00:00Z",
+  };
+  const quota = {
+    plan_name: "Free",
+    active_offices: 1,
+    max_offices: 1,
+    max_offices_unlimited: false,
+    soft_locked: false,
+  };
+  const http = {
+    async get<T>(path: string): Promise<T> {
+      calls.push({ method: "GET", path });
+      return (path.endsWith("/quota") ? quota : office) as T;
+    },
+    async post<T>(path: string, body?: unknown): Promise<T> {
+      calls.push({ method: "POST", path, body });
+      return office as T;
+    },
+    async patch<T>(path: string, body?: unknown): Promise<T> {
+      calls.push({ method: "PATCH", path, body });
+      return office as T;
+    },
+    async delete<T>(path: string): Promise<T> {
+      calls.push({ method: "DELETE", path });
+      return office as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.offices.quota();
+  await api.offices.get("office/1");
+  await api.offices.create({
+    name: office.name,
+    code: office.code,
+    address: office.address,
+    city: office.city,
+  });
+  await api.offices.update("office/1", { name: "Kantor Pusat" });
+  await api.offices.deactivate("office/1");
+
+  assert.deepEqual(calls, [
+    { method: "GET", path: "/offices/quota" },
+    { method: "GET", path: "/offices/office%2F1" },
+    {
+      method: "POST",
+      path: "/offices",
+      body: {
+        name: office.name,
+        code: office.code,
+        address: office.address,
+        city: office.city,
+      },
+    },
+    {
+      method: "PATCH",
+      path: "/offices/office%2F1",
+      body: { name: "Kantor Pusat" },
+    },
+    { method: "DELETE", path: "/offices/office%2F1" },
   ]);
 });
 

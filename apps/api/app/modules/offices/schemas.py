@@ -45,8 +45,17 @@ class OfficeResponse(BaseModel):
     updated_at: datetime
 
 
+class OfficeQuotaResponse(BaseModel):
+    plan_name: str
+    active_offices: int
+    max_offices: int
+    max_offices_unlimited: bool
+    soft_locked: bool
+
+
 __all__ = [
     "OfficeCreateRequest",
+    "OfficeQuotaResponse",
     "OfficeResponse",
     "OfficeUpdateRequest",
 ]

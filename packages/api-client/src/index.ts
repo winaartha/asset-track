@@ -60,6 +60,7 @@ export const API_ROUTES = {
     unreadCount: "/notifications/unread-count",
     readAll: "/notifications/read-all",
   },
+  officeQuota: "/offices/quota",
   company: {
     profile: "/company",
     categories: "/company/categories",
@@ -71,6 +72,7 @@ export const API_ROUTES = {
   invitations: Record<string, keyof ApiRoutes>;
   offices: keyof ApiRoutes;
   notifications: Record<string, keyof ApiRoutes>;
+  officeQuota: keyof ApiRoutes;
   company: Record<string, keyof ApiRoutes>;
 };
 
@@ -85,6 +87,7 @@ export type ApiRoute =
   | AuthRoutes[keyof AuthRoutes]
   | InvitationRoutes[keyof InvitationRoutes]
   | NotificationRoutes[keyof NotificationRoutes]
+  | (typeof API_ROUTES)["officeQuota"]
   | CompanyRoutes[keyof CompanyRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
@@ -127,6 +130,10 @@ export type NotificationListQuery = {
   offset?: number;
   is_read?: boolean;
 };
+export type OfficeCreateRequest = components["schemas"]["OfficeCreateRequest"];
+export type OfficeQuotaResponse = components["schemas"]["OfficeQuotaResponse"];
+export type OfficeResponse = components["schemas"]["OfficeResponse"];
+export type OfficeUpdateRequest = components["schemas"]["OfficeUpdateRequest"];
 export type CompanyResponse = components["schemas"]["CompanyResponse"];
 export type CompanyUpdateRequest = components["schemas"]["CompanyUpdateRequest"];
 export type AssetCategoryResponse = components["schemas"]["AssetCategoryResponse"];
@@ -231,6 +238,20 @@ export type ApiClient = {
   offices: {
     /** `GET /api/v1/offices` — offices visible to the actor (invite picker). */
     list(options?: ApiRequestOptions): Promise<OfficeSummary[]>;
+    /** `GET /api/v1/offices/quota` — company plan limit and current active usage. */
+    quota(options?: ApiRequestOptions): Promise<OfficeQuotaResponse>;
+    /** `GET /api/v1/offices/{id}` — full office details in the actor's scope. */
+    get(officeId: string, options?: ApiRequestOptions): Promise<OfficeResponse>;
+    /** `POST /api/v1/offices` — add a branch office. */
+    create(body: OfficeCreateRequest, options?: ApiRequestOptions): Promise<OfficeResponse>;
+    /** `PATCH /api/v1/offices/{id}` — update permitted office fields. */
+    update(
+      officeId: string,
+      body: OfficeUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<OfficeResponse>;
+    /** `DELETE /api/v1/offices/{id}` — soft-deactivate a branch office. */
+    deactivate(officeId: string, options?: ApiRequestOptions): Promise<OfficeResponse>;
   };
   notifications: {
     /** `GET /api/v1/notifications` - the current user's inbox (newest first). */
@@ -336,6 +357,25 @@ export function createApiClient(http: ApiTransport): ApiClient {
     },
     offices: {
       list: (options) => http.get<OfficeSummary[]>(API_ROUTES.offices, options),
+      quota: (options) => http.get<OfficeQuotaResponse>(API_ROUTES.officeQuota, options),
+      get: (officeId, options) =>
+        http.get<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          options,
+        ),
+      create: (body, options) =>
+        http.post<OfficeResponse>(API_ROUTES.offices, body, options),
+      update: (officeId, body, options) =>
+        http.patch<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          body,
+          options,
+        ),
+      deactivate: (officeId, options) =>
+        http.delete<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          options,
+        ),
     },
     notifications: {
       list: (query, options) =>
