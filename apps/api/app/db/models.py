@@ -9,7 +9,7 @@ Tables are grouped by ownership:
 - notifications: ``notifications`` (module ``03-notifications-center``).
 
 Tenant RLS policies are applied by each owning Alembic revision
-(``20261208_0002`` for the module 02 tables, ``20261215_0004`` for
+(``20261208_0002`` for the module 02 tables, ``20261215_0005`` for
 ``notifications``); this module fixes the shape of the schema, including the
 role/office CHECK constraints that reject invalid combinations before they
 reach the API.

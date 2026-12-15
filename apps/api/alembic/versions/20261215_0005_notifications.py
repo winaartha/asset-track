@@ -5,8 +5,8 @@ canonical tenant policy so a company can never see another tenant's inbox, and
 the composite index ``(user_id, is_read, created_at)`` supports listing,
 unread-count, and mark-all-read queries.
 
-Revision ID: 20261215_0004
-Revises: 20261208_0003
+Revision ID: 20261215_0005
+Revises: 20261215_0004
 Create Date: 2026-12-15
 """
 
@@ -20,8 +20,8 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 from app.db.rls import disable_tenant_rls, enable_tenant_rls
 
-revision: str = "20261215_0004"
-down_revision: str | None = "20261208_0003"
+revision: str = "20261215_0005"
+down_revision: str | None = "20261215_0004"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

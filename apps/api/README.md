@@ -361,7 +361,11 @@ verifikasi email dan reset password. Seperti `users`/`refresh_tokens`, tabel ini
 tidak memakai RLS karena dipakai sebelum konteks tenant ada; token disimpan
 sebagai hash SHA-256 dengan `expires_at` dan `used_at` (sekali pakai).
 
-Revisi keempat (`20261215_0004`) menambahkan tabel `notifications` untuk pusat
+Revisi keempat (`20261215_0004`) menambahkan kolom `soft_locked` pada tabel
+`subscriptions` sebagai penanda penguncian lunak (soft lock) untuk pengamanan
+langganan; nilainya default `false`.
+
+Revisi kelima (`20261215_0005`) menambahkan tabel `notifications` untuk pusat
 notifikasi In-App per pengguna (`id`, `company_id`, `user_id`, `type`, `title`,
 `body`, `reference_type`, `reference_id`, `is_read`, `read_at`, `created_at`).
 Tabel ini memakai RLS tenant (`enable_tenant_rls("notifications")`) dan index

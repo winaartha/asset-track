@@ -2,7 +2,7 @@
 
 Static checks (no database) pin the ORM model shape and composite index. Live
 checks migrate a scratch PostgreSQL database to ``head`` and verify the table,
-index, forced RLS policy, and the ``20261215_0004`` downgrade path.
+index, forced RLS policy, and the ``20261215_0005`` downgrade path.
 
 Run from ``apps/api``:
 
@@ -237,7 +237,7 @@ async def test_live_notifications_migration_downgrade(
     scratch_migration_url: str,
 ) -> None:
     config = _alembic_config(scratch_migration_url)
-    await asyncio.to_thread(command.downgrade, config, "20261208_0003")
+    await asyncio.to_thread(command.downgrade, config, "20261215_0004")
 
     async for conn in _connect(scratch_migration_url):
         tables = set(await conn.run_sync(lambda c: inspect(c).get_table_names()))
