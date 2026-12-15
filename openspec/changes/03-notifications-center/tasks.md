@@ -17,4 +17,4 @@
 
 ## 4. Verification & Testing
 
-- [ ] 4.1 Tulis test pytest untuk pembuatan notifikasi In-App, unread count, isolasi tenant RLS pada notifikasi, dan penghormatan entitlement `email_alerts` (Free vs Paid)
+- [x] 4.1 Tulis test pytest untuk pembuatan notifikasi In-App, unread count, isolasi tenant RLS pada notifikasi, dan penghormatan entitlement `email_alerts` (Free vs Paid)
