@@ -1,16 +1,17 @@
-"""Office lookup scoped to the authenticated actor (task 3.3)."""
+"""Office management scoped to the authenticated tenant and actor."""
 
 from __future__ import annotations
 
-from sqlalchemy import inspect, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID, uuid4
 
+from sqlalchemy import inspect, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.dependencies import OFFICE_SCOPED_ROLES
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.core.quota import enforce_office_quota
+from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
+from app.core.quota import ACTIVE_SUBSCRIPTION_STATUSES, enforce_office_quota, office_usage
 from app.core.scoping import get_company_office
-from app.db.models import Office, User
+from app.db.models import Office, Subscription, SubscriptionPlan, User
 
 
 async def _table_columns(
@@ -138,6 +139,44 @@ async def list_offices(session: AsyncSession, *, actor: User) -> list[Office]:
     return list(await session.scalars(query))
 
 
+async def get_office_quota(
+    session: AsyncSession,
+    *,
+    company_id: UUID,
+) -> dict[str, int | str | bool]:
+    subscription = await session.scalar(
+        select(Subscription)
+        .where(
+            Subscription.company_id == company_id,
+            Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES),
+        )
+        .order_by(Subscription.created_at.desc())
+        .limit(1)
+    )
+    if subscription is None:
+        raise AppError(
+            "Langganan aktif perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_NOT_CONFIGURED",
+        )
+
+    plan = await session.get(SubscriptionPlan, subscription.plan_id)
+    if plan is None:
+        raise AppError(
+            "Paket langganan perusahaan tidak ditemukan.",
+            status_code=500,
+            code="SUBSCRIPTION_PLAN_NOT_CONFIGURED",
+        )
+
+    return {
+        "plan_name": plan.name,
+        "active_offices": await office_usage(session, company_id=company_id),
+        "max_offices": plan.max_offices,
+        "max_offices_unlimited": plan.max_offices_unlimited,
+        "soft_locked": subscription.soft_locked,
+    }
+
+
 async def get_office(
     session: AsyncSession,
     *,
@@ -246,7 +285,7 @@ async def create_office(
         is_active=True,
     )
     session.add(office)
-    await session.commit()
+    await session.flush()
     await session.refresh(office)
     return office
 
@@ -299,6 +338,8 @@ async def update_office(
 
     if is_active is False and office.is_active:
         await assert_office_can_be_deactivated(session, office=office)
+    if is_active is True and not office.is_active:
+        await enforce_office_quota(session, company_id=actor.company_id)
 
     if name is not None:
         office.name = name
@@ -310,7 +351,7 @@ async def update_office(
         office.city = city
     if is_active is not None:
         office.is_active = is_active
-    await session.commit()
+    await session.flush()
     await session.refresh(office)
     return office
 
@@ -337,7 +378,7 @@ async def deactivate_office(
     if office.is_active:
         await assert_office_can_be_deactivated(session, office=office)
         office.is_active = False
-        await session.commit()
+        await session.flush()
         await session.refresh(office)
     return office
 
@@ -347,6 +388,7 @@ __all__ = [
     "create_office",
     "deactivate_office",
     "get_office",
+    "get_office_quota",
     "list_offices",
     "update_office",
 ]

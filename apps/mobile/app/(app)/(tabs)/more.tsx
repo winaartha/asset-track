@@ -132,7 +132,7 @@ export default function MoreScreen() {
           <MenuRow
             icon="🏢"
             title="Profil Perusahaan"
-            description="Identitas, logo, dan kategori aset."
+            description="Nama, kontak, dan kategori aset."
             onPress={() => router.push("/(app)/company")}
           />
         ) : null}

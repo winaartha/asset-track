@@ -60,6 +60,11 @@ export const API_ROUTES = {
     unreadCount: "/notifications/unread-count",
     readAll: "/notifications/read-all",
   },
+  officeQuota: "/offices/quota",
+  company: {
+    profile: "/company",
+    categories: "/company/categories",
+  },
 } as const satisfies {
   health: keyof ApiRoutes;
   auth: Record<string, keyof ApiRoutes>;
@@ -67,18 +72,23 @@ export const API_ROUTES = {
   invitations: Record<string, keyof ApiRoutes>;
   offices: keyof ApiRoutes;
   notifications: Record<string, keyof ApiRoutes>;
+  officeQuota: keyof ApiRoutes;
+  company: Record<string, keyof ApiRoutes>;
 };
 
 type AuthRoutes = (typeof API_ROUTES)["auth"];
 type InvitationRoutes = (typeof API_ROUTES)["invitations"];
 type NotificationRoutes = (typeof API_ROUTES)["notifications"];
+type CompanyRoutes = (typeof API_ROUTES)["company"];
 export type ApiRoute =
   | (typeof API_ROUTES)["health"]
   | (typeof API_ROUTES)["users"]
   | (typeof API_ROUTES)["offices"]
   | AuthRoutes[keyof AuthRoutes]
   | InvitationRoutes[keyof InvitationRoutes]
-  | NotificationRoutes[keyof NotificationRoutes];
+  | NotificationRoutes[keyof NotificationRoutes]
+  | (typeof API_ROUTES)["officeQuota"]
+  | CompanyRoutes[keyof CompanyRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type HealthComponents = components["schemas"]["HealthComponents"];
@@ -120,6 +130,15 @@ export type NotificationListQuery = {
   offset?: number;
   is_read?: boolean;
 };
+export type OfficeCreateRequest = components["schemas"]["OfficeCreateRequest"];
+export type OfficeQuotaResponse = components["schemas"]["OfficeQuotaResponse"];
+export type OfficeResponse = components["schemas"]["OfficeResponse"];
+export type OfficeUpdateRequest = components["schemas"]["OfficeUpdateRequest"];
+export type CompanyResponse = components["schemas"]["CompanyResponse"];
+export type CompanyUpdateRequest = components["schemas"]["CompanyUpdateRequest"];
+export type AssetCategoryResponse = components["schemas"]["AssetCategoryResponse"];
+export type AssetCategoryCreateRequest = components["schemas"]["AssetCategoryCreateRequest"];
+export type AssetCategoryUpdateRequest = components["schemas"]["AssetCategoryUpdateRequest"];
 
 /** Filters accepted by `GET /users` (task 2.3). */
 export type UserListQuery = {
@@ -148,6 +167,7 @@ export type ApiTransport = {
   get<T>(path: string, options?: ApiRequestOptions): Promise<T>;
   post<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
   patch<T>(path: string, body?: unknown, options?: ApiRequestOptions): Promise<T>;
+  delete<T>(path: string, options?: ApiRequestOptions): Promise<T>;
 };
 
 export type ApiClient = {
@@ -218,19 +238,62 @@ export type ApiClient = {
   offices: {
     /** `GET /api/v1/offices` — offices visible to the actor (invite picker). */
     list(options?: ApiRequestOptions): Promise<OfficeSummary[]>;
+    /** `GET /api/v1/offices/quota` — company plan limit and current active usage. */
+    quota(options?: ApiRequestOptions): Promise<OfficeQuotaResponse>;
+    /** `GET /api/v1/offices/{id}` — full office details in the actor's scope. */
+    get(officeId: string, options?: ApiRequestOptions): Promise<OfficeResponse>;
+    /** `POST /api/v1/offices` — add a branch office. */
+    create(body: OfficeCreateRequest, options?: ApiRequestOptions): Promise<OfficeResponse>;
+    /** `PATCH /api/v1/offices/{id}` — update permitted office fields. */
+    update(
+      officeId: string,
+      body: OfficeUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<OfficeResponse>;
+    /** `DELETE /api/v1/offices/{id}` — soft-deactivate a branch office. */
+    deactivate(officeId: string, options?: ApiRequestOptions): Promise<OfficeResponse>;
   };
   notifications: {
-    /** `GET /api/v1/notifications` — the current user's inbox (newest first). */
+    /** `GET /api/v1/notifications` - the current user's inbox (newest first). */
     list(
       query?: NotificationListQuery,
       options?: ApiRequestOptions,
     ): Promise<PaginatedNotificationResponse>;
-    /** `GET /api/v1/notifications/unread-count` — unread badge counter. */
+    /** `GET /api/v1/notifications/unread-count` - unread badge counter. */
     unreadCount(options?: ApiRequestOptions): Promise<UnreadCountResponse>;
-    /** `PATCH /api/v1/notifications/{id}/read` — mark one notification as read. */
+    /** `PATCH /api/v1/notifications/{id}/read` - mark one notification as read. */
     markRead(notificationId: string, options?: ApiRequestOptions): Promise<NotificationResponse>;
-    /** `POST /api/v1/notifications/read-all` — clear every unread notification. */
+    /** `POST /api/v1/notifications/read-all` - clear every unread notification. */
     readAll(options?: ApiRequestOptions): Promise<MarkAllReadResponse>;
+  };
+  company: {
+    /** `GET /api/v1/company` — authenticated company profile. */
+    getProfile(options?: ApiRequestOptions): Promise<CompanyResponse>;
+    /** `PATCH /api/v1/company` — update company profile. */
+    updateProfile(
+      body: CompanyUpdateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<CompanyResponse>;
+    categories: {
+      /** `GET /api/v1/company/categories` — categories for the current company. */
+      list(options?: ApiRequestOptions): Promise<AssetCategoryResponse[]>;
+      /** `POST /api/v1/company/categories` — add a company asset category. */
+      create(
+        body: AssetCategoryCreateRequest,
+        options?: ApiRequestOptions,
+      ): Promise<AssetCategoryResponse>;
+      /** `PATCH /api/v1/company/categories/{id}` — edit or reactivate a category. */
+      update(
+        categoryId: string,
+        body: AssetCategoryUpdateRequest,
+        options?: ApiRequestOptions,
+      ): Promise<AssetCategoryResponse>;
+      /** `DELETE /api/v1/company/categories/{id}` — soft-deactivate a category. */
+      delete(
+        categoryId: string,
+        options?: ApiRequestOptions,
+      ): Promise<AssetCategoryResponse>;
+    };
   };
 };
 
@@ -294,6 +357,25 @@ export function createApiClient(http: ApiTransport): ApiClient {
     },
     offices: {
       list: (options) => http.get<OfficeSummary[]>(API_ROUTES.offices, options),
+      quota: (options) => http.get<OfficeQuotaResponse>(API_ROUTES.officeQuota, options),
+      get: (officeId, options) =>
+        http.get<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          options,
+        ),
+      create: (body, options) =>
+        http.post<OfficeResponse>(API_ROUTES.offices, body, options),
+      update: (officeId, body, options) =>
+        http.patch<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          body,
+          options,
+        ),
+      deactivate: (officeId, options) =>
+        http.delete<OfficeResponse>(
+          `${API_ROUTES.offices}/${encodeURIComponent(officeId)}`,
+          options,
+        ),
     },
     notifications: {
       list: (query, options) =>
@@ -311,6 +393,28 @@ export function createApiClient(http: ApiTransport): ApiClient {
         ),
       readAll: (options) =>
         http.post<MarkAllReadResponse>(API_ROUTES.notifications.readAll, undefined, options),
+    },
+    company: {
+      getProfile: (options) => http.get<CompanyResponse>(API_ROUTES.company.profile, options),
+      updateProfile: (body, options) =>
+        http.patch<CompanyResponse>(API_ROUTES.company.profile, body, options),
+      categories: {
+        list: (options) =>
+          http.get<AssetCategoryResponse[]>(API_ROUTES.company.categories, options),
+        create: (body, options) =>
+          http.post<AssetCategoryResponse>(API_ROUTES.company.categories, body, options),
+        update: (categoryId, body, options) =>
+          http.patch<AssetCategoryResponse>(
+            `${API_ROUTES.company.categories}/${encodeURIComponent(categoryId)}`,
+            body,
+            options,
+          ),
+        delete: (categoryId, options) =>
+          http.delete<AssetCategoryResponse>(
+            `${API_ROUTES.company.categories}/${encodeURIComponent(categoryId)}`,
+            options,
+          ),
+      },
     },
   };
 }

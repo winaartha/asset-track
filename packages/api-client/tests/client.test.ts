@@ -58,6 +58,11 @@ test("the generated declaration includes member management endpoints", () => {
     "/api/v1/invitations",
     "/api/v1/invitations/accept",
     "/api/v1/offices",
+    "/api/v1/offices/quota",
+    "/api/v1/offices/{office_id}",
+    "/api/v1/company",
+    "/api/v1/company/categories",
+    "/api/v1/company/categories/{category_id}",
   ]) {
     assert.match(schema, new RegExp(`"${path}"`));
   }
@@ -65,6 +70,8 @@ test("the generated declaration includes member management endpoints", () => {
   assert.match(schema, /PaginatedResponse_UserSummary_: \{/);
   assert.match(schema, /InvitationCreateRequest: \{/);
   assert.match(schema, /OfficeSummary: \{/);
+  assert.match(schema, /CompanyResponse: \{/);
+  assert.match(schema, /AssetCategoryResponse: \{/);
 });
 
 test("the generated declaration includes notification endpoints", () => {
@@ -125,6 +132,13 @@ test("notifications helpers forward filters and use the authenticated transport"
       calls.push({ method: "PATCH", path, body, options });
       return { ...notification, is_read: true, read_at: "2026-12-15T01:00:00Z" } as T;
     },
+    async delete<T>(
+      path: string,
+      options?: { query?: Record<string, unknown> },
+    ): Promise<T> {
+      calls.push({ method: "DELETE", path, options });
+      return { ...notification } as T;
+    },
   };
 
   const api = createApiClient(http);
@@ -182,6 +196,9 @@ test("auth.login() posts credentials to the public endpoint", async () => {
     async patch<T>(): Promise<T> {
       throw new Error("unexpected PATCH");
     },
+    async delete<T>(): Promise<T> {
+      throw new Error("unexpected DELETE");
+    },
   };
 
   const api = createApiClient(http);
@@ -218,6 +235,9 @@ test("health().get() calls the public endpoint through the transport", async () 
     async patch<T>(): Promise<T> {
       throw new Error("unexpected PATCH");
     },
+    async delete<T>(): Promise<T> {
+      throw new Error("unexpected DELETE");
+    },
   };
 
   const api = createApiClient(http);
@@ -237,6 +257,9 @@ test("transport errors bubble up untouched", async () => {
       throw new Error("NETWORK_ERROR");
     },
     async patch<T>(): Promise<T> {
+      throw new Error("NETWORK_ERROR");
+    },
+    async delete<T>(): Promise<T> {
       throw new Error("NETWORK_ERROR");
     },
   };
@@ -275,6 +298,9 @@ test("users.list() forwards filters and members use PATCH", async () => {
     async patch<T>(path: string, body?: unknown, options?: { auth?: boolean }) {
       calls.push({ method: "PATCH", path, body, options });
       return member as T;
+    },
+    async delete<T>(): Promise<T> {
+      throw new Error("unexpected DELETE");
     },
   };
 
@@ -318,6 +344,9 @@ test("invitations.accept() is public and offices.list() is authenticated", async
     async patch<T>(): Promise<T> {
       throw new Error("unexpected PATCH");
     },
+    async delete<T>(): Promise<T> {
+      throw new Error("unexpected DELETE");
+    },
   };
 
   const api = createApiClient(http);
@@ -336,6 +365,162 @@ test("invitations.accept() is public and offices.list() is authenticated", async
       options: { auth: false },
     },
   ]);
+});
+
+test("office quota and management methods use the expected routes", async () => {
+  const calls: Array<{
+    method: string;
+    path: string;
+    body?: unknown;
+  }> = [];
+  const office = {
+    id: "office-1",
+    name: "Kantor Utama",
+    code: "MAIN",
+    address: "Jakarta",
+    city: "Jakarta",
+    is_primary: true,
+    is_active: true,
+    created_at: "2026-12-08T00:00:00Z",
+    updated_at: "2026-12-08T00:00:00Z",
+  };
+  const quota = {
+    plan_name: "Free",
+    active_offices: 1,
+    max_offices: 1,
+    max_offices_unlimited: false,
+    soft_locked: false,
+  };
+  const http = {
+    async get<T>(path: string): Promise<T> {
+      calls.push({ method: "GET", path });
+      return (path.endsWith("/quota") ? quota : office) as T;
+    },
+    async post<T>(path: string, body?: unknown): Promise<T> {
+      calls.push({ method: "POST", path, body });
+      return office as T;
+    },
+    async patch<T>(path: string, body?: unknown): Promise<T> {
+      calls.push({ method: "PATCH", path, body });
+      return office as T;
+    },
+    async delete<T>(path: string): Promise<T> {
+      calls.push({ method: "DELETE", path });
+      return office as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.offices.quota();
+  await api.offices.get("office/1");
+  await api.offices.create({
+    name: office.name,
+    code: office.code,
+    address: office.address,
+    city: office.city,
+  });
+  await api.offices.update("office/1", { name: "Kantor Pusat" });
+  await api.offices.deactivate("office/1");
+
+  assert.deepEqual(calls, [
+    { method: "GET", path: "/offices/quota" },
+    { method: "GET", path: "/offices/office%2F1" },
+    {
+      method: "POST",
+      path: "/offices",
+      body: {
+        name: office.name,
+        code: office.code,
+        address: office.address,
+        city: office.city,
+      },
+    },
+    {
+      method: "PATCH",
+      path: "/offices/office%2F1",
+      body: { name: "Kantor Pusat" },
+    },
+    { method: "DELETE", path: "/offices/office%2F1" },
+  ]);
+});
+
+test("company profile and asset category methods use the expected routes", async () => {
+  const calls: Array<{
+    method: string;
+    path: string;
+    body?: unknown;
+    options?: unknown;
+  }> = [];
+  const company = {
+    id: "company-1",
+    name: "PT AssetTrack",
+    email: "owner@example.com",
+    phone: "021-555-0101",
+    address: "Jakarta",
+    status: "active",
+  };
+  const category = {
+    id: "category-1",
+    name: "Furnitur",
+    description: "Meja dan kursi",
+    is_active: true,
+    created_at: "2026-12-08T00:00:00Z",
+    updated_at: "2026-12-08T00:00:00Z",
+  };
+  const http = {
+    async get<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "GET", path, options });
+      return (path.endsWith("/categories") ? [category] : company) as T;
+    },
+    async post<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "POST", path, body, options });
+      return category as T;
+    },
+    async patch<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "PATCH", path, body, options });
+      return (path.includes("/categories/") ? category : company) as T;
+    },
+    async delete<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "DELETE", path, options });
+      return { ...category, is_active: false } as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.company.getProfile();
+  await api.company.updateProfile({ name: company.name, address: company.address });
+  await api.company.categories.list();
+  await api.company.categories.create({ name: category.name });
+  await api.company.categories.update("category/1", { name: category.name });
+  await api.company.categories.delete("category/1");
+
+  assert.deepEqual(
+    calls.map(({ method, path, body }) => ({ method, path, body })),
+    [
+      { method: "GET", path: "/company", body: undefined },
+      {
+        method: "PATCH",
+        path: "/company",
+        body: { name: company.name, address: company.address },
+      },
+      { method: "GET", path: "/company/categories", body: undefined },
+      {
+        method: "POST",
+        path: "/company/categories",
+        body: { name: category.name },
+      },
+      {
+        method: "PATCH",
+        path: "/company/categories/category%2F1",
+        body: { name: category.name },
+      },
+      {
+        method: "DELETE",
+        path: "/company/categories/category%2F1",
+        body: undefined,
+      },
+    ],
+  );
 });
 
 test("auth.changePassword() keeps the authenticated transport and returns a fresh token pair", async () => {
@@ -364,6 +549,9 @@ test("auth.changePassword() keeps the authenticated transport and returns a fres
     },
     async patch<T>(): Promise<T> {
       throw new Error("unexpected PATCH");
+    },
+    async delete<T>(): Promise<T> {
+      throw new Error("unexpected DELETE");
     },
   };
 

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from typing import Annotated
 
 from app.modules.auth.schemas import OfficeCodeStr
 
@@ -45,8 +45,17 @@ class OfficeResponse(BaseModel):
     updated_at: datetime
 
 
+class OfficeQuotaResponse(BaseModel):
+    plan_name: str
+    active_offices: int
+    max_offices: int
+    max_offices_unlimited: bool
+    soft_locked: bool
+
+
 __all__ = [
     "OfficeCreateRequest",
+    "OfficeQuotaResponse",
     "OfficeResponse",
     "OfficeUpdateRequest",
 ]

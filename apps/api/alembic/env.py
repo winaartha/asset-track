@@ -31,7 +31,9 @@ if config.config_file_name is not None:
 # already present in the Alembic config (tests point it at a scratch database)
 # wins, so programmatic ``command.*`` calls can target a throwaway database.
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", get_settings().migration_database_url)
+    config.set_main_option(
+        "sqlalchemy.url", get_settings().migration_database_url.replace("%", "%%")
+    )
 
 # Autogenerate/check diff against the shared declarative Base metadata, which
 # `app.db.models` populated above, so `alembic check` always reflects the real

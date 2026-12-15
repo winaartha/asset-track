@@ -1,4 +1,4 @@
-"""``GET /api/v1/offices`` lookup for member management (module 02, task 3.3)."""
+"""Office lookup and management routes for a tenant."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Path
 
 from app.core.dependencies import TenantSession, require_roles
+from app.core.errors import ForbiddenError
 from app.db.models import User, UserRole
 from app.modules.auth.schemas import OfficeSummary
 from app.modules.offices import service
 from app.modules.offices.schemas import (
     OfficeCreateRequest,
+    OfficeQuotaResponse,
     OfficeResponse,
     OfficeUpdateRequest,
 )
@@ -31,6 +33,17 @@ ListOffices = Annotated[
 ]
 
 
+ManageOffices = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.COMPANY_OWNER,
+            UserRole.COMPANY_ADMIN,
+        )
+    ),
+]
+
+
 @router.get(
     "",
     response_model=list[OfficeSummary],
@@ -41,6 +54,20 @@ async def list_offices(actor: ListOffices, session: TenantSession) -> list[Offic
     return [OfficeSummary.model_validate(office) for office in offices]
 
 
+@router.get("/quota", response_model=OfficeQuotaResponse, summary="Kuota kantor perusahaan")
+async def get_office_quota(
+    actor: ManageOffices,
+    session: TenantSession,
+) -> OfficeQuotaResponse:
+    if actor.company_id is None:
+        raise ForbiddenError(
+            "Akun Anda tidak terikat pada perusahaan mana pun.",
+            code="TENANT_CONTEXT_REQUIRED",
+        )
+    quota = await service.get_office_quota(session, company_id=actor.company_id)
+    return OfficeQuotaResponse(**quota)
+
+
 @router.get("/{office_id}", response_model=OfficeResponse)
 async def get_office(
     office_id: Annotated[UUID, Path(description="Office id")],
@@ -49,17 +76,6 @@ async def get_office(
 ) -> OfficeResponse:
     office = await service.get_office(session, actor=actor, office_id=office_id)
     return OfficeResponse.model_validate(office)
-
-
-ManageOffices = Annotated[
-    User,
-    Depends(
-        require_roles(
-            UserRole.COMPANY_OWNER,
-            UserRole.COMPANY_ADMIN,
-        )
-    ),
-]
 
 
 @router.post("", response_model=OfficeResponse, status_code=201)
