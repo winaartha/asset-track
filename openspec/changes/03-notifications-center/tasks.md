@@ -4,7 +4,7 @@
 
 ## 1. Database Schema (`apps/api`)
 
-- [ ] 1.1 Buat migrasi Alembic untuk tabel `notifications` (`id`, `company_id`, `user_id`, `type`, `title`, `body`, `reference_type`, `reference_id`, `is_read`, `read_at`, `created_at`) beserta RLS policy dan index `(user_id, is_read, created_at)`
+- [x] 1.1 Buat migrasi Alembic untuk tabel `notifications` (`id`, `company_id`, `user_id`, `type`, `title`, `body`, `reference_type`, `reference_id`, `is_read`, `read_at`, `created_at`) beserta RLS policy dan index `(user_id, is_read, created_at)`
 
 ## 2. Notification Dispatcher & API (`apps/api`)
 
