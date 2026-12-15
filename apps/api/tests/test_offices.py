@@ -140,7 +140,8 @@ async def test_soft_lock_rejects_office_creation_and_is_reported_in_quota(
     assert create_attempt.status_code == 403
     error = create_attempt.json()["error"]
     assert error["code"] == "SUBSCRIPTION_SOFT_LOCKED"
-    assert error["details"] == {"upgrade_required": True}
+    assert error["details"]["upgrade_required"] is True
+    assert error["details"]["resource"] == "offices"
 
 
 async def test_soft_locked_subscription_rejects_office_reactivation(app_harness) -> None:
@@ -172,7 +173,8 @@ async def test_soft_locked_subscription_rejects_office_reactivation(app_harness)
     assert response.status_code == 403
     error = response.json()["error"]
     assert error["code"] == "SUBSCRIPTION_SOFT_LOCKED"
-    assert error["details"] == {"upgrade_required": True}
+    assert error["details"]["upgrade_required"] is True
+    assert error["details"]["resource"] == "offices"
 
 
 async def test_office_admin_cannot_read_company_office_quota(app_harness) -> None:
