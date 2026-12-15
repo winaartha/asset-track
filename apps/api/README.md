@@ -153,6 +153,33 @@ Aturan penting:
   sama bisa diundang ulang.
 - Konfigurasi masa berlaku token: `INVITATION_TOKEN_EXPIRE_DAYS` (default 7).
 
+## Entitlement & Soft Lock (task 2.1)
+
+`app/core/entitlements.py` adalah satu-satunya tempat logika paket dievaluasi.
+`EntitlementService` membaca subscription aktif (`active`/`past_due`) beserta
+plan-nya, menghitung pemakaian nyata (`offices`, `assets`, `users`), lalu
+menyediakan tiga guard:
+
+- `ensure_feature(company_id, feature)` → `403 FEATURE_NOT_AVAILABLE` bila flag
+  berbayar (`inter_office_borrowing`, `company_dashboard`, `full_reports`,
+  `export_reports`, `email_alerts`) tidak ada di plan.
+- `ensure_quota(company_id, resource, adding=1)` → `403
+  OFFICE_QUOTA_EXCEEDED`/`ASSET_QUOTA_EXCEEDED`/`USER_QUOTA_EXCEEDED` dengan
+  `details.limit/used/upgrade_required` (khusus user ditambah
+  `active_users`/`pending_invitations`). Flag `*_unlimited` membuat limit
+  `None`.
+- `ensure_can_create(company_id, resource)` → menolak semua pembuatan baru
+  dengan `403 SUBSCRIPTION_SOFT_LOCKED` saat `soft_locked = true`, lalu tetap
+  memeriksa kuota resource tersebut.
+
+`evaluate_soft_lock()` menghitung ulang `subscriptions.soft_locked` (pemakaian
+melebihi limit paket) dan menyimpannya, sehingga guard cukup membaca satu kolom.
+Pemakaian aset dihitung lewat hook `asset_counter`; selama tabel `assets`
+belum ada (modul `06`), hitungannya `0`, dan otomatis membaca baris nyata begitu
+model aset terdaftar di `Base.metadata`. `app/core/quota.py` sekarang mendelegasikan
+aturan kuota Modul `02` ke service ini tanpa mengubah kode error yang sudah
+dipakai klien.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
