@@ -467,6 +467,28 @@ komposit `ix_notifications_user_id_is_read_created_at`
 (`user_id`, `is_read`, `created_at`). Model ORM-nya adalah
 `app.db.models.Notification` (`TenantModel`).
 
+### Seed akun awal super_admin (task 1.2)
+
+Setelah `alembic upgrade head`, buat akun platform `super_admin` dengan CLI
+idempoten berikut (dijalankan dari `apps/api`):
+
+```powershell
+.venv\Scripts\python scripts/seed_super_admin.py `
+  --email admin@assettrack.id `
+  --password 'Rahasia123' `
+  --name 'Super Admin'
+```
+
+CLI memakai `DATABASE_URL` (role runtime) dan selalu memverifikasi seed tiga
+paket (`free`, `pro`, `enterprise`) terhadap matriks PRD Bagian 18 sebelum
+menyentuh tabel `users`. Akun dibuat dengan `company_id`/`office_id` `NULL`,
+role `super_admin`, serta email terverifikasi; menjalankan ulang perintah yang
+sama tidak membuat duplikat dan hanya memulihkan state (nama, status aktif,
+verifikasi email, atau password bila berbeda). Bila email sudah dipakai akun
+tenant, CLI berhenti dengan error dan tidak melakukan eskalasi role. Bila ada
+baris/kuota/flag paket yang menyimpang dari `app/db/seeds.py`, CLI juga berhenti
+dengan daftar field yang tidak cocok agar limit EntitlementGuard tidak salah.
+
 ### Test migrasi RLS tenant (task 1.2)
 
 `tests/test_tenant_rls_migration.py` menerapkan seluruh rantai migrasi ke
