@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.security import hash_password
 from app.db.models import (
+    Notification,
     Office,
     Subscription,
     SubscriptionPlan,
@@ -192,6 +193,40 @@ async def create_super_admin(
         return user
 
 
+async def create_notification(
+    maker: async_sessionmaker[AsyncSession],
+    *,
+    company_id: uuid.UUID,
+    user_id: uuid.UUID,
+    title: str = "Notifikasi",
+    body: str = "Isi notifikasi",
+    type_: str = "borrowing_request",
+    reference_type: str | None = None,
+    reference_id: uuid.UUID | None = None,
+    is_read: bool = False,
+    created_at: datetime | None = None,
+) -> Notification:
+    """Insert one row into the RLS-protected ``notifications`` inbox."""
+    async with maker() as session:
+        now = datetime.now(UTC)
+        notification = Notification(
+            id=uuid.uuid4(),
+            company_id=company_id,
+            user_id=user_id,
+            type=type_,
+            title=title,
+            body=body,
+            reference_type=reference_type,
+            reference_id=reference_id,
+            is_read=is_read,
+            read_at=now if is_read else None,
+            created_at=created_at or now,
+        )
+        session.add(notification)
+        await session.commit()
+        return notification
+
+
 async def set_user_limit(
     maker: async_sessionmaker[AsyncSession],
     *,
@@ -221,6 +256,7 @@ __all__ = [
     "FakeEmailAdapter",
     "PASSWORD",
     "bearer",
+    "create_notification",
     "create_office",
     "create_super_admin",
     "create_user",

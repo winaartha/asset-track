@@ -55,22 +55,30 @@ export const API_ROUTES = {
     accept: "/invitations/accept",
   },
   offices: "/offices",
+  notifications: {
+    list: "/notifications",
+    unreadCount: "/notifications/unread-count",
+    readAll: "/notifications/read-all",
+  },
 } as const satisfies {
   health: keyof ApiRoutes;
   auth: Record<string, keyof ApiRoutes>;
   users: keyof ApiRoutes;
   invitations: Record<string, keyof ApiRoutes>;
   offices: keyof ApiRoutes;
+  notifications: Record<string, keyof ApiRoutes>;
 };
 
 type AuthRoutes = (typeof API_ROUTES)["auth"];
 type InvitationRoutes = (typeof API_ROUTES)["invitations"];
+type NotificationRoutes = (typeof API_ROUTES)["notifications"];
 export type ApiRoute =
   | (typeof API_ROUTES)["health"]
   | (typeof API_ROUTES)["users"]
   | (typeof API_ROUTES)["offices"]
   | AuthRoutes[keyof AuthRoutes]
-  | InvitationRoutes[keyof InvitationRoutes];
+  | InvitationRoutes[keyof InvitationRoutes]
+  | NotificationRoutes[keyof NotificationRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type HealthComponents = components["schemas"]["HealthComponents"];
@@ -100,6 +108,18 @@ export type InvitationCreateResponse = components["schemas"]["InvitationCreateRe
 export type InvitationAcceptRequest = components["schemas"]["InvitationAcceptRequest"];
 export type InvitationAcceptResponse = components["schemas"]["InvitationAcceptResponse"];
 export type OfficeSummary = components["schemas"]["OfficeSummary"];
+export type NotificationResponse = components["schemas"]["NotificationResponse"];
+export type PaginatedNotificationResponse =
+  components["schemas"]["PaginatedResponse_NotificationResponse_"];
+export type UnreadCountResponse = components["schemas"]["UnreadCountResponse"];
+export type MarkAllReadResponse = components["schemas"]["MarkAllReadResponse"];
+
+/** Filters accepted by `GET /notifications` (task 2.2). */
+export type NotificationListQuery = {
+  limit?: number;
+  offset?: number;
+  is_read?: boolean;
+};
 
 /** Filters accepted by `GET /users` (task 2.3). */
 export type UserListQuery = {
@@ -199,6 +219,19 @@ export type ApiClient = {
     /** `GET /api/v1/offices` — offices visible to the actor (invite picker). */
     list(options?: ApiRequestOptions): Promise<OfficeSummary[]>;
   };
+  notifications: {
+    /** `GET /api/v1/notifications` — the current user's inbox (newest first). */
+    list(
+      query?: NotificationListQuery,
+      options?: ApiRequestOptions,
+    ): Promise<PaginatedNotificationResponse>;
+    /** `GET /api/v1/notifications/unread-count` — unread badge counter. */
+    unreadCount(options?: ApiRequestOptions): Promise<UnreadCountResponse>;
+    /** `PATCH /api/v1/notifications/{id}/read` — mark one notification as read. */
+    markRead(notificationId: string, options?: ApiRequestOptions): Promise<NotificationResponse>;
+    /** `POST /api/v1/notifications/read-all` — clear every unread notification. */
+    readAll(options?: ApiRequestOptions): Promise<MarkAllReadResponse>;
+  };
 };
 
 export function createApiClient(http: ApiTransport): ApiClient {
@@ -261,6 +294,23 @@ export function createApiClient(http: ApiTransport): ApiClient {
     },
     offices: {
       list: (options) => http.get<OfficeSummary[]>(API_ROUTES.offices, options),
+    },
+    notifications: {
+      list: (query, options) =>
+        http.get<PaginatedNotificationResponse>(API_ROUTES.notifications.list, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      unreadCount: (options) =>
+        http.get<UnreadCountResponse>(API_ROUTES.notifications.unreadCount, options),
+      markRead: (notificationId, options) =>
+        http.patch<NotificationResponse>(
+          `${API_ROUTES.notifications.list}/${encodeURIComponent(notificationId)}/read`,
+          undefined,
+          options,
+        ),
+      readAll: (options) =>
+        http.post<MarkAllReadResponse>(API_ROUTES.notifications.readAll, undefined, options),
     },
   };
 }

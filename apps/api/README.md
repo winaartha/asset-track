@@ -1,4 +1,4 @@
-# apps/api
+﻿# apps/api
 
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
@@ -11,47 +11,47 @@ fondasi mobile (task `3.x`).
 
 ```
 apps/api/
-├── app/
-│   ├── main.py          # entrypoint FastAPI (create_app + lifespan)
-│   ├── core/
-│   │   ├── config.py    # pydantic-settings (runtime & migration DB URL)
-│   │   └── database.py  # async engine + get_tenant_db()/get_bypass_rls_db()
-│   ├── db/              # Base/TenantModel + helper RLS untuk Alembic
-│   └── modules/         # domain modules; router.py mengagregasi APIRouter
-├── alembic/             # migrasi (env.py async, URL dari settings)
-├── alembic.ini
-├── tests/               # pytest (unit + integrasi RLS)
-└── pyproject.toml
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ main.py          # entrypoint FastAPI (create_app + lifespan)
+â”‚   â”œâ”€â”€ core/
+â”‚   â”‚   â”œâ”€â”€ config.py    # pydantic-settings (runtime & migration DB URL)
+â”‚   â”‚   â””â”€â”€ database.py  # async engine + get_tenant_db()/get_bypass_rls_db()
+â”‚   â”œâ”€â”€ db/              # Base/TenantModel + helper RLS untuk Alembic
+â”‚   â””â”€â”€ modules/         # domain modules; router.py mengagregasi APIRouter
+â”œâ”€â”€ alembic/             # migrasi (env.py async, URL dari settings)
+â”œâ”€â”€ alembic.ini
+â”œâ”€â”€ tests/               # pytest (unit + integrasi RLS)
+â””â”€â”€ pyproject.toml
 ```
 
 ## RLS & Konteks Tenant
 
-- `get_tenant_db(company_id)` — mengeksekusi `set_config('app.current_company_id', …, true)`
+- `get_tenant_db(company_id)` â€” mengeksekusi `set_config('app.current_company_id', â€¦, true)`
   di awal transaksi. `set_config(..., is_local => true)` dipakai (bukan `SET LOCAL`)
   karena `SET` tidak menerima bind parameter dan bentuk ini otomatis di-reset
   saat `COMMIT`/`ROLLBACK`.
-- `get_bypass_rls_db()` — `app.bypass_rls = 'on'` untuk alur lintas-tenant
+- `get_bypass_rls_db()` â€” `app.bypass_rls = 'on'` untuk alur lintas-tenant
   teraudit (login, register, undangan, Super Admin).
-- `RLS_POLICY_EXPRESSION` — ekspresi policy baku yang dipakai runtime dan
+- `RLS_POLICY_EXPRESSION` â€” ekspresi policy baku yang dipakai runtime dan
   helper migrasi (`app.db.rls.enable_tenant_rls`).
 
 ## Kriptografi Autentikasi (task 1.3)
 
 `app/core/security.py` menyatukan seluruh operasi rahasia:
 
-- `hash_password()` / `verify_password()` — **Argon2id** (`argon2-cffi`) dengan
+- `hash_password()` / `verify_password()` â€” **Argon2id** (`argon2-cffi`) dengan
   parameter OWASP yang dipatok eksplisit: 64 MiB memori, 3 iterasi, 4 lane,
   salt 16 byte. Hash rusak/tidak dikenal mengembalikan `False`, bukan 500.
-- `create_access_token()` / `decode_access_token()` — JWT HMAC (default
+- `create_access_token()` / `decode_access_token()` â€” JWT HMAC (default
   `HS256`) berisi klaim `sub`, `role`, `company_id`, `office_id`, `type`,
   `jti`, `iat`, dan `exp`. Masa berlaku dari
   `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` (default 15 menit). Decode hanya menerima
   algoritma yang di-allow-list (`HS256`/`HS384`/`HS512`), sehingga `alg: none`
   dan algorithm confusion ditolak; token invalid/kedaluwarsa menjadi
   `401 INVALID_TOKEN`.
-- `generate_token()` — token acak URL-safe (minimal 128 bit, default 256 bit)
+- `generate_token()` â€” token acak URL-safe (minimal 128 bit, default 256 bit)
   untuk refresh token, verifikasi email, reset password, dan undangan.
-- `hash_token()` / `verify_token_hash()` — SHA-256 hex (64 karakter, sesuai
+- `hash_token()` / `verify_token_hash()` â€” SHA-256 hex (64 karakter, sesuai
   kolom `token_hash`) dan perbandingan constant-time. Token mentah tidak pernah
   disimpan di database.
 
@@ -114,7 +114,7 @@ async def list_users(
 
 `get_tenant_db(company_id)` di `app/core/database.py` tetap tersedia sebagai
 helper level rendah, tetapi `company_id`-nya **wajib** berasal dari token yang
-sudah diverifikasi — jangan pernah dari input klien. Untuk endpoint terotentikasi
+sudah diverifikasi â€” jangan pernah dari input klien. Untuk endpoint terotentikasi
 gunakan `get_current_tenant_db`/`TenantSession`.
 
 ## Manajemen Anggota & Undangan (task 2.3)
@@ -160,15 +160,15 @@ Aturan penting:
 plan-nya, menghitung pemakaian nyata (`offices`, `assets`, `users`), lalu
 menyediakan tiga guard:
 
-- `ensure_feature(company_id, feature)` → `403 FEATURE_NOT_AVAILABLE` bila flag
+- `ensure_feature(company_id, feature)` â†’ `403 FEATURE_NOT_AVAILABLE` bila flag
   berbayar (`inter_office_borrowing`, `company_dashboard`, `full_reports`,
   `export_reports`, `email_alerts`) tidak ada di plan.
-- `ensure_quota(company_id, resource, adding=1)` → `403
+- `ensure_quota(company_id, resource, adding=1)` â†’ `403
   OFFICE_QUOTA_EXCEEDED`/`ASSET_QUOTA_EXCEEDED`/`USER_QUOTA_EXCEEDED` dengan
   `details.limit/used/upgrade_required` (khusus user ditambah
   `active_users`/`pending_invitations`). Flag `*_unlimited` membuat limit
   `None`.
-- `ensure_can_create(company_id, resource)` → menolak semua pembuatan baru
+- `ensure_can_create(company_id, resource)` â†’ menolak semua pembuatan baru
   dengan `403 SUBSCRIPTION_SOFT_LOCKED` saat `soft_locked = true`, lalu tetap
   memeriksa kuota resource tersebut.
 
@@ -207,15 +207,15 @@ Modul `app/modules/subscriptions/` mengekspos `/api/v1/subscriptions/*`:
 | `GET /subscriptions/plans` | semua user terautentikasi | Tiga tier aktif (`free`, `pro`, `enterprise`) beserta harga, kuota, flag `*_unlimited`, dan fitur berbayar. |
 | `GET /subscriptions/current` | semua user tenant | Paket aktif, status, periode, `grace_period_ends_at`, `soft_locked`, paket downgrade terjadwal, dan meter pemakaian `offices`/`assets`/`users`. |
 | `POST /subscriptions/checkout` | `company_owner` | Upgrade ke paket lebih mahal: membuat invoice `pending` + checkout simulator. Paket belum berubah sampai callback sukses. |
-| `POST /subscriptions/simulate-callback` | `company_owner` | `{"invoice_id","outcome":"success"|"failed"}`. Sukses → invoice `paid`, paket aktif langsung, periode baru 30 hari, Soft Lock dievaluasi ulang. Gagal → invoice `failed`, paket tetap. Replay outcome yang sama idempoten; outcome berbeda `409 INVOICE_NOT_PENDING`. |
+| `POST /subscriptions/simulate-callback` | `company_owner` | `{"invoice_id","outcome":"success"|"failed"}`. Sukses â†’ invoice `paid`, paket aktif langsung, periode baru 30 hari, Soft Lock dievaluasi ulang. Gagal â†’ invoice `failed`, paket tetap. Replay outcome yang sama idempoten; outcome berbeda `409 INVOICE_NOT_PENDING`. |
 | `POST /subscriptions/downgrade` | `company_owner` | Menjadwalkan paket lebih murah pada `current_period_end`; paket lama tetap aktif sampai evaluator task 2.4 berjalan. |
 | `POST /subscriptions/cancel` | `company_owner` | Menjadwalkan turun ke `free` pada akhir periode (perpanjangan berhenti). |
 | `GET /subscriptions/invoices` | `company_owner`, `company_admin` | Riwayat invoice terbaru lebih dulu dengan `limit`/`offset` (maks. 100). |
 
-Aturan tambahan: paket sama → `409 PLAN_UNCHANGED`; target lebih murah di
-endpoint checkout → `422 NOT_AN_UPGRADE`; target lebih mahal di endpoint
-downgrade → `422 NOT_A_DOWNGRADE`; periode belum punya tanggal akhir saat
-menjadwalkan downgrade/cancel → `409 BILLING_PERIOD_MISSING`.
+Aturan tambahan: paket sama â†’ `409 PLAN_UNCHANGED`; target lebih murah di
+endpoint checkout â†’ `422 NOT_AN_UPGRADE`; target lebih mahal di endpoint
+downgrade â†’ `422 NOT_A_DOWNGRADE`; periode belum punya tanggal akhir saat
+menjadwalkan downgrade/cancel â†’ `409 BILLING_PERIOD_MISSING`.
 `company_admin` hanya baca, seluruh mutasi billing ditolak `403 ROLE_FORBIDDEN`.
 Event pembayaran memakai interface `NotificationDispatcher` dengan implementasi
 no-op sampai dispatcher Modul `03` disambungkan di Part B.
@@ -236,7 +236,7 @@ sesi bypass-RLS karena berjalan lintas tenant):
   dengan `grace_period_ends_at = now + 7 hari`; entitlement tetap berlaku
   selama masa tenggang. Memanggil ulang tidak menggeser tenggat.
 - Grace expiry diproses lebih dulu daripada downgrade terjadwal pada hari yang
-  sama (perpanjangan sudah gagal → perusahaan berakhir di `Free`).
+  sama (perpanjangan sudah gagal â†’ perusahaan berakhir di `Free`).
 - Baris dikunci `FOR UPDATE SKIP LOCKED` sehingga dua worker tidak menerapkan
   transisi yang sama dua kali; evaluator idempoten dan bisa dijalankan berulang.
 - Waktu dapat diinjeksi (`now=`) untuk test dan akselerator waktu Part B.
@@ -246,32 +246,49 @@ Contoh penjadwalan harian (dari `apps/api`):
 ```powershell
 python scripts/run_billing_cycle.py
 ```
+## Pusat Notifikasi In-App (task 2.2)
+
+Modul `app/modules/notifications/` menyediakan inbox per pengguna. Semua
+endpoint memerlukan Bearer token dan `TenantSession`, sehingga RLS tenant
+membatasi data ke perusahaan pengguna; query juga memfilter `company_id` +
+`user_id` secara eksplisit sebagai pertahanan berlapis.
+
+| Endpoint | Keterangan |
+| --- | --- |
+| `GET /notifications` | Daftar notifikasi milik pengguna saat ini, terbaru lebih dulu. Mendukung `limit`/`offset` (`PaginationParams`, maks. 100) dan filter `is_read`. |
+| `GET /notifications/unread-count` | `{ "unread_count": n }` untuk badge notifikasi belum dibaca. |
+| `PATCH /notifications/{id}/read` | Tandai satu notifikasi sebagai dibaca (idempoten, mengisi `read_at`). Notifikasi milik pengguna lain atau yang tidak ada menghasilkan `404 NOTIFICATION_NOT_FOUND`. |
+| `POST /notifications/read-all` | Tandai seluruh notifikasi belum dibaca milik pengguna; mengembalikan `{ "updated": n }` (0 bila tidak ada perubahan). |
+
+Integrasi test live ada di `tests/test_notifications.py` dan mencakup isolasi
+antar-pengguna/tenant, pagination + filter, idempotensi mark-read, dan
+mark-all-read yang tidak menyentuh inbox pengguna lain.
 
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
 
 ```json
-{"error": {"code": "VALIDATION_ERROR", "message": "Data yang dikirim tidak valid.", "details": {"fields": [{"field": "limit", "message": "…", "type": "less_than_equal"}]}}}
+{"error": {"code": "VALIDATION_ERROR", "message": "Data yang dikirim tidak valid.", "details": {"fields": [{"field": "limit", "message": "â€¦", "type": "less_than_equal"}]}}}
 ```
 
 Handler terpasang via `install_error_handlers(app)`: `AppError` (dan turunannya
 `NotFoundError`, `ValidationFailedError`, `ForbiddenError`, dst.),
 `HTTPException`, `RequestValidationError` (422), dan error tak terduga (500).
 
-Pagination: gunakan dependency `pagination_params` → `PaginationParams`
-(`limit` 1–100, `offset` ≥ 0) dan kembalikan `PaginatedResponse[T]`.
+Pagination: gunakan dependency `pagination_params` â†’ `PaginationParams`
+(`limit` 1â€“100, `offset` â‰¥ 0) dan kembalikan `PaginatedResponse[T]`.
 `limit > 100` ditolak dengan 422.
 
 ## Storage, Email & Health
 
-- `app/core/storage.py` — `S3Storage` (aioboto3): `upload`, `delete`,
+- `app/core/storage.py` â€” `S3Storage` (aioboto3): `upload`, `delete`,
   `presigned_get_url`, `healthcheck`. Konfigurasi `S3_*` di `.env`.
-- `app/core/email.py` — `EmailAdapter` (aiosmtplib): `send`, `send_safe`
+- `app/core/email.py` â€” `EmailAdapter` (aiosmtplib): `send`, `send_safe`
   (menelan error & log), `healthcheck`. Konfigurasi `SMTP_*` (Mailpit lokal).
   Kirim email **setelah** transaksi bisnis commit agar kegagalan SMTP tidak
   me-rollback data.
-- `GET /api/v1/health` — `200 OK` bila PostgreSQL & MinIO sehat, `503` (status
+- `GET /api/v1/health` â€” `200 OK` bila PostgreSQL & MinIO sehat, `503` (status
   `degraded`) bila salah satu komponen down, dengan detail per komponen.
   Respons dideklarasikan sebagai model Pydantic (`app/modules/health/schemas.py`)
   sehingga masuk ke `/openapi.json` dan tipe TypeScript mobile.
@@ -315,7 +332,7 @@ Yang diverifikasi (7 test):
   milik perusahaan lain tidak bisa dibaca/diubah (0 baris);
 - dua request berurutan dengan **satu koneksi pool** (`pool_size=1`) memakai
   backend pid yang sama, tetapi `app.current_company_id` sudah kosong di
-  transaksi berikutnya — `set_config(..., is_local => true)` ter-reset saat
+  transaksi berikutnya â€” `set_config(..., is_local => true)` ter-reset saat
   `COMMIT`;
 - `bypass_rls_session()` melihat semua tenant dan flag-nya juga ter-reset;
 - transaksi tanpa konteks tidak melihat baris apa pun dan ditolak saat menulis
@@ -366,9 +383,9 @@ npm run verify:auth-emails
 ```
 
 Skrip membuat satu perusahaan percobaan lalu memverifikasi tiga skenario wajib:
-registrasi → email verifikasi → token → login; forgot password → email reset →
-token → sesi lama `401` → login kata sandi baru; serta undangan anggota → email
-→ `POST /invitations/accept` → login anggota baru. Rincian opsi dan prasyarat
+registrasi â†’ email verifikasi â†’ token â†’ login; forgot password â†’ email reset â†’
+token â†’ sesi lama `401` â†’ login kata sandi baru; serta undangan anggota â†’ email
+â†’ `POST /invitations/accept` â†’ login anggota baru. Rincian opsi dan prasyarat
 ada di [`README.md` root](../../README.md#verifikasi-email-autentikasi-modul-02-task-42).
 
 ### Verifikasi end-to-end fondasi (modul 01, task 4.2)
@@ -387,16 +404,16 @@ npm run verify:foundation
 
 Pemeriksaannya:
 
-1. `docker compose ps` — `postgres`, `minio`, `mailpit`, `redis` `running` +
+1. `docker compose ps` â€” `postgres`, `minio`, `mailpit`, `redis` `running` +
    `healthy`, dan `minio-init` exit `0`;
-2. `GET /api/v1/health` — `200 OK`, `status=ok`, `database=ok`, `storage=ok`;
-3. `GET /api/v1/<rute-tidak-ada>` — `404` dengan envelope baku;
-4. `pytest tests/test_errors_pagination.py` — envelope `422` dan penolakan
+2. `GET /api/v1/health` â€” `200 OK`, `status=ok`, `database=ok`, `storage=ok`;
+3. `GET /api/v1/<rute-tidak-ada>` â€” `404` dengan envelope baku;
+4. `pytest tests/test_errors_pagination.py` â€” envelope `422` dan penolakan
    `limit > 100`.
 
 Tanpa Docker, gunakan `npm run verify:foundation -- --skip-docker`; tanpa API
 yang berjalan, pemeriksaan HTTP akan gagal dengan pesan yang jelas. Skrip tidak
-mengubah container — ia hanya membaca kondisi yang ada.
+mengubah container â€” ia hanya membaca kondisi yang ada.
 
 ## Setup
 
