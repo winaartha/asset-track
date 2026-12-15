@@ -84,7 +84,7 @@ def _async_url(url: str) -> str:
 def _alembic_config(url: str) -> Config:
     config = Config(os.path.join(API_ROOT, "alembic.ini"))
     config.set_main_option("script_location", os.path.join(API_ROOT, "alembic"))
-    config.set_main_option("sqlalchemy.url", url)
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     config.set_main_option("path_separator", "os")
     return config
 

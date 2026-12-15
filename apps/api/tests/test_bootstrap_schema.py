@@ -77,6 +77,41 @@ def test_metadata_contains_the_core_tables() -> None:
     assert set(models.Base.metadata.tables) == CORE_TABLES
 
 
+def test_organization_models_expose_profile_and_office_fields() -> None:
+    company_columns = models.Company.__table__.columns
+    assert {
+        "name",
+        "email",
+        "phone",
+        "address",
+    } <= set(company_columns.keys())
+    assert company_columns["name"].nullable is False
+    assert company_columns["email"].nullable is False
+    assert company_columns["phone"].nullable is True
+    assert company_columns["address"].nullable is True
+    assert company_columns["name"].type.length == 160
+    assert company_columns["email"].type.length == 254
+    assert company_columns["phone"].type.length == 32
+
+    office_columns = models.Office.__table__.columns
+    assert {
+        "company_id",
+        "name",
+        "code",
+        "address",
+        "city",
+        "is_primary",
+        "is_active",
+    } <= set(office_columns.keys())
+    category_columns = models.AssetCategory.__table__.columns
+    assert {
+        "company_id",
+        "name",
+        "description",
+        "is_active",
+    } <= set(category_columns.keys())
+
+
 def test_unique_constraints_are_declared() -> None:
     office_table = models.Office.__table__
     unique = [c for c in office_table.constraints if c.name == "uq_offices_company_code"]
@@ -155,7 +190,7 @@ def _async_url(url: str) -> str:
 def _alembic_config(url: str) -> Config:
     config = Config(os.path.join(API_ROOT, "alembic.ini"))
     config.set_main_option("script_location", os.path.join(API_ROOT, "alembic"))
-    config.set_main_option("sqlalchemy.url", url)
+    config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     # Match alembic.ini; pytest does not read it for `command.*` calls.
     config.set_main_option("path_separator", "os")
     return config
@@ -232,6 +267,12 @@ async def _connect(migrated_url: str) -> AsyncIterator[AsyncConnection]:
 async def test_live_schema_matches_the_models(scratch_migration_url: str) -> None:
     async for conn in _connect(scratch_migration_url):
         tables = set(await conn.run_sync(lambda c: inspect(c).get_table_names()))
+        company_columns = {
+            column["name"]: column
+            for column in await conn.run_sync(
+                lambda c: inspect(c).get_columns("companies")
+            )
+        }
         roles = [
             row[0]
             for row in await conn.execute(
@@ -250,6 +291,17 @@ async def test_live_schema_matches_the_models(scratch_migration_url: str) -> Non
                     "WHERE schemaname = 'public' AND tablename = 'offices'"
                 )
             )
+        }
+        category_indexes = {
+            row[0]: row[1]
+            for row in (
+                await conn.execute(
+                    text(
+                        "SELECT indexname, indexdef FROM pg_indexes "
+                        "WHERE schemaname = 'public' AND tablename = 'asset_categories'"
+                    )
+                )
+            ).all()
         }
         plans = (
             await conn.execute(
@@ -273,6 +325,20 @@ async def test_live_schema_matches_the_models(scratch_migration_url: str) -> Non
     assert "alembic_version" in tables
     assert roles == EXPECTED_ROLES
     assert {"uq_offices_company_code", "ix_offices_company_id"} <= office_indexes
+    assert {"name", "email", "phone", "address"} <= set(company_columns)
+    assert company_columns["name"]["nullable"] is False
+    assert company_columns["email"]["nullable"] is False
+    assert company_columns["phone"]["nullable"] is True
+    assert company_columns["address"]["nullable"] is True
+    assert "uq_asset_categories_company_name_lower" in category_indexes
+    assert "UNIQUE INDEX" in category_indexes[
+        "uq_asset_categories_company_name_lower"
+    ].upper()
+    assert re.search(
+        r"LOWER\(\(?NAME\)?(?:::TEXT)?\)?",
+        category_indexes["uq_asset_categories_company_name_lower"],
+        re.IGNORECASE,
+    )
 
     assert [(row[0], row[1]) for row in plans] == [
         ("free", Decimal("0.00")),

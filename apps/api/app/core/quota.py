@@ -91,6 +91,25 @@ async def enforce_user_quota(
             status_code=500,
             code="SUBSCRIPTION_NOT_CONFIGURED",
         )
+    if plan.max_users_unlimited:
+        return
+
+    active_users, pending_invitations = await usage(
+        session, company_id=company_id, now=now
+    )
+    used = active_users + pending_invitations
+    exceeded = used >= plan.max_users if adding_seat else used > plan.max_users
+    if exceeded:
+        raise ForbiddenError(
+            "Kuota pengguna paket langganan Anda sudah penuh.",
+            code=USER_QUOTA_EXCEEDED,
+            details={
+                "limit": plan.max_users,
+                "used": used,
+                "active_users": active_users,
+                "pending_invitations": pending_invitations,
+            },
+        )
 
 
 async def office_usage(session: AsyncSession, *, company_id: UUID) -> int:
@@ -157,25 +176,6 @@ async def enforce_office_quota(
                 "limit": plan.max_offices,
                 "used": used,
                 "upgrade_required": True,
-            },
-        )
-    if plan.max_users_unlimited:
-        return
-
-    active_users, pending_invitations = await usage(
-        session, company_id=company_id, now=now
-    )
-    used = active_users + pending_invitations
-    exceeded = used >= plan.max_users if adding_seat else used > plan.max_users
-    if exceeded:
-        raise ForbiddenError(
-            "Kuota pengguna paket langganan Anda sudah penuh.",
-            code=USER_QUOTA_EXCEEDED,
-            details={
-                "limit": plan.max_users,
-                "used": used,
-                "active_users": active_users,
-                "pending_invitations": pending_invitations,
             },
         )
 

@@ -4,7 +4,7 @@
 
 ## 1. Organization Schema Verification & Extensions (`apps/api`)
 
-- [ ] 1.1 Verifikasi & lengkapi skema `companies`, `offices`, dan `asset_categories` (dari migrasi bootstrap Modul `02`): pastikan constraint RLS, unique index `(company_id, lower(name))` pada `asset_categories`, unique index `(company_id, code)` pada `offices`, serta kolom profil organisasi siap digunakan modul `companies` & `offices`
+- [x] 1.1 Verifikasi & lengkapi skema `companies`, `offices`, dan `asset_categories` (dari migrasi bootstrap Modul `02`): pastikan constraint RLS, unique index `(company_id, lower(name))` pada `asset_categories`, unique index `(company_id, code)` pada `offices`, serta kolom profil organisasi siap digunakan modul `companies` & `offices`
 - [x] 1.2 Verifikasi helper seeder 4 kategori default (`Elektronik & IT`, `Furnitur`, `Kendaraan`, `Peralatan Kantor`) dari onboarding Modul `02` dan siapkan aturan integritas kategori terpakai serta penonaktifan kantor utama/beraset aktif
 
 ## 2. Backend API (`apps/api`)
