@@ -1,4 +1,4 @@
-"""Integration tests for ``GET /api/v1/offices`` (module 02, task 3.3)."""
+"""Live-PostgreSQL integration tests for office management."""
 
 from __future__ import annotations
 
@@ -28,6 +28,30 @@ async def test_free_plan_rejects_second_office_at_limit(app_harness) -> None:
     response = await harness.client.post(
         OFFICES,
         json={"name": "Kantor Cabang", "code": "BRANCH"},
+        headers=bearer(owner),
+    )
+
+    assert response.status_code == 403
+    error = response.json()["error"]
+    assert error["code"] == "OFFICE_QUOTA_EXCEEDED"
+    assert error["details"] == {"limit": 1, "used": 1, "upgrade_required": True}
+
+
+async def test_reactivating_office_cannot_exceed_plan_quota(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    inactive_office = await create_office(
+        harness.maker,
+        company_id=company_id,
+        name="Kantor Nonaktif",
+        code="INACTIVE",
+        is_active=False,
+    )
+
+    response = await harness.client.patch(
+        f"{OFFICES}/{inactive_office.id}",
+        json={"is_active": True},
         headers=bearer(owner),
     )
 
@@ -88,7 +112,9 @@ async def test_company_owner_reads_active_office_quota(app_harness) -> None:
     }
 
 
-async def test_office_quota_reports_soft_lock(app_harness) -> None:
+async def test_soft_lock_rejects_office_creation_and_is_reported_in_quota(
+    app_harness,
+) -> None:
     harness = app_harness
     _payload, owner = await register_owner(harness)
     company_id = UUID(owner["user"]["company_id"])
@@ -105,6 +131,48 @@ async def test_office_quota_reports_soft_lock(app_harness) -> None:
 
     assert response.status_code == 200, response.text
     assert response.json()["soft_locked"] is True
+
+    create_attempt = await harness.client.post(
+        OFFICES,
+        json={"name": "Kantor Cabang", "code": "BRANCH"},
+        headers=bearer(owner),
+    )
+    assert create_attempt.status_code == 403
+    error = create_attempt.json()["error"]
+    assert error["code"] == "SUBSCRIPTION_SOFT_LOCKED"
+    assert error["details"] == {"upgrade_required": True}
+
+
+async def test_soft_locked_subscription_rejects_office_reactivation(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    inactive_office = await create_office(
+        harness.maker,
+        company_id=company_id,
+        name="Kantor Nonaktif",
+        code="INACTIVE",
+        is_active=False,
+    )
+
+    async with harness.maker() as session:
+        subscription = await session.scalar(
+            select(Subscription).where(Subscription.company_id == company_id)
+        )
+        assert subscription is not None
+        subscription.soft_locked = True
+        await session.commit()
+
+    response = await harness.client.patch(
+        f"{OFFICES}/{inactive_office.id}",
+        json={"is_active": True},
+        headers=bearer(owner),
+    )
+
+    assert response.status_code == 403
+    error = response.json()["error"]
+    assert error["code"] == "SUBSCRIPTION_SOFT_LOCKED"
+    assert error["details"] == {"upgrade_required": True}
 
 
 async def test_office_admin_cannot_read_company_office_quota(app_harness) -> None:
@@ -309,6 +377,30 @@ async def test_owner_cannot_deactivate_primary_office(app_harness) -> None:
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "PRIMARY_OFFICE_DEACTIVATION"
+
+
+async def test_owner_deactivates_office_without_deleting_its_record(app_harness) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    office = await create_office(
+        harness.maker,
+        company_id=company_id,
+        name="Kantor Cabang",
+        code="BRANCH",
+    )
+
+    deactivated = await harness.client.delete(
+        f"{OFFICES}/{office.id}",
+        headers=bearer(owner),
+    )
+    listing = await harness.client.get(OFFICES, headers=bearer(owner))
+
+    assert deactivated.status_code == 200, deactivated.text
+    assert deactivated.json()["is_active"] is False
+    assert listing.status_code == 200, listing.text
+    branch = next(item for item in listing.json() if item["id"] == str(office.id))
+    assert branch["is_active"] is False
 
 
 async def test_owner_cannot_delete_office_with_active_user(app_harness) -> None:

@@ -1,10 +1,11 @@
-"""Office lookup scoped to the authenticated actor (task 3.3)."""
+"""Office management scoped to the authenticated tenant and actor."""
 
 from __future__ import annotations
 
+from uuid import UUID, uuid4
+
 from sqlalchemy import inspect, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from uuid import UUID, uuid4
 
 from app.core.dependencies import OFFICE_SCOPED_ROLES
 from app.core.errors import AppError, ConflictError, ForbiddenError, NotFoundError
@@ -284,7 +285,7 @@ async def create_office(
         is_active=True,
     )
     session.add(office)
-    await session.commit()
+    await session.flush()
     await session.refresh(office)
     return office
 
@@ -337,6 +338,8 @@ async def update_office(
 
     if is_active is False and office.is_active:
         await assert_office_can_be_deactivated(session, office=office)
+    if is_active is True and not office.is_active:
+        await enforce_office_quota(session, company_id=actor.company_id)
 
     if name is not None:
         office.name = name
@@ -348,7 +351,7 @@ async def update_office(
         office.city = city
     if is_active is not None:
         office.is_active = is_active
-    await session.commit()
+    await session.flush()
     await session.refresh(office)
     return office
 
@@ -375,7 +378,7 @@ async def deactivate_office(
     if office.is_active:
         await assert_office_can_be_deactivated(session, office=office)
         office.is_active = False
-        await session.commit()
+        await session.flush()
         await session.refresh(office)
     return office
 

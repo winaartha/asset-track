@@ -9,8 +9,8 @@
 
 ## 2. Backend API (`apps/api`)
 
-- [ ] 2.1 Implementasi modul `companies` (`GET/PATCH /api/v1/company`, CRUD `/api/v1/company/categories`) dengan proteksi penghapusan kategori terpakai
-- [ ] 2.2 Implementasi modul `offices` (`GET/POST /api/v1/offices`, `GET/PATCH/DELETE /api/v1/offices/{id}`) dengan pemeriksaan `max_offices` dan proteksi scope `office_admin`
+- [x] 2.1 Implementasi modul `companies` (`GET/PATCH /api/v1/company`, CRUD `/api/v1/company/categories`) dengan proteksi penghapusan kategori terpakai
+- [x] 2.2 Implementasi modul `offices` (`GET/POST /api/v1/offices`, `GET/PATCH/DELETE /api/v1/offices/{id}`) dengan pemeriksaan `max_offices` dan proteksi scope `office_admin`
 
 ## 3. Mobile Screens (`apps/mobile`)
 

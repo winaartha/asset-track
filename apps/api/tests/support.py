@@ -117,6 +117,7 @@ async def create_office(
     company_id: uuid.UUID,
     name: str,
     code: str,
+    is_active: bool = True,
 ) -> Office:
     async with maker() as session:
         office = Office(
@@ -125,7 +126,7 @@ async def create_office(
             name=name,
             code=code,
             is_primary=False,
-            is_active=True,
+            is_active=is_active,
             created_at=datetime.now(UTC),
             updated_at=datetime.now(UTC),
         )

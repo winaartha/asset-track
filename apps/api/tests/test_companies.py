@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from sqlalchemy import text
+
 from app.db.models import UserRole
 from tests.support import (
     API,
@@ -65,6 +67,14 @@ async def test_owner_manages_categories_and_duplicate_names_are_case_insensitive
     assert duplicate.json()["error"]["code"] == "CATEGORY_NAME_TAKEN"
 
     category_id = created.json()["id"]
+    duplicate_update = await harness.client.patch(
+        f"{CATEGORIES}/{category_id}",
+        json={"name": "Furnitur"},
+        headers=bearer(owner),
+    )
+    assert duplicate_update.status_code == 409
+    assert duplicate_update.json()["error"]["code"] == "CATEGORY_NAME_TAKEN"
+
     listing = await harness.client.get(CATEGORIES, headers=bearer(owner))
     assert listing.status_code == 200, listing.text
     assert category_id in {category["id"] for category in listing.json()}
@@ -139,6 +149,91 @@ async def test_company_and_categories_are_isolated_between_tenants(app_harness) 
     assert cross_tenant_update.json()["error"]["code"] == "CATEGORY_NOT_FOUND"
     assert cross_tenant_delete.status_code == 404
     assert cross_tenant_delete.json()["error"]["code"] == "CATEGORY_NOT_FOUND"
+
+
+async def test_company_admin_can_update_company_and_manage_categories(
+    app_harness,
+) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    admin_email = unique_email("company-admin")
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.COMPANY_ADMIN,
+        email=admin_email,
+    )
+    admin = await login(harness.client, email=admin_email)
+
+    profile = await harness.client.get(COMPANY, headers=bearer(admin))
+    updated_profile = await harness.client.patch(
+        COMPANY,
+        json={"address": "Jl. Anggrek No. 8"},
+        headers=bearer(admin),
+    )
+    category = await harness.client.post(
+        CATEGORIES,
+        json={"name": "Inventaris Khusus"},
+        headers=bearer(admin),
+    )
+
+    assert profile.status_code == 200, profile.text
+    assert updated_profile.status_code == 200, updated_profile.text
+    assert updated_profile.json()["address"] == "Jl. Anggrek No. 8"
+    assert category.status_code == 201, category.text
+    assert category.json()["name"] == "Inventaris Khusus"
+
+
+async def test_category_in_use_by_unarchived_asset_cannot_be_deleted(
+    app_harness,
+) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    category = await harness.client.post(
+        CATEGORIES,
+        json={"name": "Kategori Terpakai"},
+        headers=bearer(owner),
+    )
+    assert category.status_code == 201, category.text
+    category_id = UUID(category.json()["id"])
+
+    async with harness.maker() as session:
+        await session.execute(
+            text(
+                "CREATE TABLE assets ("
+                "category_id uuid NOT NULL, archived_at timestamptz)"
+            )
+        )
+        await session.execute(
+            text("INSERT INTO assets (category_id) VALUES (:category_id)"),
+            {"category_id": category_id},
+        )
+        await session.commit()
+
+    blocked = await harness.client.delete(
+        f"{CATEGORIES}/{category_id}",
+        headers=bearer(owner),
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "CATEGORY_IN_USE"
+
+    async with harness.maker() as session:
+        await session.execute(
+            text(
+                "UPDATE assets SET archived_at = now() "
+                "WHERE category_id = :category_id"
+            ),
+            {"category_id": category_id},
+        )
+        await session.commit()
+
+    archived_category = await harness.client.delete(
+        f"{CATEGORIES}/{category_id}",
+        headers=bearer(owner),
+    )
+    assert archived_category.status_code == 200, archived_category.text
+    assert archived_category.json()["is_active"] is False
 
 
 async def test_office_admin_cannot_access_company_management(app_harness) -> None:

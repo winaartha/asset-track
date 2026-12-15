@@ -40,7 +40,7 @@ async def update_company(
     if address is not None:
         company.address = address
     company.updated_at = datetime.now(UTC)
-    await session.commit()
+    await session.flush()
     await session.refresh(company)
     return company
 
@@ -149,13 +149,12 @@ async def create_category(
     )
     session.add(category)
     try:
-        await session.commit()
-    except IntegrityError:
-        await session.rollback()
+        await session.flush()
+    except IntegrityError as exc:
         raise ConflictError(
             "Nama kategori sudah digunakan di perusahaan ini.",
             code="CATEGORY_NAME_TAKEN",
-        )
+        ) from exc
     await session.refresh(category)
     return category
 
@@ -196,13 +195,12 @@ async def update_category(
         category.is_active = is_active
     category.updated_at = datetime.now(UTC)
     try:
-        await session.commit()
-    except IntegrityError:
-        await session.rollback()
+        await session.flush()
+    except IntegrityError as exc:
         raise ConflictError(
             "Nama kategori sudah digunakan di perusahaan ini.",
             code="CATEGORY_NAME_TAKEN",
-        )
+        ) from exc
     await session.refresh(category)
     return category
 
@@ -221,7 +219,7 @@ async def delete_category(
     await ensure_category_not_in_use(session, category_id=category.id)
     category.is_active = False
     category.updated_at = datetime.now(UTC)
-    await session.commit()
+    await session.flush()
     await session.refresh(category)
     return category
 

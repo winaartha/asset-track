@@ -1,4 +1,4 @@
-"""``GET /api/v1/offices`` lookup for member management (module 02, task 3.3)."""
+"""Office lookup and management routes for a tenant."""
 
 from __future__ import annotations
 
