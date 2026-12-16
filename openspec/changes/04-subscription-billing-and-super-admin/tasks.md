@@ -25,4 +25,4 @@
 
 ## 4. Verification & Testing — `[Part B · Wave 2 · Dev 2]`
 
-- [ ] 4.1 Tulis integration test pytest untuk `AC-06` (kuota & upgrade) dan `AC-07` (Soft Lock downgrade, pinjaman aktif tetap bisa dikembalikan, dan Grace Period 7 hari `past_due`)
+- [x] 4.1 Tulis integration test pytest untuk `AC-06` (kuota & upgrade) dan `AC-07` (Soft Lock downgrade, pinjaman aktif tetap bisa dikembalikan, dan Grace Period 7 hari `past_due`)
