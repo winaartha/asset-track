@@ -191,11 +191,23 @@ async def archive_asset(
 )
 async def list_asset_activity_logs(
     asset_id: Annotated[UUID, Path(description="Asset id")],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
     pagination: Annotated[PaginationParams, Depends(pagination_params)],
 ) -> PaginatedResponse[AssetActivityLogResponse]:
-    raise _not_implemented()
+    items, total = await service.list_asset_activity_logs(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
+    return PaginatedResponse[AssetActivityLogResponse](
+        items=items,
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 @router.post(

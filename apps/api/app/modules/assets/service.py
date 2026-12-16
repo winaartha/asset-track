@@ -14,12 +14,10 @@ same rules apply to future importers/jobs:
 from __future__ import annotations
 
 import asyncio
-import enum
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
@@ -39,7 +37,6 @@ from app.core.scoping import get_company_office
 from app.core.storage import S3Storage, StorageError
 from app.db.models import (
     Asset,
-    AssetActivityLog,
     AssetCategory,
     AssetCondition,
     AssetOperationalStatus,
@@ -47,9 +44,23 @@ from app.db.models import (
     Office,
     User,
 )
+from app.modules.assets.activity_log import (
+    ASSET_ARCHIVED,
+    ASSET_CONDITION_STATUS_CHANGED,
+    ASSET_CREATED,
+    ASSET_PHOTO_ADDED,
+    ASSET_PHOTO_DELETED,
+    ASSET_UPDATED,
+    CONDITION_STATUS_FIELDS,
+    SNAPSHOT_FIELDS,
+    asset_snapshot,
+    list_activity_logs,
+    record_activity,
+)
 from app.modules.assets.condition_status import ConditionStatusValidator
 from app.modules.assets.depreciation import compute_depreciation
 from app.modules.assets.schemas import (
+    AssetActivityLogResponse,
     AssetCreateRequest,
     AssetDepreciationResponse,
     AssetDetailResponse,
@@ -90,29 +101,6 @@ def detect_image_format(data: bytes) -> ImageFormat | None:
     if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return WEBP
     return None
-
-
-CONDITION_STATUS_FIELDS = frozenset({"condition", "operational_status"})
-
-SNAPSHOT_FIELDS = (
-    "asset_code",
-    "asset_name",
-    "brand",
-    "model",
-    "serial_number",
-    "category_id",
-    "condition",
-    "operational_status",
-    "is_depreciable",
-    "purchase_date",
-    "purchase_price",
-    "residual_value",
-    "useful_life_months",
-    "depreciation_start_date",
-    "warranty_expiration",
-    "description",
-    "archived_at",
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,45 +237,6 @@ def _validate_financials(
             code="ASSET_DEPRECIATION_FIELDS_REQUIRED",
             details={"fields": missing},
         )
-
-
-def _json_value(value: Any) -> Any:
-    if isinstance(value, UUID):
-        return str(value)
-    if isinstance(value, Decimal):
-        return str(value)
-    if isinstance(value, (datetime, date)):
-        return value.isoformat()
-    if isinstance(value, enum.Enum):
-        return value.value
-    return value
-
-
-def _snapshot(asset: Asset) -> dict[str, Any]:
-    return {field: _json_value(getattr(asset, field)) for field in SNAPSHOT_FIELDS}
-
-
-def _log_activity(
-    session: AsyncSession,
-    *,
-    asset: Asset,
-    actor: User,
-    action: str,
-    description: str | None = None,
-    old_values: dict[str, Any] | None = None,
-    new_values: dict[str, Any] | None = None,
-) -> None:
-    session.add(
-        AssetActivityLog(
-            company_id=asset.company_id,
-            asset_id=asset.id,
-            actor_user_id=actor.id,
-            action=action,
-            description=description,
-            old_values=old_values,
-            new_values=new_values,
-        )
-    )
 
 
 def _assert_asset_access(asset: Asset, actor: User) -> None:
@@ -610,6 +559,25 @@ async def get_asset(
     return await _detail_for_asset(session, storage, asset=asset)
 
 
+async def list_asset_activity_logs(
+    session: AsyncSession,
+    *,
+    actor: User,
+    asset_id: UUID,
+    limit: int,
+    offset: int,
+) -> tuple[list[AssetActivityLogResponse], int]:
+    """Return the newest-first history of one asset the actor may access."""
+    asset = await _load_asset(session, actor=actor, asset_id=asset_id)
+    return await list_activity_logs(
+        session,
+        company_id=asset.company_id,
+        asset_id=asset.id,
+        limit=limit,
+        offset=offset,
+    )
+
+
 async def create_asset(
     session: AsyncSession,
     *,
@@ -702,13 +670,13 @@ async def create_asset(
         ) from exc
     await session.refresh(asset)
 
-    _log_activity(
+    record_activity(
         session,
         asset=asset,
         actor=actor,
-        action="ASSET_CREATED",
+        action=ASSET_CREATED,
         description="Aset tetap didaftarkan.",
-        new_values=_snapshot(asset),
+        new_values=asset_snapshot(asset),
     )
     await session.flush()
 
@@ -739,7 +707,7 @@ async def update_asset(
         )
 
     provided = payload.model_fields_set
-    old_values = _snapshot(asset)
+    old_values = asset_snapshot(asset)
 
     if "category_id" in provided:
         if payload.category_id is None:
@@ -826,7 +794,7 @@ async def update_asset(
         ) from exc
     await session.refresh(asset)
 
-    new_values = _snapshot(asset)
+    new_values = asset_snapshot(asset)
     attribute_changes = {
         field: {"old": old_values.get(field), "new": new_values.get(field)}
         for field in SNAPSHOT_FIELDS
@@ -839,21 +807,21 @@ async def update_asset(
     }
 
     if attribute_changes:
-        _log_activity(
+        record_activity(
             session,
             asset=asset,
             actor=actor,
-            action="ASSET_UPDATED",
+            action=ASSET_UPDATED,
             description="Atribut aset diperbarui.",
             old_values={field: change["old"] for field, change in attribute_changes.items()},
             new_values={field: change["new"] for field, change in attribute_changes.items()},
         )
     if status_changes:
-        _log_activity(
+        record_activity(
             session,
             asset=asset,
             actor=actor,
-            action="ASSET_CONDITION_STATUS_CHANGED",
+            action=ASSET_CONDITION_STATUS_CHANGED,
             description="Kondisi/status operasional aset diperbarui.",
             old_values={field: change["old"] for field, change in status_changes.items()},
             new_values={field: change["new"] for field, change in status_changes.items()},
@@ -892,11 +860,11 @@ async def archive_asset(
     await session.flush()
     await session.refresh(asset)
 
-    _log_activity(
+    record_activity(
         session,
         asset=asset,
         actor=actor,
-        action="ASSET_ARCHIVED",
+        action=ASSET_ARCHIVED,
         description="Aset diarsipkan (soft delete).",
     )
     await session.flush()
@@ -1001,6 +969,22 @@ async def add_asset_photo(
         ) from exc
     await session.refresh(photo)
 
+    record_activity(
+        session,
+        asset=asset,
+        actor=actor,
+        action=ASSET_PHOTO_ADDED,
+        description="Foto aset diunggah.",
+        new_values={
+            "photo_id": str(photo.id),
+            "object_key": photo.object_key,
+            "content_type": photo.content_type,
+            "file_size_bytes": photo.file_size_bytes,
+            "sort_order": photo.sort_order,
+        },
+    )
+    await session.flush()
+
     responses = await _presign_photos(storage, [photo])
     return responses[0]
 
@@ -1042,7 +1026,22 @@ async def delete_asset_photo(
     except StorageError as exc:
         raise _storage_unavailable(exc) from exc
 
+    photo_values = {
+        "photo_id": str(photo.id),
+        "object_key": photo.object_key,
+        "content_type": photo.content_type,
+        "file_size_bytes": photo.file_size_bytes,
+        "sort_order": photo.sort_order,
+    }
     await session.delete(photo)
+    record_activity(
+        session,
+        asset=asset,
+        actor=actor,
+        action=ASSET_PHOTO_DELETED,
+        description="Foto aset dihapus.",
+        old_values=photo_values,
+    )
     await session.flush()
 
 
@@ -1056,6 +1055,7 @@ __all__ = [
     "delete_asset_photo",
     "detect_image_format",
     "get_asset",
+    "list_asset_activity_logs",
     "list_assets",
     "update_asset",
 ]
