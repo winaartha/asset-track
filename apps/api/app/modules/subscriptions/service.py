@@ -27,8 +27,8 @@ from app.core.entitlements import EntitlementService, EntitlementSnapshot
 from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.db.models import Invoice, Subscription, SubscriptionPlan, User
 from app.modules.subscriptions.notifications import (
+    CoreNotificationDispatcher,
     NotificationDispatcher,
-    NullNotificationDispatcher,
 )
 from app.modules.subscriptions.payments import (
     CheckoutSession,
@@ -224,7 +224,7 @@ async def simulate_callback(
     assert actor.company_id is not None
     timestamp = now or datetime.now(UTC)
     payment_adapter = adapter or InternalSimulatorAdapter()
-    notifier = dispatcher or NullNotificationDispatcher()
+    notifier = dispatcher or CoreNotificationDispatcher(session)
 
     invoice = await session.scalar(
         select(Invoice)

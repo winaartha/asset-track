@@ -234,22 +234,24 @@ class EntitlementService:
         *,
         lock: bool = False,
         now: datetime | None = None,
+        active_only: bool = True,
     ) -> EntitlementSnapshot:
         """Load the active subscription, its plan, and the company's usage.
 
         ``lock=True`` serializes quota-consuming operations for the company by
         taking ``SELECT ... FOR UPDATE`` on the subscription row.
+        ``active_only=False`` also accepts ``cancelled``/``expired`` rows; the
+        Super Admin console needs it to render a lapsed tenant.
         """
         timestamp = now or datetime.now(UTC)
-        statement = (
-            select(Subscription)
-            .where(
-                Subscription.company_id == company_id,
-                Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES),
-            )
-            .order_by(Subscription.created_at.desc())
-            .limit(1)
+        statement = select(Subscription).where(
+            Subscription.company_id == company_id
         )
+        if active_only:
+            statement = statement.where(
+                Subscription.status.in_(ACTIVE_SUBSCRIPTION_STATUSES)
+            )
+        statement = statement.order_by(Subscription.created_at.desc()).limit(1)
         if lock:
             statement = statement.with_for_update()
 
