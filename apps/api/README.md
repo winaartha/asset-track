@@ -335,9 +335,10 @@ Aturan tambahan:
   `primary_photo_url` dan `GET /assets/{asset_id}` mengembalikan seluruh
   `photos` beserta presigned URL.
 
-Test live ada di `tests/test_assets.py` (18 kasus) dan mencakup kuota/Soft Lock,
+Test live ada di `tests/test_assets.py` (22 kasus) dan mencakup kuota/Soft Lock,
 scope kantor, isolasi tenant, auto code, filter/pagination, soft archive,
-transisi kondisi/status, penyusutan, dan activity log.
+transisi kondisi/status, penyusutan, activity log, serta acceptance Part A1
+(task 4.1).
 
 ## Foto Aset (task 2.3)
 
@@ -387,6 +388,21 @@ riwayat aset yang sudah diarsipkan tetap dapat dibaca.
 Test live ada di `tests/test_asset_activity_logs.py` (8 kasus) dan mencakup log
 create/update/kondisi/arsip, log upload/hapus foto, atribusi aktor, pagination
 terbaru-dulu, endpoint read-only, scope kantor, dan isolasi tenant.
+
+## Acceptance Test Modul 06 Part A1 (task 4.1)
+
+`tests/test_assets.py` memuat kasus acceptance untuk scope Part A1:
+
+- AC-02 untuk kondisi `damaged` maupun `under_repair`: aset `available`
+  otomatis menjadi `under_maintenance`, dan permintaan status `available`
+  ditolak `422 ASSET_CONDITION_STATUS_INVALID`.
+- `inventory_manager` ditolak `403 ASSET_TERMINAL_STATUS_FORBIDDEN` saat
+  mencoba menetapkan `retired` atau `lost`.
+- Batas kantor `office_admin` berlaku pada create/list/detail/update/archive.
+- Upload foto menolak file non-gambar/magic bytes palsu (`422`), file di atas
+  5 MB (`413`), dan foto ke-6 (`409`) memakai `FakeStorage`.
+
+AC-01 (isolasi lookup QR lintas tenant) tetap menjadi scope Part B (Dev 3).
 
 ## Format Error & Pagination
 
