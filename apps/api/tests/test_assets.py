@@ -3,6 +3,10 @@
 Covers the issue #84 deliverables: office scope, entitlement quota/soft lock,
 auto ``asset_code``/``qr_payload``, filters/pagination, detail with depreciation,
 condition/status transitions, soft archive, tenant isolation, and activity logs.
+
+The final section adds the Part A1 acceptance cases from task 4.1 (issue #87):
+AC-02 transitions for both ``damaged`` and ``under_repair``, terminal-status
+authorisation, ``office_admin`` office scope, and invalid photo uploads.
 """
 
 from __future__ import annotations
@@ -705,3 +709,183 @@ async def test_activity_log_records_attribute_and_status_changes(app_harness) ->
         "condition": "damaged",
         "operational_status": "under_maintenance",
     }
+
+
+# --------------------------------------------------------------------------- #
+# Module 06 acceptance (task 4.1, Part A1)
+# --------------------------------------------------------------------------- #
+
+ACCEPTANCE_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32 + b"\xff\xd9"
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+async def test_ac02_impaired_assets_cannot_be_available_and_move_to_maintenance(
+    app_harness,
+) -> None:
+    """AC-02: ``damaged``/``under_repair`` never become ``available``."""
+    harness = app_harness
+    _payload_, owner = await register_owner(harness)
+    _company_id, office_id, category_id = await _context(harness, owner)
+
+    for condition in ("damaged", "under_repair"):
+        asset = await _create(harness, owner, office_id, category_id)
+        endpoint = f"{ASSETS}/{asset['id']}"
+
+        impaired = await harness.client.patch(
+            endpoint,
+            json={"condition": condition},
+            headers=bearer(owner),
+        )
+        assert impaired.status_code == 200, impaired.text
+        assert impaired.json()["condition"] == condition
+        assert impaired.json()["operational_status"] == "under_maintenance"
+
+        rejected = await harness.client.patch(
+            endpoint,
+            json={"operational_status": "available"},
+            headers=bearer(owner),
+        )
+        assert rejected.status_code == 422, rejected.text
+        error = rejected.json()["error"]
+        assert error["code"] == "ASSET_CONDITION_STATUS_INVALID"
+        assert error["details"]["condition"] == condition
+        assert error["details"]["reason"] == "impaired_asset_cannot_be_available"
+
+        detail = await harness.client.get(endpoint, headers=bearer(owner))
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["operational_status"] == "under_maintenance"
+
+
+async def test_ac02_inventory_manager_cannot_set_retired_or_lost(app_harness) -> None:
+    """AC-02: terminal statuses are reserved for admin roles."""
+    harness = app_harness
+    _payload_, owner = await register_owner(harness)
+    company_id, office_id, category_id = await _context(harness, owner)
+
+    manager_email = unique_email("manager")
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.INVENTORY_MANAGER,
+        office_id=office_id,
+        email=manager_email,
+    )
+    manager = await login(harness.client, email=manager_email)
+
+    for status in ("retired", "lost"):
+        asset = await _create(harness, owner, office_id, category_id)
+        response = await harness.client.patch(
+            f"{ASSETS}/{asset['id']}",
+            json={"operational_status": status},
+            headers=bearer(manager),
+        )
+        assert response.status_code == 403, response.text
+        error = response.json()["error"]
+        assert error["code"] == "ASSET_TERMINAL_STATUS_FORBIDDEN"
+        assert error["details"]["current_role"] == "inventory_manager"
+
+        detail = await harness.client.get(f"{ASSETS}/{asset['id']}", headers=bearer(manager))
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["operational_status"] == "available"
+
+
+async def test_office_admin_is_limited_to_its_office(app_harness) -> None:
+    """The ``office_admin`` role shares the same office boundary as a manager."""
+    harness = app_harness
+    _payload_, owner = await register_owner(harness)
+    company_id, office_a, category_id = await _context(harness, owner)
+    office_b = await create_office(
+        harness.maker,
+        company_id=company_id,
+        name="Kantor Cabang",
+        code="BRANCH",
+    )
+
+    admin_email = unique_email("office-admin")
+    await create_user(
+        harness.maker,
+        company_id=company_id,
+        role=UserRole.OFFICE_ADMIN,
+        office_id=office_a,
+        email=admin_email,
+    )
+    office_admin = await login(harness.client, email=admin_email)
+
+    cross_office_create = await harness.client.post(
+        ASSETS,
+        json=_payload(office_b.id, category_id),
+        headers=bearer(office_admin),
+    )
+    assert cross_office_create.status_code == 403
+    assert cross_office_create.json()["error"]["code"] == "OFFICE_ACCESS_DENIED"
+
+    own_asset = await _create(harness, office_admin, office_a, category_id)
+    foreign_asset = await _create(
+        harness,
+        owner,
+        office_b.id,
+        category_id,
+        asset_name="Aset Kantor Cabang",
+    )
+
+    listing = await harness.client.get(ASSETS, headers=bearer(office_admin))
+    assert listing.status_code == 200, listing.text
+    assert {item["id"] for item in listing.json()["items"]} == {own_asset["id"]}
+
+    foreign = f"{ASSETS}/{foreign_asset['id']}"
+    calls = [
+        ("GET", foreign, None),
+        ("PATCH", foreign, {"asset_name": "Diubah"}),
+        ("DELETE", foreign, None),
+    ]
+    for method, url, body in calls:
+        response = await harness.client.request(
+            method, url, json=body, headers=bearer(office_admin)
+        )
+        assert response.status_code == 403, (method, response.text)
+        assert response.json()["error"]["code"] == "OFFICE_ACCESS_DENIED"
+
+    detail = await harness.client.get(f"{ASSETS}/{own_asset['id']}", headers=bearer(office_admin))
+    assert detail.status_code == 200, detail.text
+
+
+async def test_photo_upload_rejects_invalid_files_and_the_sixth_photo(
+    app_harness,
+) -> None:
+    """Task 4.1 acceptance: non-images, >5 MB, and the 5-photo cap are refused."""
+    harness = app_harness
+    _payload_, owner = await register_owner(harness)
+    _company_id, office_id, category_id = await _context(harness, owner)
+    asset = await _create(harness, owner, office_id, category_id)
+    endpoint = f"{ASSETS}/{asset['id']}/photos"
+
+    async def upload(data: bytes) -> dict:
+        response = await harness.client.post(
+            endpoint,
+            files={"file": ("gambar.jpg", data, "image/jpeg")},
+            headers=bearer(owner),
+        )
+        return response
+
+    fake_image = await upload(b"MZ\x90\x00executable")
+    assert fake_image.status_code == 422, fake_image.text
+    assert fake_image.json()["error"]["code"] == "ASSET_PHOTO_INVALID_TYPE"
+
+    empty = await upload(b"")
+    assert empty.status_code == 422, empty.text
+    assert empty.json()["error"]["code"] == "ASSET_PHOTO_EMPTY"
+
+    oversized = await upload(b"\xff\xd8\xff" + b"0" * MAX_PHOTO_BYTES)
+    assert oversized.status_code == 413, oversized.text
+    assert oversized.json()["error"]["code"] == "ASSET_PHOTO_TOO_LARGE"
+
+    assert harness.storage.objects == {}
+
+    for _ in range(5):
+        saved = await upload(ACCEPTANCE_JPEG)
+        assert saved.status_code == 201, saved.text
+
+    sixth = await upload(ACCEPTANCE_JPEG)
+    assert sixth.status_code == 409, sixth.text
+    assert sixth.json()["error"]["code"] == "ASSET_PHOTO_LIMIT_REACHED"
+    assert len(harness.storage.objects) == 5

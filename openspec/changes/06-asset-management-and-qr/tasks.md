@@ -29,3 +29,5 @@
 ## 4. Verification & Testing — `[Part A & Part B · Wave 2]`
 
 - [ ] 4.1 Tulis test pytest untuk `AC-01` (isolasi lookup QR lintas tenant, `[Part B · Dev 3]`), `AC-02` (penolakan kondisi `damaged` jadi `available`), kuota `max_assets`, dan validasi upload file invalid (`[Part A · Dev 1]`)
+  - [x] Bagian Part A1: `AC-02`, kuota `max_assets`/Soft Lock, scope kantor, dan upload file invalid
+  - [ ] Bagian Part B: `AC-01` isolasi lookup QR lintas tenant
