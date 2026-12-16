@@ -13,6 +13,7 @@ same rules apply to future importers/jobs:
 
 from __future__ import annotations
 
+import asyncio
 import enum
 import uuid
 from dataclasses import dataclass
@@ -28,18 +29,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.dependencies import OFFICE_SCOPED_ROLES, assert_office_access
 from app.core.entitlements import EntitlementService
 from app.core.errors import (
+    AppError,
     ConflictError,
     ForbiddenError,
     NotFoundError,
     ValidationFailedError,
 )
 from app.core.scoping import get_company_office
+from app.core.storage import S3Storage, StorageError
 from app.db.models import (
     Asset,
     AssetActivityLog,
     AssetCategory,
     AssetCondition,
     AssetOperationalStatus,
+    AssetPhoto,
     Office,
     User,
 )
@@ -49,11 +53,44 @@ from app.modules.assets.schemas import (
     AssetCreateRequest,
     AssetDepreciationResponse,
     AssetDetailResponse,
+    AssetPhotoResponse,
     AssetSummaryResponse,
     AssetUpdateRequest,
 )
 
 ZERO = Decimal("0.00")
+
+PHOTO_MAX_BYTES = 5 * 1024 * 1024
+PHOTO_MAX_PER_ASSET = 5
+
+
+@dataclass(frozen=True, slots=True)
+class ImageFormat:
+    """A verified image format and the extension used for its object key."""
+
+    content_type: str
+    extension: str
+
+
+JPEG = ImageFormat("image/jpeg", "jpg")
+PNG = ImageFormat("image/png", "png")
+WEBP = ImageFormat("image/webp", "webp")
+
+
+def detect_image_format(data: bytes) -> ImageFormat | None:
+    """Identify JPEG/PNG/WebP from magic bytes, never from client metadata.
+
+    Only the file header is trusted: ``Content-Type`` and the filename extension
+    are attacker-controlled and can claim an image while carrying an executable.
+    """
+    if data.startswith(b"\xff\xd8\xff"):
+        return JPEG
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return PNG
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return WEBP
+    return None
+
 
 CONDITION_STATUS_FIELDS = frozenset({"condition", "operational_status"})
 
@@ -289,9 +326,79 @@ async def _record_for_asset(session: AsyncSession, asset: Asset) -> AssetRecord:
     )
 
 
+def _photo_response(photo: AssetPhoto, url: str) -> AssetPhotoResponse:
+    return AssetPhotoResponse(
+        id=photo.id,
+        asset_id=photo.asset_id,
+        object_key=photo.object_key,
+        url=url,
+        content_type=photo.content_type,
+        file_size_bytes=photo.file_size_bytes,
+        sort_order=photo.sort_order,
+        created_at=photo.created_at,
+    )
+
+
+def _storage_unavailable(exc: StorageError) -> AppError:
+    return AppError(
+        "Penyimpanan objek tidak tersedia. Coba lagi beberapa saat lagi.",
+        status_code=502,
+        code="STORAGE_UNAVAILABLE",
+        details={"reason": str(exc)},
+    )
+
+
+async def _presign_photos(
+    storage: S3Storage,
+    photos: list[AssetPhoto],
+) -> list[AssetPhotoResponse]:
+    if not photos:
+        return []
+    try:
+        urls = await asyncio.gather(
+            *(storage.presigned_get_url(photo.object_key) for photo in photos)
+        )
+    except StorageError as exc:
+        raise _storage_unavailable(exc) from exc
+    return [_photo_response(photo, url) for photo, url in zip(photos, urls, strict=True)]
+
+
+async def _photos_for_assets(
+    session: AsyncSession,
+    storage: S3Storage,
+    *,
+    company_id: UUID,
+    asset_ids: list[UUID],
+) -> dict[UUID, list[AssetPhotoResponse]]:
+    """Load and presign every photo for the given assets in two round-trips."""
+    if not asset_ids:
+        return {}
+    photos = list(
+        await session.scalars(
+            select(AssetPhoto)
+            .where(
+                AssetPhoto.company_id == company_id,
+                AssetPhoto.asset_id.in_(asset_ids),
+            )
+            .order_by(
+                AssetPhoto.asset_id,
+                AssetPhoto.sort_order,
+                AssetPhoto.created_at,
+                AssetPhoto.id,
+            )
+        )
+    )
+    responses = await _presign_photos(storage, photos)
+    grouped: dict[UUID, list[AssetPhotoResponse]] = {}
+    for response in responses:
+        grouped.setdefault(response.asset_id, []).append(response)
+    return grouped
+
+
 def _build_summary(
     record: AssetRecord,
     *,
+    primary_photo_url: str | None = None,
     depreciation: AssetDepreciationResponse | None = None,
 ) -> AssetSummaryResponse:
     asset = record.asset
@@ -316,8 +423,7 @@ def _build_summary(
         is_depreciable=asset.is_depreciable,
         purchase_price=asset.purchase_price,
         current_book_value=snapshot.current_book_value,
-        # Photo URLs are owned by the photo upload task (2.3).
-        primary_photo_url=None,
+        primary_photo_url=primary_photo_url,
         archived_at=asset.archived_at,
         created_at=asset.created_at,
         updated_at=asset.updated_at,
@@ -327,18 +433,39 @@ def _build_summary(
 def _build_detail(
     record: AssetRecord,
     *,
+    photos: list[AssetPhotoResponse],
     depreciation: AssetDepreciationResponse | None = None,
 ) -> AssetDetailResponse:
     asset = record.asset
     snapshot = depreciation or compute_depreciation(asset)
-    summary = _build_summary(record, depreciation=snapshot)
+    summary = _build_summary(
+        record,
+        primary_photo_url=photos[0].url if photos else None,
+        depreciation=snapshot,
+    )
     return AssetDetailResponse(
         **summary.model_dump(),
         description=asset.description,
         warranty_expiration=asset.warranty_expiration,
         depreciation=snapshot,
-        photos=[],
+        photos=photos,
     )
+
+
+async def _detail_for_asset(
+    session: AsyncSession,
+    storage: S3Storage,
+    *,
+    asset: Asset,
+) -> AssetDetailResponse:
+    record = await _record_for_asset(session, asset)
+    grouped = await _photos_for_assets(
+        session,
+        storage,
+        company_id=asset.company_id,
+        asset_ids=[asset.id],
+    )
+    return _build_detail(record, photos=grouped.get(asset.id, []))
 
 
 async def _assert_office_filter(
@@ -356,6 +483,7 @@ async def list_assets(
     session: AsyncSession,
     *,
     actor: User,
+    storage: S3Storage,
     limit: int,
     offset: int,
     search: str | None = None,
@@ -448,6 +576,12 @@ async def list_assets(
         )
     ).all()
 
+    photos_by_asset = await _photos_for_assets(
+        session,
+        storage,
+        company_id=company_id,
+        asset_ids=[asset.id for asset, *_ in rows],
+    )
     items = [
         _build_summary(
             AssetRecord(
@@ -455,7 +589,10 @@ async def list_assets(
                 home_office_name=home_name,
                 current_office_name=current_name,
                 category_name=category_name,
-            )
+            ),
+            primary_photo_url=(
+                photos[0].url if (photos := photos_by_asset.get(asset.id)) else None
+            ),
         )
         for asset, home_name, current_name, category_name in rows
     ]
@@ -467,9 +604,10 @@ async def get_asset(
     *,
     actor: User,
     asset_id: UUID,
+    storage: S3Storage,
 ) -> AssetDetailResponse:
     asset = await _load_asset(session, actor=actor, asset_id=asset_id)
-    return _build_detail(await _record_for_asset(session, asset))
+    return await _detail_for_asset(session, storage, asset=asset)
 
 
 async def create_asset(
@@ -580,7 +718,7 @@ async def create_asset(
         current_office_name=office.name,
         category_name=category.name,
     )
-    return _build_detail(record)
+    return _build_detail(record, photos=[])
 
 
 async def update_asset(
@@ -588,6 +726,7 @@ async def update_asset(
     *,
     actor: User,
     asset_id: UUID,
+    storage: S3Storage,
     payload: AssetUpdateRequest,
 ) -> AssetDetailResponse:
     company_id = _company_id(actor)
@@ -722,7 +861,7 @@ async def update_asset(
     if attribute_changes or status_changes:
         await session.flush()
 
-    return _build_detail(await _record_for_asset(session, asset))
+    return await _detail_for_asset(session, storage, asset=asset)
 
 
 async def archive_asset(
@@ -730,11 +869,12 @@ async def archive_asset(
     *,
     actor: User,
     asset_id: UUID,
+    storage: S3Storage,
 ) -> AssetDetailResponse:
     asset = await _load_asset(session, actor=actor, asset_id=asset_id)
 
     if asset.archived_at is not None:
-        return _build_detail(await _record_for_asset(session, asset))
+        return await _detail_for_asset(session, storage, asset=asset)
 
     if asset.operational_status is AssetOperationalStatus.BORROWED:
         raise ConflictError(
@@ -760,13 +900,161 @@ async def archive_asset(
         description="Aset diarsipkan (soft delete).",
     )
     await session.flush()
-    return _build_detail(await _record_for_asset(session, asset))
+    return await _detail_for_asset(session, storage, asset=asset)
+
+
+async def add_asset_photo(
+    session: AsyncSession,
+    *,
+    actor: User,
+    asset_id: UUID,
+    storage: S3Storage,
+    data: bytes,
+) -> AssetPhotoResponse:
+    """Validate and store one JPEG/PNG/WebP photo for an asset."""
+    asset = await _load_asset(session, actor=actor, asset_id=asset_id)
+    if asset.archived_at is not None:
+        raise ConflictError(
+            "Foto tidak dapat diunggah ke aset yang sudah diarsipkan.",
+            code="ASSET_ARCHIVED",
+            details={"asset_id": str(asset.id)},
+        )
+
+    size = len(data)
+    if size == 0:
+        raise ValidationFailedError("File foto kosong.", code="ASSET_PHOTO_EMPTY")
+    if size > PHOTO_MAX_BYTES:
+        raise AppError(
+            "Ukuran foto melebihi batas 5 MB.",
+            status_code=413,
+            code="ASSET_PHOTO_TOO_LARGE",
+            details={"max_bytes": PHOTO_MAX_BYTES, "size_bytes": size},
+        )
+
+    image_format = detect_image_format(data)
+    if image_format is None:
+        raise ValidationFailedError(
+            "Format foto harus JPEG, PNG, atau WebP.",
+            code="ASSET_PHOTO_INVALID_TYPE",
+            details={"allowed": [JPEG.content_type, PNG.content_type, WEBP.content_type]},
+        )
+
+    photo_id = uuid.uuid4()
+    object_key = f"{asset.company_id}/assets/{asset.id}/{photo_id}.{image_format.extension}"
+    try:
+        await storage.upload(
+            object_key,
+            data,
+            content_type=image_format.content_type,
+        )
+    except StorageError as exc:
+        raise _storage_unavailable(exc) from exc
+
+    # Serialise the "at most 5 photos" check on the parent asset row. The
+    # object is already uploaded so this lock is held only for DB work; if the
+    # limit is hit we compensate by deleting the orphaned object.
+    await session.execute(select(Asset.id).where(Asset.id == asset.id).with_for_update())
+    existing_orders = list(
+        await session.scalars(
+            select(AssetPhoto.sort_order).where(
+                AssetPhoto.company_id == asset.company_id,
+                AssetPhoto.asset_id == asset.id,
+            )
+        )
+    )
+    existing = len(existing_orders)
+    if existing >= PHOTO_MAX_PER_ASSET:
+        try:
+            await storage.delete(object_key)
+        except StorageError:
+            pass
+        raise ConflictError(
+            "Aset sudah memiliki 5 foto. Hapus salah satu foto sebelum mengunggah yang baru.",
+            code="ASSET_PHOTO_LIMIT_REACHED",
+            details={
+                "max_photos": PHOTO_MAX_PER_ASSET,
+                "current_photos": existing,
+            },
+        )
+
+    photo = AssetPhoto(
+        id=photo_id,
+        company_id=asset.company_id,
+        asset_id=asset.id,
+        object_key=object_key,
+        content_type=image_format.content_type,
+        file_size_bytes=size,
+        sort_order=(max(existing_orders) + 1 if existing_orders else 0),
+        uploaded_by_user_id=actor.id,
+    )
+    session.add(photo)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        try:
+            await storage.delete(object_key)
+        except StorageError:
+            pass
+        raise ConflictError(
+            "Foto aset gagal disimpan.",
+            code="ASSET_PHOTO_CONFLICT",
+        ) from exc
+    await session.refresh(photo)
+
+    responses = await _presign_photos(storage, [photo])
+    return responses[0]
+
+
+async def delete_asset_photo(
+    session: AsyncSession,
+    *,
+    actor: User,
+    asset_id: UUID,
+    photo_id: UUID,
+    storage: S3Storage,
+) -> None:
+    """Delete one photo from object storage and the database."""
+    asset = await _load_asset(session, actor=actor, asset_id=asset_id)
+    if asset.archived_at is not None:
+        raise ConflictError(
+            "Foto aset yang sudah diarsipkan tidak dapat dihapus.",
+            code="ASSET_ARCHIVED",
+            details={"asset_id": str(asset.id)},
+        )
+
+    photo = await session.scalar(
+        select(AssetPhoto).where(
+            AssetPhoto.id == photo_id,
+            AssetPhoto.asset_id == asset.id,
+            AssetPhoto.company_id == asset.company_id,
+        )
+    )
+    if photo is None:
+        raise NotFoundError(
+            "Foto aset tidak ditemukan.",
+            code="ASSET_PHOTO_NOT_FOUND",
+        )
+
+    # Delete the object first so a failure cannot leave a DB row pointing at a
+    # missing object.
+    try:
+        await storage.delete(photo.object_key)
+    except StorageError as exc:
+        raise _storage_unavailable(exc) from exc
+
+    await session.delete(photo)
+    await session.flush()
 
 
 __all__ = [
     "AssetRecord",
+    "PHOTO_MAX_BYTES",
+    "PHOTO_MAX_PER_ASSET",
+    "add_asset_photo",
     "archive_asset",
     "create_asset",
+    "delete_asset_photo",
+    "detect_image_format",
     "get_asset",
     "list_assets",
     "update_asset",
