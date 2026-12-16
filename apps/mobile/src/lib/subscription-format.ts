@@ -1,9 +1,9 @@
 /**
- * Pure display helpers for subscription billing (module 04, tasks 3.2/3.3).
+ * Pure display helpers for the Subscription Management screen (task 3.2).
  *
  * Everything here is framework-free (no React Native, no API client) so the
  * quota math, currency/date formatting, and tier comparison can be unit tested
- * in Node. Shared by the tenant Subscription screen and the Super Admin console.
+ * in Node. Screens import these helpers to keep the JSX declarative.
  */
 
 import {
@@ -157,7 +157,7 @@ export function formatDate(iso: string | null | undefined): string {
   return `${date.getUTCDate()} ${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
-/** `1 Des 2026 – 31 Des 2026`, tolerating a missing start or end. */
+/** `1 Jan 2026 – 31 Jan 2026`, tolerating a missing start or end. */
 export function formatDateRange(
   start: string | null | undefined,
   end: string | null | undefined,
@@ -248,7 +248,7 @@ export function periodSummary(
   return "Belum ada periode langganan aktif.";
 }
 
-/** Next tier above `currentCode`, if any. */
+/** Recommendation shown on the primary upgrade CTA ("upgrade terbaik"). */
 export function nextPlanCode(currentCode: string): PlanCode | null {
   const next = planRank(currentCode) + 1;
   return next < PLAN_ORDER.length ? PLAN_ORDER[next] : null;
