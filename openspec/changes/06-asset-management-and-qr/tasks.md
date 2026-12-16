@@ -16,7 +16,7 @@
 - [x] 2.1 Implementasi `ConditionStatusValidator` terpusat untuk menegakkan matriks kondisi vs status serta aturan role untuk `retired`/`lost`
 - [x] 2.2 Implementasi CRUD `assets` (validasi kuota `max_assets`, scope `office_admin`/`inventory_manager` ke kantornya, soft archive, auto-generate `asset_code` & `qr_payload`, pencarian/filter/pagination)
 - [x] 2.3 Implementasi endpoint upload/hapus foto aset (validasi magic bytes, maks 5 MB, maks 5 foto, S3/MinIO)
-- [ ] 2.4 Implementasi layanan pencatat `asset_activity_logs` otomatis pada setiap mutasi aset
+- [x] 2.4 Implementasi layanan pencatat `asset_activity_logs` otomatis pada setiap mutasi aset
 - [ ] 2.5 Implementasi endpoint lookup QR `GET /api/v1/assets/by-qr/{payload}` dengan isolasi tenant RLS (`[Part B · Dev 3]`)
 
 ## 3. Mobile Screens (`apps/mobile`) — `[Part A: 3.1–3.3 · Dev 1 | Part B: 3.4 · Dev 3]`

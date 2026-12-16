@@ -363,6 +363,31 @@ JPEG/PNG/WebP, magic bytes yang mengalahkan nama/`Content-Type` palsu, batas
 ukuran tepat 5 MB dan di atasnya, batas 5 foto, hapus objek + row, presigned URL
 di detail/list, scope kantor, isolasi tenant, serta penolakan pada aset arsip.
 
+## Activity Log Aset Append-Only (task 2.4)
+
+`app/modules/assets/activity_log.py` menjadi satu-satunya penulis tabel
+`asset_activity_logs`. Modul ini hanya menyediakan `record_activity()` (insert)
+dan `list_activity_logs()` (read); tidak ada helper update maupun delete.
+
+| Aksi | Kapan dicatat | `old_values` / `new_values` |
+| --- | --- | --- |
+| `ASSET_CREATED` | Aset baru disimpan | `new_values`: snapshot atribut aset |
+| `ASSET_UPDATED` | PATCH mengubah atribut selain kondisi/status | hanya field yang berubah |
+| `ASSET_CONDITION_STATUS_CHANGED` | PATCH mengubah `condition`/`operational_status` | kondisi & status final |
+| `ASSET_PHOTO_ADDED` | Foto berhasil diunggah | `new_values`: `photo_id`, `object_key`, `content_type`, `file_size_bytes`, `sort_order` |
+| `ASSET_PHOTO_DELETED` | Foto dihapus | `old_values`: metadata foto yang dihapus |
+| `ASSET_ARCHIVED` | Aset diarsipkan (soft delete) | — |
+
+`GET /assets/{asset_id}/activity-logs?limit=&offset=` mengembalikan envelope
+pagination standar, urut terbaru dulu, dengan `actor_user_id` dan `actor_name`.
+Endpoint ini hanya `GET`; `PATCH`/`DELETE` ke path tersebut mengembalikan `405`.
+Akses memakai scope kantor dan isolasi tenant yang sama dengan detail aset, dan
+riwayat aset yang sudah diarsipkan tetap dapat dibaca.
+
+Test live ada di `tests/test_asset_activity_logs.py` (8 kasus) dan mencakup log
+create/update/kondisi/arsip, log upload/hapus foto, atribusi aktor, pagination
+terbaru-dulu, endpoint read-only, scope kantor, dan isolasi tenant.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
