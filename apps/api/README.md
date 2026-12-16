@@ -281,6 +281,28 @@ Integrasi test live ada di `tests/test_notifications.py` dan mencakup isolasi
 antar-pengguna/tenant, pagination + filter, idempotensi mark-read, dan
 mark-all-read yang tidak menyentuh inbox pengguna lain.
 
+## Validasi Kondisi vs Status Aset (task 2.1)
+
+`app/modules/assets/condition_status.py` memusatkan state machine PRD Bagian 13
+agar CRUD aset, alur peminjaman, dan importer tidak pernah menulis kombinasi
+`condition`/`operational_status` yang bertentangan. Endpoint aset (task 2.2)
+memakai `ConditionStatusValidator.resolve()` untuk edit dan `validate_create()`
+untuk aset baru; keduanya mengembalikan `AssetStatusDecision` (pasangan final
+yang harus disimpan).
+
+| Aturan | Perilaku |
+| --- | --- |
+| `damaged`/`under_repair` + `available` | Ditolak `422 ASSET_CONDITION_STATUS_INVALID`. |
+| `under_repair` + `borrowed` | Ditolak `422 ASSET_CONDITION_STATUS_INVALID` (matriks Bagian 13). |
+| Aset `available` dilaporkan `damaged`/`under_repair` | `operational_status` otomatis menjadi `under_maintenance` (`auto_maintenance=true`). |
+| Aset `borrowed` diubah manual menjadi `available` | Ditolak `409 ASSET_BORROWED_RETURN_REQUIRED`; pengembalian wajib lewat alur peminjaman. |
+| Set/reaktivasi `retired`/`lost` oleh `inventory_manager` | Ditolak `403 ASSET_TERMINAL_STATUS_FORBIDDEN`; hanya `office_admin`, `company_admin`, `company_owner`. |
+| `damaged` + `borrowed` (inspeksi pengembalian) | Diizinkan; status tetap `borrowed` sampai check-in. |
+
+Unit test murni tanpa database ada di `tests/test_asset_condition_status.py`
+(33 kasus) dan mencakup pembuatan aset, transisi otomatis, penolakan 409/422,
+serta matriks role status terminal.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:

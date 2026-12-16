@@ -13,7 +13,7 @@
 
 ## 2. Backend Services & Endpoints (`apps/api`) — `[Part A: 2.1–2.4 · Dev 1 | Part B: 2.5 · Dev 3]`
 
-- [ ] 2.1 Implementasi `ConditionStatusValidator` terpusat untuk menegakkan matriks kondisi vs status serta aturan role untuk `retired`/`lost`
+- [x] 2.1 Implementasi `ConditionStatusValidator` terpusat untuk menegakkan matriks kondisi vs status serta aturan role untuk `retired`/`lost`
 - [ ] 2.2 Implementasi CRUD `assets` (validasi kuota `max_assets`, scope `office_admin`/`inventory_manager` ke kantornya, soft archive, auto-generate `asset_code` & `qr_payload`, pencarian/filter/pagination)
 - [ ] 2.3 Implementasi endpoint upload/hapus foto aset (validasi magic bytes, maks 5 MB, maks 5 foto, S3/MinIO)
 - [ ] 2.4 Implementasi layanan pencatat `asset_activity_logs` otomatis pada setiap mutasi aset
