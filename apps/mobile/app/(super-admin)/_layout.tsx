@@ -21,6 +21,8 @@ export default function SuperAdminLayout() {
   return (
     <Stack screenOptions={{ headerShown: true, headerBackTitle: "Kembali" }}>
       <Stack.Screen name="companies" options={{ title: "Perusahaan Tenant" }} />
+      <Stack.Screen name="companies/[id]" options={{ title: "Detail Subscription" }} />
+      <Stack.Screen name="plans" options={{ title: "Konfigurasi Paket" }} />
     </Stack>
   );
 }
