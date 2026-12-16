@@ -59,10 +59,42 @@ class FakeEmailAdapter:
 
 
 @dataclass
+class FakeStorage:
+    """In-memory stand-in for ``S3Storage`` used by integration tests."""
+
+    objects: dict[str, bytes] = field(default_factory=dict)
+    content_types: dict[str, str] = field(default_factory=dict)
+    deleted: list[str] = field(default_factory=list)
+
+    async def upload(
+        self,
+        key: str,
+        data: bytes,
+        *,
+        content_type: str = "application/octet-stream",
+    ) -> str:
+        self.objects[key] = data
+        self.content_types[key] = content_type
+        return key
+
+    async def delete(self, key: str) -> None:
+        self.objects.pop(key, None)
+        self.content_types.pop(key, None)
+        self.deleted.append(key)
+
+    async def presigned_get_url(self, key: str, *, expires_in: int = 3600) -> str:
+        return f"https://storage.test/{key}?expires={expires_in}"
+
+    async def healthcheck(self) -> bool:
+        return True
+
+
+@dataclass
 class AppHarness:
     client: httpx.AsyncClient
     email: FakeEmailAdapter
     maker: async_sessionmaker[AsyncSession]
+    storage: FakeStorage = field(default_factory=FakeStorage)
 
 
 def unique_email(prefix: str = "user") -> str:
@@ -281,6 +313,7 @@ __all__ = [
     "AUTH",
     "AppHarness",
     "FakeEmailAdapter",
+    "FakeStorage",
     "PASSWORD",
     "bearer",
     "create_notification",

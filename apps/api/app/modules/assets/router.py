@@ -14,6 +14,7 @@ from app.core.pagination import (
     PaginationParams,
     pagination_params,
 )
+from app.core.storage import S3Storage, get_storage
 from app.db.models import (
     AssetCondition,
     AssetOperationalStatus,
@@ -45,6 +46,8 @@ TenantAssetActor = Annotated[
     ),
 ]
 
+StorageDep = Annotated[S3Storage, Depends(get_storage)]
+
 
 def _not_implemented() -> AppError:
     return AppError(
@@ -62,6 +65,7 @@ def _not_implemented() -> AppError:
 async def list_assets(
     actor: TenantAssetActor,
     session: TenantSession,
+    storage: StorageDep,
     pagination: Annotated[PaginationParams, Depends(pagination_params)],
     search: str | None = Query(default=None),
     home_office_id: UUID | None = Query(default=None),
@@ -74,6 +78,7 @@ async def list_assets(
     items, total = await service.list_assets(
         session,
         actor=actor,
+        storage=storage,
         limit=pagination.limit,
         offset=pagination.offset,
         search=search,
@@ -129,8 +134,14 @@ async def get_asset(
     asset_id: Annotated[UUID, Path(description="Asset id")],
     actor: TenantAssetActor,
     session: TenantSession,
+    storage: StorageDep,
 ) -> AssetDetailResponse:
-    return await service.get_asset(session, actor=actor, asset_id=asset_id)
+    return await service.get_asset(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        storage=storage,
+    )
 
 
 @router.patch(
@@ -143,11 +154,13 @@ async def update_asset(
     payload: AssetUpdateRequest,
     actor: TenantAssetActor,
     session: TenantSession,
+    storage: StorageDep,
 ) -> AssetDetailResponse:
     return await service.update_asset(
         session,
         actor=actor,
         asset_id=asset_id,
+        storage=storage,
         payload=payload,
     )
 
@@ -161,8 +174,14 @@ async def archive_asset(
     asset_id: Annotated[UUID, Path(description="Asset id")],
     actor: TenantAssetActor,
     session: TenantSession,
+    storage: StorageDep,
 ) -> AssetDetailResponse:
-    return await service.archive_asset(session, actor=actor, asset_id=asset_id)
+    return await service.archive_asset(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        storage=storage,
+    )
 
 
 @router.get(
@@ -188,10 +207,20 @@ async def list_asset_activity_logs(
 async def upload_asset_photo(
     asset_id: Annotated[UUID, Path(description="Asset id")],
     file: Annotated[UploadFile, File(...)],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
+    storage: StorageDep,
 ) -> AssetPhotoResponse:
-    raise _not_implemented()
+    # Read one byte past the limit so oversized uploads are rejected without
+    # buffering an arbitrarily large body.
+    data = await file.read(service.PHOTO_MAX_BYTES + 1)
+    return await service.add_asset_photo(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        storage=storage,
+        data=data,
+    )
 
 
 @router.delete(
@@ -202,10 +231,18 @@ async def upload_asset_photo(
 async def delete_asset_photo(
     asset_id: Annotated[UUID, Path(description="Asset id")],
     photo_id: Annotated[UUID, Path(description="Photo id")],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
+    storage: StorageDep,
 ) -> MessageResponse:
-    raise _not_implemented()
+    await service.delete_asset_photo(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        photo_id=photo_id,
+        storage=storage,
+    )
+    return MessageResponse(message="Foto aset berhasil dihapus.")
 
 
 __all__ = ["router"]

@@ -30,8 +30,9 @@ from app.core.database import get_bypass_rls_db, get_db_session
 from app.core.dependencies import CurrentUser, get_current_tenant_db
 from app.core.email import get_email_adapter
 from app.core.rate_limit import reset_rate_limits
+from app.core.storage import get_storage
 from app.main import create_app
-from tests.support import AppHarness, FakeEmailAdapter
+from tests.support import AppHarness, FakeEmailAdapter, FakeStorage
 
 API_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH_DB = "asset_track_members_test"
@@ -102,6 +103,7 @@ async def app_harness() -> AsyncIterator[AppHarness]:
             autoflush=False,
         )
         email = FakeEmailAdapter()
+        storage = FakeStorage()
 
         async def override_bypass() -> AsyncIterator[AsyncSession]:
             async with maker() as session:
@@ -131,13 +133,19 @@ async def app_harness() -> AsyncIterator[AppHarness]:
         app.dependency_overrides[get_db_session] = override_db
         app.dependency_overrides[get_current_tenant_db] = override_tenant
         app.dependency_overrides[get_email_adapter] = lambda: email
+        app.dependency_overrides[get_storage] = lambda: storage
         reset_rate_limits()
 
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(
             transport=transport, base_url="http://testserver"
         ) as client:
-            yield AppHarness(client=client, email=email, maker=maker)
+            yield AppHarness(
+                client=client,
+                email=email,
+                maker=maker,
+                storage=storage,
+            )
 
         app.dependency_overrides.clear()
     finally:

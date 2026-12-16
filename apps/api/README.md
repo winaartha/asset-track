@@ -331,12 +331,37 @@ Aturan tambahan:
 - Untuk aset `is_depreciable=true`, `purchase_date`, `purchase_price`, dan
   `useful_life_months` wajib diisi (`422 ASSET_DEPRECIATION_FIELDS_REQUIRED`);
   nilai residu tidak boleh melebihi harga perolehan.
-- URL foto masih diisi oleh task 2.3; response CRUD saat ini mengembalikan
-  `photos: []` dan `primary_photo_url: null`.
+- URL foto diisi oleh endpoint task 2.3; `GET /assets` mengembalikan
+  `primary_photo_url` dan `GET /assets/{asset_id}` mengembalikan seluruh
+  `photos` beserta presigned URL.
 
 Test live ada di `tests/test_assets.py` (18 kasus) dan mencakup kuota/Soft Lock,
 scope kantor, isolasi tenant, auto code, filter/pagination, soft archive,
 transisi kondisi/status, penyusutan, dan activity log.
+
+## Foto Aset (task 2.3)
+
+`POST /assets/{asset_id}/photos` dan `DELETE /assets/{asset_id}/photos/{photo_id}`
+mengelola maksimal 5 foto per aset di object storage S3/MinIO. Adapter
+`S3Storage` diakses lewat dependency `get_storage` agar test dapat menggantinya
+dengan `FakeStorage` tanpa MinIO.
+
+| Aturan | Perilaku |
+| --- | --- |
+| Format file | Hanya JPEG/PNG/WebP. Tipe ditentukan dari **magic bytes**, bukan ekstensi atau `Content-Type` klien; file lain ditolak `422 ASSET_PHOTO_INVALID_TYPE`. |
+| Ukuran file | Maksimal `5 MB` (`5242880` byte); file lebih besar ditolak `413 ASSET_PHOTO_TOO_LARGE`. |
+| Jumlah foto | Maksimal 5 foto per aset; unggahan ke-6 ditolak `409 ASSET_PHOTO_LIMIT_REACHED`. |
+| Object key | `{company_id}/assets/{asset_id}/{uuid}.{jpg\|png\|webp}` dengan `Content-Type` hasil deteksi magic bytes. |
+| Response | Metadata foto + `url` presigned. `GET /assets/{asset_id}` mengembalikan semua `photos` dan `primary_photo_url`; `GET /assets` mengisi `primary_photo_url` tiap item. |
+| Hapus | Objek S3 dihapus lebih dulu, lalu row `asset_photos`; foto milik aset lain atau tidak ada → `404 ASSET_PHOTO_NOT_FOUND`. |
+| Aset arsip | Unggah/hapus foto pada aset dengan `archived_at` terisi ditolak `409 ASSET_ARCHIVED`. |
+| Scope | Scope kantor (`office_admin`/`inventory_manager`) dan isolasi tenant sama dengan CRUD aset. |
+| Storage gagal | Kegagalan S3/MinIO dikembalikan sebagai `502 STORAGE_UNAVAILABLE`. |
+
+Test live ada di `tests/test_asset_photos.py` (11 kasus) dan mencakup unggah
+JPEG/PNG/WebP, magic bytes yang mengalahkan nama/`Content-Type` palsu, batas
+ukuran tepat 5 MB dan di atasnya, batas 5 foto, hapus objek + row, presigned URL
+di detail/list, scope kantor, isolasi tenant, serta penolakan pada aset arsip.
 
 ## Format Error & Pagination
 
