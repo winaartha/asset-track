@@ -36,8 +36,8 @@ from app.core.entitlements import EntitlementService
 from app.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from app.db.models import Subscription, SubscriptionPlan
 from app.modules.subscriptions.notifications import (
+    CoreNotificationDispatcher,
     NotificationDispatcher,
-    NullNotificationDispatcher,
 )
 from app.modules.subscriptions.service import BILLING_PERIOD_DAYS, FREE_PLAN_CODE
 
@@ -116,7 +116,7 @@ async def begin_past_due(
     subscription is already ``past_due`` is idempotent (the deadline is kept).
     """
     timestamp = now or datetime.now(UTC)
-    notifier = dispatcher or NullNotificationDispatcher()
+    notifier = dispatcher or CoreNotificationDispatcher(session)
     subscription = await _locked_subscription(session, company_id=company_id)
 
     plan = await session.get(SubscriptionPlan, subscription.plan_id)
@@ -221,7 +221,7 @@ async def run_billing_cycle(
     the clock without waiting seven days.
     """
     timestamp = now or datetime.now(UTC)
-    notifier = dispatcher or NullNotificationDispatcher()
+    notifier = dispatcher or CoreNotificationDispatcher(session)
     report = BillingCycleReport(evaluated_at=timestamp)
 
     free_plan = await session.scalar(
