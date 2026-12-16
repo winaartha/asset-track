@@ -303,6 +303,41 @@ Unit test murni tanpa database ada di `tests/test_asset_condition_status.py`
 (33 kasus) dan mencakup pembuatan aset, transisi otomatis, penolakan 409/422,
 serta matriks role status terminal.
 
+## CRUD Aset Tetap (task 2.2)
+
+`app/modules/assets/service.py` mengimplementasikan registry aset dengan
+scope tenant + kantor. Semua endpoint memakai `TenantAssetActor` (owner,
+company admin, office admin, inventory manager) dan `TenantSession` yang
+membatasi data lewat RLS.
+
+| Endpoint | Keterangan |
+| --- | --- |
+| `GET /assets` | Daftar aset dengan `search` (kode, nama, serial, merek, model), filter `home_office_id`, `current_office_id`, `category_id`, `condition`, `operational_status`, `include_archived`, serta `limit`/`offset`. |
+| `POST /assets` | Membuat aset baru. Menjalankan `EntitlementService.ensure_can_create(company_id, "assets")` (kuota `max_assets` + Soft Lock), memvalidasi kantor/kategori, dan mencatat `ASSET_CREATED`. |
+| `GET /assets/{asset_id}` | Detail aset lengkap dengan nama kantor/kategori dan snapshot penyusutan straight-line pro-rata harian. |
+| `PATCH /assets/{asset_id}` | Update parsial atribut/finansial/kondisi/status lewat `ConditionStatusValidator`; perubahan tercatat sebagai `ASSET_UPDATED` dan/atau `ASSET_CONDITION_STATUS_CHANGED`. |
+| `DELETE /assets/{asset_id}` | Soft archive (`archived_at`) dan log `ASSET_ARCHIVED`; aset `borrowed` ditolak `409 ASSET_BORROWED_CANNOT_ARCHIVE`. |
+
+Aturan tambahan:
+
+- `current_office_id` selalu diisi sama dengan `home_office_id` saat aset dibuat.
+- `asset_code` dibuat otomatis `AST-{OFFICE_CODE}-{4_DIGIT_SEQ}` bila kosong;
+  kode manual dinormalisasi ke huruf besar dan konflik dengan aset aktif
+  menghasilkan `409 ASSET_CODE_TAKEN`.
+- `qr_payload` selalu `assettrack://assets/{asset_id}`.
+- `office_admin`/`inventory_manager` hanya dapat membuat aset di kantornya dan
+  hanya melihat/mengubah aset yang `home_office_id` atau `current_office_id`-nya
+  kantor tersebut.
+- Untuk aset `is_depreciable=true`, `purchase_date`, `purchase_price`, dan
+  `useful_life_months` wajib diisi (`422 ASSET_DEPRECIATION_FIELDS_REQUIRED`);
+  nilai residu tidak boleh melebihi harga perolehan.
+- URL foto masih diisi oleh task 2.3; response CRUD saat ini mengembalikan
+  `photos: []` dan `primary_photo_url: null`.
+
+Test live ada di `tests/test_assets.py` (18 kasus) dan mencakup kuota/Soft Lock,
+scope kantor, isolasi tenant, auto code, filter/pagination, soft archive,
+transisi kondisi/status, penyusutan, dan activity log.
+
 ## Format Error & Pagination
 
 Semua error API memakai envelope baku:
