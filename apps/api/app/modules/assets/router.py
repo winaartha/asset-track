@@ -1,4 +1,4 @@
-"""Contract-first router skeleton for ``/api/v1/assets/*`` (module 06)."""
+"""Asset registry and QR routes for ``/api/v1/assets/*`` (module 06)."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from app.db.models import (
     User,
     UserRole,
 )
+from app.modules.assets import service
 from app.modules.assets.schemas import (
     AssetActivityLogResponse,
     AssetCreateRequest,
@@ -59,8 +60,8 @@ def _not_implemented() -> AppError:
     summary="Daftar aset tetap perusahaan dengan filter dan pagination",
 )
 async def list_assets(
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
     pagination: Annotated[PaginationParams, Depends(pagination_params)],
     search: str | None = Query(default=None),
     home_office_id: UUID | None = Query(default=None),
@@ -70,7 +71,25 @@ async def list_assets(
     operational_status: AssetOperationalStatus | None = Query(default=None),
     include_archived: bool = Query(default=False),
 ) -> PaginatedResponse[AssetSummaryResponse]:
-    raise _not_implemented()
+    items, total = await service.list_assets(
+        session,
+        actor=actor,
+        limit=pagination.limit,
+        offset=pagination.offset,
+        search=search,
+        home_office_id=home_office_id,
+        current_office_id=current_office_id,
+        category_id=category_id,
+        condition=condition,
+        operational_status=operational_status,
+        include_archived=include_archived,
+    )
+    return PaginatedResponse[AssetSummaryResponse](
+        items=items,
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 # Registered before `/{asset_id}` so `/by-qr/...` matches `assettrack://assets/<uuid>`.
@@ -95,10 +114,10 @@ async def get_asset_by_qr(
 )
 async def create_asset(
     payload: AssetCreateRequest,
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
 ) -> AssetDetailResponse:
-    raise _not_implemented()
+    return await service.create_asset(session, actor=actor, payload=payload)
 
 
 @router.get(
@@ -108,10 +127,10 @@ async def create_asset(
 )
 async def get_asset(
     asset_id: Annotated[UUID, Path(description="Asset id")],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
 ) -> AssetDetailResponse:
-    raise _not_implemented()
+    return await service.get_asset(session, actor=actor, asset_id=asset_id)
 
 
 @router.patch(
@@ -122,10 +141,15 @@ async def get_asset(
 async def update_asset(
     asset_id: Annotated[UUID, Path(description="Asset id")],
     payload: AssetUpdateRequest,
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
 ) -> AssetDetailResponse:
-    raise _not_implemented()
+    return await service.update_asset(
+        session,
+        actor=actor,
+        asset_id=asset_id,
+        payload=payload,
+    )
 
 
 @router.delete(
@@ -135,10 +159,10 @@ async def update_asset(
 )
 async def archive_asset(
     asset_id: Annotated[UUID, Path(description="Asset id")],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    actor: TenantAssetActor,
+    session: TenantSession,
 ) -> AssetDetailResponse:
-    raise _not_implemented()
+    return await service.archive_asset(session, actor=actor, asset_id=asset_id)
 
 
 @router.get(
