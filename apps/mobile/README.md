@@ -217,7 +217,7 @@ kembali.
 | Slot | Route | Isi |
 |---|---|---|
 | Home | `(tabs)/home.tsx` | Sapaan, nama perusahaan/kantor dari `/auth/me`, badge role, akses cepat |
-| Aset | `(tabs)/assets.tsx` | Placeholder registry aset (modul 06) |
+| Aset | `(tabs)/assets.tsx` | Asset List dengan pencarian, filter kantor/kategori/kondisi/status, kartu dual-badge, dan pagination |
 | **QR FAB** | `(app)/scan.tsx` | Tombol tengah elevated, membuka scanner modal (kamera menyusul di modul 06) |
 | Pinjam | `(tabs)/borrowings.tsx` | Placeholder peminjaman (modul 08) |
 | Menu | `(tabs)/more.tsx` | Direktori role-aware seluruh area tenant |
@@ -282,6 +282,30 @@ Aturan UI (backend tetap sumber kebenaran):
 
 Pemilihan kantor memakai endpoint read-only `GET /api/v1/offices`; CRUD kantor
 penuh akan dibangun pada modul `05-organization-and-offices`.
+
+Route `(app)` juga memuat `assets/new.tsx` sebagai placeholder form tambah
+aset (task `3.2`) agar tombol tambah pada Asset List tidak berakhir di 404.
+
+## Asset List (task 3.1)
+
+`app/(app)/(tabs)/assets.tsx` mengganti placeholder tab **Aset** dengan
+registry aset dari `GET /api/v1/assets`:
+
+| Bagian | Implementasi |
+|---|---|
+| Daftar + pagination | `useAssetList()` (`useInfiniteQuery`, 20 aset/halaman) memanggil `GET /assets` dengan `limit`/`offset`; `onEndReached` memuat halaman berikutnya dan pull-to-refresh memuat ulang |
+| Pencarian | `TextField` mengirim `search` (nama, kode, nomor seri, merek, model) saat Enter |
+| Filter chip | Baris chip horizontal untuk kantor (`home_office_id`), kategori (`category_id`), kondisi fisik (`condition`), dan status operasional (`operational_status`); `FilterChipRow` menjaga touch target 44px. Chip kantor disembunyikan untuk `inventory_manager` karena scope-nya satu kantor dan endpoint direktori kantor tidak tersedia untuk role tersebut |
+| Kartu aset | `AssetCard` menampilkan thumbnail, nama, kode + kategori `JetBrains Mono`, nilai buku `tabular-nums`, badge kondisi ber-titik solid dan badge status terpisah, serta baris `Milik: <home_office> → Lokasi saat ini: <current_office>` |
+| Kuota & Soft Lock | `useSubscriptionState()` dipetakan oleh `assetLockFromSubscription()`; saat `soft_locked` atau `max_assets` habis, tombol tambah dinonaktifkan dan `EntitlementLockBanner` menjelaskan batasnya dengan tautan ke layar Langganan. Daftar aset lama tetap dapat dibaca |
+| State wajib | `LoadingState` (skeleton), `EmptyState` (kosong / filter tidak cocok), `ErrorState` (gagal muat + retry), `EntitlementLockBanner` (kuota/Soft Lock), serta indikator halaman berikutnya dan error parsial di footer |
+
+Helper murni di `src/lib/asset-format.ts` (badge fallback, format nilai buku,
+baris kepemilikan, pemetaan filter ke query, dan lock kuota) diuji Node di
+`tests/asset-format.test.ts`. Endpoint `GET /company/categories` kini dapat
+dibaca semua role tenant agar chip kategori tersedia untuk `office_admin` dan
+`inventory_manager`; mutasi kategori tetap khusus `company_owner` dan
+`company_admin`.
 
 ## Pusat Notifikasi (task 3.1)
 

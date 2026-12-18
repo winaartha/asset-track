@@ -1,0 +1,201 @@
+import { Image, StyleSheet, Text, View } from "react-native";
+
+import { useTheme } from "@/hooks/use-theme";
+import type { AssetSummaryResponse } from "@/lib/api";
+import {
+  assetMetaLine,
+  bookValueLabel,
+  conditionBadge,
+  operationalStatusBadge,
+  ownershipParts,
+  ownershipSummary,
+} from "@/lib/asset-format";
+import {
+  fontFamilies,
+  radii,
+  spacing,
+  tabularNums,
+  typography,
+} from "@/theme/tokens";
+
+import { AssetBadge } from "./asset-badge";
+
+type Props = {
+  asset: AssetSummaryResponse;
+};
+
+/**
+ * Asset List card (style guide Bagian 06): thumbnail, name, JetBrains Mono
+ * code/category, tabular book value, separate condition + status badges, and
+ * the ownership vs physical-location line.
+ */
+export function AssetCard({ asset }: Props) {
+  const { colors } = useTheme();
+  const condition = conditionBadge(asset.condition);
+  const status = operationalStatusBadge(asset.operational_status);
+  const ownership = ownershipParts(asset);
+  const bookValue = bookValueLabel(asset);
+  const hasValue = bookValue !== "—";
+
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${asset.asset_name}. Kode ${asset.asset_code}, kategori ${asset.category_name}. Nilai buku ${bookValue}. Kondisi ${condition.label}. Status ${status.label}. ${ownershipSummary(asset)}.`}
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View
+        style={[
+          styles.thumb,
+          { backgroundColor: colors.primarySoft, borderColor: colors.border },
+        ]}
+      >
+        {asset.primary_photo_url ? (
+          <Image
+            source={{ uri: asset.primary_photo_url }}
+            style={styles.photo}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Text style={styles.thumbGlyph}>📦</Text>
+        )}
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.topRow}>
+          <View style={styles.titleWrap}>
+            <Text
+              numberOfLines={2}
+              style={[styles.name, { color: colors.textPrimary }]}
+            >
+              {asset.asset_name}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[typography.mono, { color: colors.textMuted }]}
+            >
+              {assetMetaLine(asset)}
+            </Text>
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.bookValue,
+              tabularNums,
+              { color: hasValue ? colors.primary : colors.textMuted },
+            ]}
+          >
+            {bookValue}
+          </Text>
+        </View>
+
+        <View style={styles.badgeRow}>
+          <AssetBadge
+            label={condition.label}
+            color={condition.color}
+            bg={condition.bg}
+            border={condition.border}
+            dot
+          />
+          <AssetBadge
+            label={status.label}
+            color={status.color}
+            bg={status.bg}
+            border={status.border}
+          />
+        </View>
+
+        <Text
+          numberOfLines={2}
+          style={[styles.ownership, { color: colors.textMuted }]}
+        >
+          Milik:{" "}
+          <Text style={[styles.officeName, { color: colors.textSecondary }]}>
+            {ownership.homeOffice}
+          </Text>{" "}
+          → Lokasi saat ini:{" "}
+          <Text style={[styles.officeName, { color: colors.textSecondary }]}>
+            {ownership.currentOffice}
+          </Text>
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: 14,
+  },
+  thumb: {
+    width: 58,
+    height: 58,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radii.sm,
+    borderWidth: 1,
+  },
+  photo: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbGlyph: {
+    fontSize: 22,
+  },
+  body: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  titleWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  name: {
+    fontSize: 14.5,
+    lineHeight: 20,
+    fontWeight: "700",
+    fontFamily: fontFamilies.bodyBold,
+  },
+  bookValue: {
+    flexShrink: 0,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "700",
+    fontFamily: fontFamilies.bodyBold,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.xs + 2,
+    marginTop: 2,
+  },
+  ownership: {
+    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: "500",
+    fontFamily: fontFamilies.bodyMedium,
+  },
+  officeName: {
+    fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
+  },
+});

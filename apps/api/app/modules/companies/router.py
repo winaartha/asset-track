@@ -30,6 +30,20 @@ ManageCompany = Annotated[
     ),
 ]
 
+# Category names are reference data for every tenant role's asset list/form;
+# only mutations remain restricted to company-level managers.
+ReadCompanyCategories = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.COMPANY_OWNER,
+            UserRole.COMPANY_ADMIN,
+            UserRole.OFFICE_ADMIN,
+            UserRole.INVENTORY_MANAGER,
+        )
+    ),
+]
+
 
 @router.get("", response_model=CompanyResponse)
 async def get_company(
@@ -60,7 +74,7 @@ async def update_company(
 
 @router.get("/categories", response_model=list[AssetCategoryResponse])
 async def list_categories(
-    actor: ManageCompany,
+    actor: ReadCompanyCategories,
     session: TenantSession,
 ) -> list[AssetCategoryResponse]:
     assert actor.company_id is not None
