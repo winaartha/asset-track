@@ -1,12 +1,22 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-
 import {
-  assetListQuery,
-  type AssetFilters,
-} from "@/lib/asset-format";
-import { listAssets } from "@/lib/asset-service";
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import type { AssetUpdateRequest } from "@/lib/api";
+import { assetListQuery, type AssetFilters } from "@/lib/asset-format";
+import {
+  createAsset,
+  getAsset,
+  listAssets,
+  updateAsset,
+} from "@/lib/asset-service";
 import { listAssetCategories } from "@/lib/company-service";
 import { listOffices } from "@/lib/user-service";
+
+import { subscriptionRootKey } from "./use-subscription";
 
 /** Default page size; the API caps `limit` at 100. */
 export const ASSETS_PAGE_SIZE = 20;
@@ -25,6 +35,11 @@ export function assetsListKey(companyId: string | null, filters: AssetFilters) {
     filters.condition ?? "",
     filters.status ?? "",
   ] as const;
+}
+
+/** Detail cache key; scoped by tenant and asset so another company never reuses it. */
+export function assetDetailKey(companyId: string | null, assetId: string | null) {
+  return [...assetsRootKey, companyId ?? "none", "detail", assetId ?? "none"] as const;
 }
 
 /**
@@ -48,6 +63,45 @@ export function useAssetList(
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
     enabled: enabled && Boolean(companyId),
+  });
+}
+
+/** Full detail (photos + depreciation) for the Add/Edit form. */
+export function useAssetDetail(companyId: string | null, assetId: string | null) {
+  return useQuery({
+    queryKey: assetDetailKey(companyId, assetId),
+    queryFn: () => getAsset(assetId as string),
+    enabled: Boolean(companyId && assetId),
+  });
+}
+
+/**
+ * Create an asset. A successful create changes quota usage and the list, so
+ * both caches are invalidated even before photo uploads finish.
+ */
+export function useCreateAsset() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createAsset,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+      void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
+    },
+  });
+}
+
+/** Update an asset and seed the detail cache with the returned record. */
+export function useUpdateAsset(companyId: string | null, assetId: string | null) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: AssetUpdateRequest) => updateAsset(assetId as string, body),
+    onSuccess: (asset) => {
+      queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+      void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
+    },
   });
 }
 

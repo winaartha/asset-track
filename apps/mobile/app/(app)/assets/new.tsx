@@ -1,14 +1,6 @@
-import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { AssetFormScreen } from "@/components/assets/asset-form-screen";
 
-/**
- * Add Asset route (module 06, task 3.2). Kept as a navigable placeholder until
- * the form is built so the Asset List add CTA never lands on a missing route.
- */
+/** Add Asset route (module 06, task 3.2). */
 export default function NewAssetScreen() {
-  return (
-    <PlaceholderScreen
-      title="Tambah Aset"
-      description="Formulir tambah aset dengan foto, kondisi, status operasional, dan data penyusutan akan dibangun pada task 3.2."
-    />
-  );
+  return <AssetFormScreen mode="create" />;
 }

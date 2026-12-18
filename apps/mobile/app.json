@@ -21,7 +21,15 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AssetTrack membutuhkan akses foto untuk mengunggah gambar aset.",
+          "cameraPermission": "AssetTrack membutuhkan akses kamera untuk memotret aset.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -42,16 +42,20 @@ apps/mobile/
 │   │   ├── scan.tsx            # QR scanner (modal)
 │   │   ├── users.tsx
 │   │   ├── invite-member.tsx
-│   │   ├── company.tsx         # placeholder modul 05
-│   │   ├── offices.tsx         # placeholder modul 05
+│   │   ├── assets/
+│   │   │   ├── new.tsx           # form tambah aset (modul 06)
+│   │   │   └── [id]/edit.tsx     # form edit aset (modul 06)
+│   │   ├── company.tsx         # Profil Perusahaan (modul 05)
+│   │   ├── offices.tsx         # Kantor Cabang (modul 05)
 │   │   ├── notifications.tsx   # Pusat Notifikasi (modul 03)
-│   │   ├── subscription.tsx    # placeholder modul 04
+│   │   ├── subscription.tsx    # Langganan (modul 04)
 │   │   └── reports.tsx         # placeholder modul 09
 │   └── (super-admin)/          # kondisional: hanya super_admin
 │       ├── _layout.tsx
 │       └── companies.tsx
 ├── src/
 │   ├── components/
+│   │   ├── assets/             # kartu, badge, filter, dan form aset (modul 06)
 │   │   ├── auth/               # AuthScreen, AuthResult, PasswordField, links
 │   │   ├── navigation/         # AppTabBar (5 slot + QR FAB)
 │   │   ├── placeholder-screen.tsx
@@ -283,9 +287,6 @@ Aturan UI (backend tetap sumber kebenaran):
 Pemilihan kantor memakai endpoint read-only `GET /api/v1/offices`; CRUD kantor
 penuh akan dibangun pada modul `05-organization-and-offices`.
 
-Route `(app)` juga memuat `assets/new.tsx` sebagai placeholder form tambah
-aset (task `3.2`) agar tombol tambah pada Asset List tidak berakhir di 404.
-
 ## Asset List (task 3.1)
 
 `app/(app)/(tabs)/assets.tsx` mengganti placeholder tab **Aset** dengan
@@ -306,6 +307,27 @@ baris kepemilikan, pemetaan filter ke query, dan lock kuota) diuji Node di
 dibaca semua role tenant agar chip kategori tersedia untuk `office_admin` dan
 `inventory_manager`; mutasi kategori tetap khusus `company_owner` dan
 `company_admin`.
+
+## Asset Form (task 3.2)
+
+`app/(app)/assets/new.tsx` dan `app/(app)/assets/[id]/edit.tsx` memakai satu
+komponen `AssetFormScreen` (`src/components/assets/asset-form-screen.tsx`)
+dengan React Hook Form + Zod:
+
+| Bagian | Implementasi |
+|---|---|
+| Validasi inline | `src/lib/validation/asset.ts` mencerminkan kontrak `apps/api/app/modules/assets/schemas.py`: field wajib, panjang teks, format tanggal `YYYY-MM-DD`, angka rupiah digit, `residual_value <= purchase_price`, dan field penyusutan wajib saat `is_depreciable` |
+| Kantor | `company_owner`/`company_admin` memilih dari kantor aktif; `office_admin`/`inventory_manager` terkunci ke `session.officeId` (read-only). `inventory_manager` tidak memanggil `GET /offices` |
+| Kategori | Hanya kategori aktif yang bisa dipilih; kategori lama yang sudah nonaktif tetap terlihat saat edit (bertanda nonaktif) dan dipertahankan bila tidak diganti |
+| Kondisi & status | `conditionChoiceOptions`/`statusChoiceOptions` menonaktifkan kombinasi yang ditolak `ConditionStatusValidator` (Damaged/Under Repair tidak boleh Available, Under Repair tidak boleh Borrowed, status terminal hanya untuk Office/Company Admin/Owner, Borrowed tidak bisa manual ke Available). Perubahan kondisi rusak otomatis memindahkan status ke Under Maintenance |
+| Penyusutan | Field tanggal/harga/residu/umur ekonomis hanya tampil saat aset disusutkan; input uang digit-only dan nilai kosong dikirim sebagai `null` (residu `"0"`) |
+| Foto | `expo-image-picker` kamera + galeri, validasi klien maksimal 5 foto dan 5 MB per JPEG/PNG/WebP, pratinjau, hapus, dan upload multipart field `file` |
+| Kuota & Soft Lock | Error `ASSET_QUOTA_EXCEEDED`/`SUBSCRIPTION_SOFT_LOCKED` ditampilkan lewat `EntitlementLockBanner` dengan tautan Langganan; tombol simpan juga dinonaktifkan saat snapshot langganan terkunci |
+| Alur create | Aset dibuat sekali, lalu foto diunggah. Jika sebagian foto gagal, aset tetap tersimpan dan panel pemulihan menawarkan retry foto, buka form edit, atau kembali ke daftar tanpa membuat aset duplikat |
+| Alur edit | `PATCH /assets/{id}` lalu hapus foto yang ditandai dan unggah foto baru; kegagalan sebagian memakai panel pemulihan yang sama |
+
+Plugin `expo-image-picker` di `app.json` menambahkan teks izin kamera/foto
+(iOS) dan memblokir izin mikrofon yang tidak dipakai.
 
 ## Pusat Notifikasi (task 3.1)
 
@@ -428,10 +450,10 @@ sehingga deep link langsung ke layar privat tetap aman:
 
 ## Catatan
 
-- Shell tab `3.4` sudah aktif: Aset, Pinjam, Langganan, Laporan, Perusahaan,
-  dan Kantor masih berupa placeholder yang menunjuk modul pembangunnya, jadi
-  tautan Menu tidak pernah berakhir di 404. Notifikasi sudah menjadi layar
-  penuh pada task `3.1`.
+- Shell tab `3.4` sudah aktif. Aset (modul 06), Langganan (modul 04),
+  Perusahaan/Kantor (modul 05), dan Notifikasi sudah menjadi layar nyata;
+  Pinjam dan Laporan masih placeholder modul 08/09, jadi tautan Menu tidak
+  pernah berakhir di 404.
 - Profile & Settings memakai endpoint `POST /auth/change-password`; setelah
   sukses perangkat ini tetap login dengan token baru, sedangkan refresh token
   perangkat lain dicabut.
@@ -450,6 +472,8 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   `tests/theme-store.test.ts`.
 - `tests/user-management.test.ts` — matriks role anti-escalation, default role
   paling rendah, badge role, dan parsing detail `USER_QUOTA_EXCEEDED`.
+- `tests/asset-form.test.ts` — helper form aset: role/office, matriks kondisi-status, normalisasi status, kunci status terminal, konversi uang, pemetaan detail, payload create/update, validasi foto, dan banner kuota/Soft Lock.
+- `tests/asset-validation.test.ts` — skema Zod create/edit: field wajib, tanggal, penyusutan, residu, aturan matriks, borrowed return, dan status terminal per role.
 - `tests/user-validation.test.ts` — skema undangan per peran aktor, aturan
   kantor untuk role office-scoped, dan validasi terima undangan.
 - `tests/change-password-validation.test.ts` — konfirmasi cocok, penolakan

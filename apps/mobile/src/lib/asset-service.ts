@@ -1,13 +1,54 @@
 /**
- * Asset registry API calls (module 06, task 3.1).
+ * Asset registry API calls (module 06, tasks 3.1–3.2).
  *
  * Screens deal with `ApiError`; this module keeps the generated DTOs and the
  * paginated envelope out of the UI code.
  */
 
 import { api } from "./api";
-import type { AssetListQuery, PaginatedAssetSummary } from "./api";
+import type {
+  AssetCreateRequest,
+  AssetDetailResponse,
+  AssetListQuery,
+  AssetPhotoResponse,
+  AssetUpdateRequest,
+  MessageResponse,
+  PaginatedAssetSummary,
+} from "./api";
+import { buildAssetPhotoFormData, type AssetPhotoUpload } from "./asset-form";
 
 export function listAssets(query: AssetListQuery): Promise<PaginatedAssetSummary> {
   return api.assets.list(query);
+}
+
+export function getAsset(assetId: string): Promise<AssetDetailResponse> {
+  return api.assets.get(assetId);
+}
+
+export function createAsset(
+  body: AssetCreateRequest,
+): Promise<AssetDetailResponse> {
+  return api.assets.create(body);
+}
+
+export function updateAsset(
+  assetId: string,
+  body: AssetUpdateRequest,
+): Promise<AssetDetailResponse> {
+  return api.assets.update(assetId, body);
+}
+
+/** Upload one validated JPEG/PNG/WebP file under the API's `file` field. */
+export function uploadAssetPhoto(
+  assetId: string,
+  photo: AssetPhotoUpload,
+): Promise<AssetPhotoResponse> {
+  return api.assets.uploadPhoto(assetId, buildAssetPhotoFormData(photo));
+}
+
+export function deleteAssetPhoto(
+  assetId: string,
+  photoId: string,
+): Promise<MessageResponse> {
+  return api.assets.deletePhoto(assetId, photoId);
 }
