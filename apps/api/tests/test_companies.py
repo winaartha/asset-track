@@ -262,3 +262,44 @@ async def test_office_admin_cannot_access_company_management(app_harness) -> Non
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "ROLE_FORBIDDEN"
+
+
+async def test_office_scoped_roles_can_list_categories_for_asset_forms(
+    app_harness,
+) -> None:
+    harness = app_harness
+    _payload, owner = await register_owner(harness)
+    company_id = UUID(owner["user"]["company_id"])
+    offices = await harness.client.get(f"{API}/offices", headers=bearer(owner))
+    assert offices.status_code == 200, offices.text
+    office_id = UUID(offices.json()[0]["id"])
+
+    owner_categories = await harness.client.get(CATEGORIES, headers=bearer(owner))
+    assert owner_categories.status_code == 200, owner_categories.text
+    expected_ids = {category["id"] for category in owner_categories.json()}
+
+    for role, prefix in (
+        (UserRole.OFFICE_ADMIN, "office-admin-categories"),
+        (UserRole.INVENTORY_MANAGER, "inventory-manager-categories"),
+    ):
+        email = unique_email(prefix)
+        await create_user(
+            harness.maker,
+            company_id=company_id,
+            role=role,
+            office_id=office_id,
+            email=email,
+        )
+        member = await login(harness.client, email=email)
+
+        listing = await harness.client.get(CATEGORIES, headers=bearer(member))
+        assert listing.status_code == 200, listing.text
+        assert {category["id"] for category in listing.json()} == expected_ids
+
+        mutation = await harness.client.post(
+            CATEGORIES,
+            json={"name": f"Kategori {prefix}"},
+            headers=bearer(member),
+        )
+        assert mutation.status_code == 403
+        assert mutation.json()["error"]["code"] == "ROLE_FORBIDDEN"
