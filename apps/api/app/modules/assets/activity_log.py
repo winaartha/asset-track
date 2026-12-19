@@ -25,8 +25,22 @@ ASSET_CONDITION_STATUS_CHANGED = "ASSET_CONDITION_STATUS_CHANGED"
 ASSET_ARCHIVED = "ASSET_ARCHIVED"
 ASSET_PHOTO_ADDED = "ASSET_PHOTO_ADDED"
 ASSET_PHOTO_DELETED = "ASSET_PHOTO_DELETED"
+FINANCIAL_UPDATED = "FINANCIAL_UPDATED"
 
 CONDITION_STATUS_FIELDS = frozenset({"condition", "operational_status"})
+
+# Parameters that drive the depreciation formula (module 07, BR-08). Changing any
+# of them recalculates the book value from the start, so they get their own
+# FINANCIAL_UPDATED audit event instead of the generic ASSET_UPDATED one.
+FINANCIAL_FIELDS = frozenset(
+    {
+        "is_depreciable",
+        "purchase_price",
+        "residual_value",
+        "useful_life_months",
+        "depreciation_start_date",
+    }
+)
 
 SNAPSHOT_FIELDS = (
     "asset_code",
@@ -150,6 +164,8 @@ __all__ = [
     "ASSET_PHOTO_DELETED",
     "ASSET_UPDATED",
     "CONDITION_STATUS_FIELDS",
+    "FINANCIAL_FIELDS",
+    "FINANCIAL_UPDATED",
     "SNAPSHOT_FIELDS",
     "asset_snapshot",
     "list_activity_logs",
