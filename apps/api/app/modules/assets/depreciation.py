@@ -8,6 +8,7 @@ exactly the same numbers as ``GET /depreciation/summary``.
 """
 
 from __future__ import annotations
+
 from datetime import date
 
 from app.db.models import Asset
@@ -21,6 +22,7 @@ from app.modules.depreciation.calculator import (
 )
 
 _calculator = DepreciationCalculatorService()
+
 
 def compute_depreciation(
     asset: Asset,
@@ -47,5 +49,6 @@ def compute_depreciation(
         as_of_date=result.as_of_date,
         disclaimer=DISCLAIMER,
     )
+
 
 __all__ = ["DISCLAIMER", "compute_depreciation"]
