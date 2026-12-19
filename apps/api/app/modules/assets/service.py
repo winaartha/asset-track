@@ -8,7 +8,10 @@ same rules apply to future importers/jobs:
 - central :class:`ConditionStatusValidator` for condition/status transitions;
 - ``asset_code`` auto-generation and active-code uniqueness;
 - soft archive (``archived_at``) instead of hard deletion;
-- append-only ``asset_activity_logs`` entries for create/update/archive.
+- append-only ``asset_activity_logs`` entries for create/update/archive
+  (financial parameter edits are logged as ``FINANCIAL_UPDATED``);
+- ``depreciation_stopped_at`` kept in sync with ``retired``/``lost`` through
+  :func:`app.modules.depreciation.lifecycle.sync_depreciation_stop`.
 """
 
 from __future__ import annotations
@@ -52,6 +55,8 @@ from app.modules.assets.activity_log import (
     ASSET_PHOTO_DELETED,
     ASSET_UPDATED,
     CONDITION_STATUS_FIELDS,
+    FINANCIAL_FIELDS,
+    FINANCIAL_UPDATED,
     SNAPSHOT_FIELDS,
     asset_snapshot,
     list_activity_logs,
@@ -68,6 +73,8 @@ from app.modules.assets.schemas import (
     AssetSummaryResponse,
     AssetUpdateRequest,
 )
+from app.modules.depreciation.calculator import today_utc
+from app.modules.depreciation.lifecycle import sync_depreciation_stop
 
 ZERO = Decimal("0.00")
 
@@ -131,6 +138,10 @@ def _clean_optional_text(value: str | None) -> str | None:
 
 def _normalise_asset_code(value: str) -> str:
     return value.strip().upper()
+
+
+def _iso_date(value: date | None) -> str | None:
+    return value.isoformat() if value is not None else None
 
 
 async def _get_category(
@@ -659,6 +670,9 @@ async def create_asset(
         description=_clean_optional_text(payload.description),
         created_by_user_id=actor.id,
     )
+
+    # An asset registered directly as retired/lost is frozen from day one.
+    sync_depreciation_stop(asset, previous_status=None, on_date=today_utc())
     session.add(asset)
     try:
         await session.flush()
@@ -708,6 +722,8 @@ async def update_asset(
 
     provided = payload.model_fields_set
     old_values = asset_snapshot(asset)
+    previous_status = asset.operational_status
+    previous_stopped_at = asset.depreciation_stopped_at
 
     if "category_id" in provided:
         if payload.category_id is None:
@@ -774,6 +790,7 @@ async def update_asset(
     )
     asset.condition = decision.condition
     asset.operational_status = decision.operational_status
+    sync_depreciation_stop(asset, previous_status=previous_status, on_date=today_utc())
 
     _validate_financials(
         is_depreciable=asset.is_depreciable,
@@ -795,38 +812,68 @@ async def update_asset(
     await session.refresh(asset)
 
     new_values = asset_snapshot(asset)
-    attribute_changes = {
-        field: {"old": old_values.get(field), "new": new_values.get(field)}
-        for field in SNAPSHOT_FIELDS
-        if field not in CONDITION_STATUS_FIELDS and old_values.get(field) != new_values.get(field)
-    }
-    status_changes = {
-        field: {"old": old_values.get(field), "new": new_values.get(field)}
-        for field in CONDITION_STATUS_FIELDS
-        if old_values.get(field) != new_values.get(field)
-    }
+    changed_fields = [
+        field for field in SNAPSHOT_FIELDS if old_values.get(field) != new_values.get(field)
+    ]
+    status_fields = [field for field in changed_fields if field in CONDITION_STATUS_FIELDS]
+    financial_fields = [field for field in changed_fields if field in FINANCIAL_FIELDS]
+    attribute_fields = [
+        field
+        for field in changed_fields
+        if field not in CONDITION_STATUS_FIELDS and field not in FINANCIAL_FIELDS
+    ]
 
-    if attribute_changes:
+    # Each changed field is logged exactly once, under the event that owns it.
+    events: list[tuple[str, str, dict, dict]] = []
+    if attribute_fields:
+        events.append(
+            (
+                ASSET_UPDATED,
+                "Atribut aset diperbarui.",
+                {field: old_values.get(field) for field in attribute_fields},
+                {field: new_values.get(field) for field in attribute_fields},
+            )
+        )
+
+    if financial_fields:
+        events.append(
+            (
+                FINANCIAL_UPDATED,
+                "Parameter finansial/penyusutan diperbarui; nilai buku dihitung ulang.",
+                {field: old_values.get(field) for field in financial_fields},
+                {field: new_values.get(field) for field in financial_fields},
+            )
+        )
+
+    if status_fields:
+        status_old = {field: old_values.get(field) for field in status_fields}
+        status_new = {field: new_values.get(field) for field in status_fields}
+
+        if asset.depreciation_stopped_at != previous_stopped_at:
+            status_old["depreciation_stopped_at"] = _iso_date(previous_stopped_at)
+            status_new["depreciation_stopped_at"] = _iso_date(asset.depreciation_stopped_at)
+
+        events.append(
+            (
+                ASSET_CONDITION_STATUS_CHANGED,
+                "Kondisi/status operasional aset diperbarui.",
+                status_old,
+                status_new,
+            )
+        )
+
+    for action, description, event_old, event_new in events:
         record_activity(
             session,
             asset=asset,
             actor=actor,
-            action=ASSET_UPDATED,
-            description="Atribut aset diperbarui.",
-            old_values={field: change["old"] for field, change in attribute_changes.items()},
-            new_values={field: change["new"] for field, change in attribute_changes.items()},
+            action=action,
+            description=description,
+            old_values=event_old,
+            new_values=event_new,
         )
-    if status_changes:
-        record_activity(
-            session,
-            asset=asset,
-            actor=actor,
-            action=ASSET_CONDITION_STATUS_CHANGED,
-            description="Kondisi/status operasional aset diperbarui.",
-            old_values={field: change["old"] for field, change in status_changes.items()},
-            new_values={field: change["new"] for field, change in status_changes.items()},
-        )
-    if attribute_changes or status_changes:
+
+    if events:
         await session.flush()
 
     return await _detail_for_asset(session, storage, asset=asset)
