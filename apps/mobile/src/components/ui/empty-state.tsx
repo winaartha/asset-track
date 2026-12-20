@@ -1,15 +1,15 @@
-import type { ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontSizes, radii, spacing, typography } from "@/theme/tokens";
+import { radii, spacing, typography } from "@/theme/tokens";
 import { Button } from "./button";
+import type { IconName } from "./icon-name";
 
 type Props = {
   title: string;
   description?: string;
-  /** Defaults to a package glyph; pass an icon component when available. */
-  icon?: ReactNode;
+  icon?: IconName;
   actionLabel?: string;
   onAction?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -19,21 +19,12 @@ type Props = {
 export function EmptyState({
   title,
   description,
-  icon,
+  icon = "cube-outline",
   actionLabel,
   onAction,
   style,
 }: Props) {
   const { colors } = useTheme();
-  const renderedIcon =
-    icon === undefined ? (
-      <Text style={styles.emoji}>📦</Text>
-    ) : typeof icon === "string" ? (
-      <Text style={styles.emoji}>{icon}</Text>
-    ) : (
-      icon
-    );
-
   return (
     <View
       style={[
@@ -42,7 +33,9 @@ export function EmptyState({
         style,
       ]}
     >
-      <View style={styles.icon}>{renderedIcon}</View>
+      <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name={icon} size={32} color={colors.textMuted} />
+      </View>
       <Text style={[typography.h3, styles.centered, { color: colors.textPrimary }]}>{title}</Text>
       {description ? (
         <Text style={[typography.bodySm, styles.centered, { color: colors.textMuted }]}>
@@ -67,10 +60,6 @@ const styles = StyleSheet.create({
   },
   icon: {
     marginBottom: spacing.xs,
-  },
-  emoji: {
-    fontSize: fontSizes.display,
-    lineHeight: 34,
   },
   centered: {
     textAlign: "center",

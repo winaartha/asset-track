@@ -255,6 +255,31 @@ export const tabularNums: { fontVariant: "tabular-nums"[] } = {
 /** Minimum touch target from the style guide (buttons, inputs). */
 export const minTouchTarget = 44;
 
+/** Visual height of compact controls such as chips (style guide `.btn-sm`). */
+export const compactControlHeight = 36;
+
+/** Extends a compact control's touch area to `minTouchTarget`. */
+export const compactHitSlop = {
+  top: (minTouchTarget - compactControlHeight) / 2,
+  bottom: (minTouchTarget - compactControlHeight) / 2,
+  left: 0,
+  right: 0,
+} as const;
+
+/** Pill badge box (style guide `.badge`); every badge shares it so sizes match. */
+export const badgeLayout = {
+  borderRadius: radii.full,
+  borderWidth: 1,
+  paddingHorizontal: spacing.sm,
+  paddingVertical: 2,
+} as const;
+
+/** Badge label: caption type without Android's extra font padding. */
+export const badgeText = {
+  ...typography.caption,
+  includeFontPadding: false,
+} as const;
+
 export type BadgeToken = {
   label: string;
   color: string;

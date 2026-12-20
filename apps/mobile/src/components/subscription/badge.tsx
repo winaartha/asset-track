@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { radii, spacing, typography } from "@/theme/tokens";
+import { badgeLayout, badgeText } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -13,17 +13,14 @@ type Props = {
 export function Badge({ label, color, bg, border }: Props) {
   return (
     <View style={[styles.badge, { backgroundColor: bg, borderColor: border ?? bg }]}>
-      <Text style={[typography.caption, { color }]}>{label}</Text>
+      <Text style={[badgeText, { color }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    borderRadius: radii.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    ...badgeLayout,
     alignSelf: "flex-start",
   },
 });

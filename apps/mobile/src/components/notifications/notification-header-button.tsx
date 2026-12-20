@@ -1,9 +1,10 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
-import { fontSizes, minTouchTarget, radii } from "@/theme/tokens";
+import { minTouchTarget, radii } from "@/theme/tokens";
 import { useSession } from "@/store/auth";
 import { NotificationBadge } from "./notification-badge";
 
@@ -24,7 +25,7 @@ export function NotificationHeaderButton() {
       hitSlop={4}
       style={({ pressed }) => [styles.button, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={styles.icon}>🔔</Text>
+      <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
       <View style={styles.badgeAnchor} pointerEvents="none">
         <NotificationBadge count={unread} style={{ borderColor: colors.surface }} />
       </View>
@@ -38,10 +39,6 @@ const styles = StyleSheet.create({
     height: minTouchTarget,
     alignItems: "center",
     justifyContent: "center",
-  },
-  icon: {
-    fontSize: fontSizes.xl,
-    lineHeight: 24,
   },
   badgeAnchor: {
     position: "absolute",

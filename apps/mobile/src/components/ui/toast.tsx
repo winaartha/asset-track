@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   Animated,
@@ -18,7 +19,6 @@ import {
   minTouchTarget,
   radii,
   spacing,
-  typography,
 } from "@/theme/tokens";
 
 const useNativeDriver = Platform.OS !== "web";
@@ -114,7 +114,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
             isError && { color: TOAST_TEXT },
           ]}
         >
-          {isError ? "Tutup" : "×"}
+          {isError ? "Tutup" : <Ionicons name="close" size={16} color={TOAST_MUTED} />}
         </Text>
       </Pressable>
     </Animated.View>
@@ -190,14 +190,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontSizes.sm,
-    fontWeight: "700",
+    fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
     letterSpacing: 0.2,
   },
   message: {
     color: TOAST_TEXT,
     fontSize: fontSizes.bodySm,
-    fontWeight: "600",
+    fontWeight: "500",
     lineHeight: 18,
     fontFamily: fontFamilies.bodyMedium,
   },

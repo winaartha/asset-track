@@ -49,8 +49,7 @@ export function CheckoutSimulatorModal({
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <Text style={[typography.h2, { color: colors.textPrimary }]}>Checkout Simulator</Text>
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Simulasi pembayaran memakai state machine billing yang sama dengan webhook
-              gateway nyata, jadi hasilnya identik dengan pembayaran sungguhan.
+              Simulasi ini diproses sama seperti pembayaran sungguhan.
             </Text>
 
             <View

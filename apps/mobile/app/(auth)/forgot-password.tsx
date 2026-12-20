@@ -40,8 +40,8 @@ export default function ForgotPasswordScreen() {
       <AuthScreen title="Lupa Kata Sandi">
         <AuthResult
           tone="info"
-          title="Periksa email kamu"
-          message={`Jika ${requestedEmail} terdaftar, kami telah mengirim tautan reset kata sandi. Tautan berlaku terbatas dan hanya bisa dipakai sekali.`}
+          title="Periksa email Anda"
+          message={`Jika ${requestedEmail} terdaftar, tautan reset sudah dikirim. Tautan sekali pakai dan bisa kedaluwarsa.`}
           primaryLabel="Kembali ke Masuk"
           onPrimary={() => router.replace("/(auth)/login")}
           secondaryLabel="Sudah punya token? Reset kata sandi"
@@ -54,7 +54,7 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthScreen
       title="Lupa Kata Sandi"
-      subtitle="Masukkan email akunmu. Kami akan mengirim tautan untuk membuat kata sandi baru."
+      subtitle="Masukkan email akun Anda untuk menerima tautan reset kata sandi."
       footer={<TextLink label="Kembali ke Masuk" onPress={() => router.replace("/(auth)/login")} />}
     >
       <Controller

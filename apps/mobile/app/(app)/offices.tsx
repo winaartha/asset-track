@@ -216,7 +216,7 @@ function OfficeManagementScreen({
       softLocked ||
       serverLockCode !== null);
   const quotaLockMessage = softLocked || serverLockCode === "soft-lock"
-    ? "Perusahaan sedang dalam status Soft Lock. Kantor baru belum dapat dibuat."
+    ? "Soft Lock aktif. Kantor baru belum bisa dibuat."
     : `Kuota kantor paket ${quota?.plan_name ?? "Anda"} sudah penuh${
         quota && !quota.max_offices_unlimited
           ? ` (${quota.active_offices}/${quota.max_offices} kantor aktif)`
@@ -318,9 +318,9 @@ function OfficeManagementScreen({
 
           {offices.length === 0 ? (
             <EmptyState
-              icon="🏬"
+              icon="storefront-outline"
               title="Belum ada kantor"
-              description="Tambahkan kantor cabang untuk mengatur aset dan anggota berdasarkan lokasi."
+              description="Tambah kantor untuk mengelompokkan aset dan anggota per lokasi."
             />
           ) : (
             <View style={styles.officeList}>
@@ -363,7 +363,7 @@ function OfficeManagementScreen({
             title="Detail kantor gagal dimuat"
             message={getErrorMessage(
               officeDetailQuery.error,
-              "Kantor mungkin tidak lagi tersedia dalam scope akun ini.",
+              "Kantor ini mungkin sudah di luar akses akun Anda.",
             )}
             onRetry={() => void officeDetailQuery.refetch()}
             retrying={officeDetailQuery.isFetching}
@@ -472,7 +472,7 @@ function OfficeManagementScreen({
                   title="Status kuota tidak tersedia"
                   message={getErrorMessage(
                     quotaQuery.error,
-                    "Kuota paket belum dapat diverifikasi. Coba muat ulang sebelum membuat kantor.",
+                    "Kuota belum termuat. Muat ulang sebelum membuat kantor.",
                   )}
                   onRetry={() => void quotaQuery.refetch()}
                   retrying={quotaQuery.isFetching}
@@ -523,7 +523,7 @@ function OfficeManagementScreen({
       <ConfirmDialog
         visible={confirmDeactivation}
         title="Nonaktifkan kantor?"
-        message="Kantor tidak dapat dinonaktifkan jika masih menjadi kantor utama atau memiliki user, aset, maupun pinjaman aktif."
+        message="Kantor utama dan kantor yang masih punya user, aset, atau pinjaman aktif tidak bisa dinonaktifkan."
         confirmLabel="Ya, Nonaktifkan"
         destructive
         loading={deactivateMutation.isPending}

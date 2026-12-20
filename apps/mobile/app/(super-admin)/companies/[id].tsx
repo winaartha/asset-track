@@ -149,7 +149,7 @@ export default function CompanyDetailScreen() {
       <EntitlementLockBanner
         tone="permission"
         title="Perusahaan Tidak Ditemukan"
-        message="Parameter perusahaan tidak valid. Kembali ke daftar dan pilih ulang."
+        message="Tautan perusahaan tidak valid. Pilih ulang dari daftar."
       />
     );
   } else if (detailQuery.isPending) {
@@ -178,7 +178,7 @@ export default function CompanyDetailScreen() {
                 : "Aktifkan Perusahaan?",
             message:
               confirm.nextStatus === "suspended"
-                ? "Semua pengguna perusahaan ini langsung kehilangan akses sampai diaktifkan kembali. Data tidak dihapus."
+                ? "Semua pengguna langsung kehilangan akses sampai diaktifkan lagi. Data tidak dihapus."
                 : "Pengguna perusahaan ini akan dapat mengakses aplikasi kembali.",
             confirmLabel: confirm.nextStatus === "suspended" ? "Ya, Tangguhkan" : "Ya, Aktifkan",
           }
@@ -186,13 +186,13 @@ export default function CompanyDetailScreen() {
           ? {
               title: "Simpan Override Langganan?",
               message:
-                "Berlaku langsung untuk perusahaan ini. Jika paket berubah, Soft Lock dihitung ulang dari pemakaian nyata.",
+                "Berlaku langsung. Jika paket berubah, Soft Lock dihitung ulang dari pemakaian.",
               confirmLabel: "Ya, Simpan",
             }
           : confirm?.kind === "simulate"
             ? {
                 title: "Jalankan Simulasi Billing?",
-                message: `${describeSimulation(confirm.action)} Simulasi memakai state machine billing yang sama dengan worker terjadwal.`,
+                message: `${describeSimulation(confirm.action)} Diproses sama seperti jadwal otomatis.`,
                 confirmLabel: "Ya, Jalankan",
               }
             : null;
@@ -265,7 +265,7 @@ export default function CompanyDetailScreen() {
         {subscription.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Pemakaian melebihi kuota paket. Data tetap tersimpan, tetapi kantor, aset, dan pengguna baru tidak bisa ditambah sampai pemakaian di bawah kuota."
+            message="Pemakaian melebihi kuota. Data tetap tersimpan, tapi penambahan kantor, aset, dan pengguna dikunci."
           />
         ) : null}
 
@@ -278,8 +278,8 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Status Perusahaan</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {company.status === "suspended"
-              ? "Perusahaan sedang ditangguhkan; seluruh permintaan tenant ditolak."
-              : "Perusahaan aktif. Menangguhkan akan memblokir seluruh permintaan tenant."}
+              ? "Perusahaan ditangguhkan. Akses semua penggunanya diblokir."
+              : "Perusahaan aktif. Menangguhkan memblokir akses semua penggunanya."}
           </Text>
           <Button
             label={company.status === "suspended" ? "Aktifkan Perusahaan" : "Tangguhkan Perusahaan"}
@@ -302,8 +302,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Override Langganan</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Hanya untuk pengujian: menetapkan paket, status, Soft Lock, atau memperpanjang periode
-            tanpa invoice.
+            Untuk pengujian: ubah paket, status, Soft Lock, atau periode tanpa invoice.
           </Text>
 
           <ChoiceChips
@@ -352,8 +351,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Simulasi Billing</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Akselerator pengujian AC-07 untuk memicu jatuh tempo, masa tenggang, perpanjangan, dan
-            downgrade terjadwal tanpa menunggu waktu nyata.
+            Untuk pengujian: picu jatuh tempo, masa tenggang, perpanjangan, dan downgrade terjadwal tanpa menunggu.
           </Text>
 
           <ChoiceChips
@@ -382,7 +380,7 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Invoice Terakhir</Text>
           {invoices.length === 0 ? (
             <EmptyState
-              icon="🧾"
+              icon="receipt-outline"
               title="Belum ada invoice"
               description="Invoice muncul setelah perusahaan memulai checkout upgrade paket."
             />

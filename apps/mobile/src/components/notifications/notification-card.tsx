@@ -141,10 +141,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontFamily: fontFamilies.bodySemi,
-    fontSize: fontSizes.label,
-    lineHeight: 20,
-    fontWeight: "600",
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   unreadDot: {
     width: 8,

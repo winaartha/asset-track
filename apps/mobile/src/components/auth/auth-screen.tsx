@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   logoPlate: {
-    width: 132,
-    height: 124,
+    width: 96,
+    height: 88,
     borderRadius: radii.lg,
     borderWidth: 1,
     alignItems: "center",

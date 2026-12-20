@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { useTheme } from "@/hooks/use-theme";
 import {
+  compactControlHeight,
+  compactHitSlop,
   fontFamilies,
   fontSizes,
-  minTouchTarget,
   radii,
   spacing,
   typography,
@@ -59,6 +60,7 @@ export function ChoiceChips<T extends string>({
           return (
             <Pressable
               key={option.value}
+              hitSlop={compactHitSlop}
               onPress={() => onChange(option.value)}
               disabled={isDisabled}
               accessibilityRole="radio"
@@ -124,7 +126,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   option: {
-    minHeight: minTouchTarget,
+    minHeight: compactControlHeight,
     justifyContent: "center",
     borderRadius: radii.sm,
     borderWidth: 1,

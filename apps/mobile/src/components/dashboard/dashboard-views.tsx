@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -15,6 +16,7 @@ import {
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
+  type IconName,
 } from "@/components/ui";
 import type {
   useCompanyDashboard,
@@ -161,7 +163,7 @@ export function CompanyDashboardView({
     return (
       <EmptyState
         title="Belum Ada Data Aset"
-        description="Mulai dengan menambahkan kantor atau mendaftarkan aset pertama perusahaan Anda."
+        description="Tambahkan kantor atau aset pertama perusahaan Anda."
         actionLabel="Tambah Aset Pertama"
         onAction={() => router.push("/(app)/assets/new")}
       />
@@ -268,7 +270,7 @@ export function OfficeDashboardView({ query }: { query: OfficeDashboardQuery }) 
     return (
       <EmptyState
         title="Kantor Belum Dipilih"
-        description="Pilih kantor terlebih dahulu untuk melihat metrik operasional."
+        description="Pilih kantor untuk melihat metriknya."
       />
     );
   }
@@ -315,7 +317,7 @@ export function OfficeDashboardView({ query }: { query: OfficeDashboardQuery }) 
       {data.total_assets === 0 ? (
         <EmptyState
           title="Belum Ada Aset di Kantor Ini"
-          description="Daftarkan aset pertama di kantor ini untuk mulai memantau kondisi, peminjaman, dan nilai buku."
+          description="Daftarkan aset pertama untuk memantau kondisi, peminjaman, dan nilai buku."
           actionLabel="Tambah Aset"
           onAction={() => router.push("/(app)/assets/new")}
         />
@@ -354,7 +356,8 @@ export function DashboardShortcuts({ showReports }: { showReports: boolean }) {
   return (
     <View style={styles.shortcutRow}>
       <ShortcutChip
-        label="+ Tambah Aset"
+        icon="add"
+        label="Tambah Aset"
         onPress={() => router.push("/(app)/assets/new")}
       />
       {showReports ? (
@@ -367,7 +370,15 @@ export function DashboardShortcuts({ showReports }: { showReports: boolean }) {
   );
 }
 
-function ShortcutChip({ label, onPress }: { label: string; onPress: () => void }) {
+function ShortcutChip({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon?: IconName;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -382,6 +393,7 @@ function ShortcutChip({ label, onPress }: { label: string; onPress: () => void }
         },
       ]}
     >
+      {icon ? <Ionicons name={icon} size={16} color={colors.textPrimary} /> : null}
       <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
         {label}
       </Text>
@@ -424,6 +436,8 @@ const styles = StyleSheet.create({
   shortcutChip: {
     flexGrow: 1,
     minHeight: minTouchTarget,
+    flexDirection: "row",
+    gap: spacing.xs,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radii.md,

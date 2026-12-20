@@ -5,6 +5,7 @@ export { ConfirmDialog } from "./confirm-dialog";
 export { EmptyState } from "./empty-state";
 export { EntitlementLockBanner, type LockTone } from "./entitlement-lock-banner";
 export { ErrorState } from "./error-state";
+export type { IconName } from "./icon-name";
 export { LoadingState } from "./loading-state";
 export { Skeleton } from "./skeleton";
 export { TextField, type TextFieldProps } from "./text-field";

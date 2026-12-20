@@ -12,6 +12,8 @@ import { useTheme } from "@/hooks/use-theme";
 import type { OfficeQuotaResponse, OfficeResponse } from "@/lib/api";
 import type { OfficeFormValues } from "@/lib/validation/office";
 import {
+  badgeLayout,
+  badgeText,
   fontFamilies,
   radii,
   spacing,
@@ -283,7 +285,7 @@ function StatusPill({
         { backgroundColor: style.backgroundColor, borderColor: style.borderColor },
       ]}
     >
-      <Text style={[typography.caption, { color: style.color }]}>{label}</Text>
+      <Text style={[badgeText, { color: style.color }]}>{label}</Text>
     </View>
   );
 }
@@ -342,9 +344,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   pill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radii.full,
+    ...badgeLayout,
   },
 });

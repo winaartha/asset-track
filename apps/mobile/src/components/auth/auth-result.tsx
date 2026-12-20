@@ -1,10 +1,9 @@
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import {
-  fontFamilies,
-  fontSizes,
   radii,
   spacing,
   typography,
@@ -44,7 +43,7 @@ export function AuthResult({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text style={[styles.iconText, { color: accent }]}>{tone === "info" ? "i" : "✓"}</Text>
+        <Ionicons name={tone === "info" ? "information" : "checkmark"} size={28} color={accent} />
       </View>
 
       <View style={styles.copy}>
@@ -77,11 +76,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  iconText: {
-    fontSize: fontSizes.stat,
-    fontWeight: "700",
-    fontFamily: fontFamilies.display,
   },
   copy: {
     gap: spacing.xs,

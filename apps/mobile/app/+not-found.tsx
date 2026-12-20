@@ -11,7 +11,7 @@ export default function NotFound() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Text style={[typography.h2, { color: colors.textPrimary }]}>Halaman tidak ditemukan</Text>
       <Text style={[typography.bodySm, { color: colors.textMuted, textAlign: "center" }]}>
-        Tautan yang kamu buka tidak tersedia.
+        Tautan yang Anda buka tidak tersedia.
       </Text>
       <Link href="/" style={[styles.link, { color: colors.primary }]}>
         Kembali ke awal

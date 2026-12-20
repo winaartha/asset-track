@@ -76,7 +76,7 @@ export function ChangeRoleModal({
 
   const submit = () => {
     if (!role) {
-      setError("Pilih role baru terlebih dahulu.");
+      setError("Pilih role baru dulu.");
       return;
     }
     if (isOfficeScopedRole(role) && !officeId) {
@@ -161,7 +161,7 @@ export function ChangeRoleModal({
                 />
               ) : (
                 <Text style={[typography.bodySm, { color: colors.warning }]}>
-                  Belum ada kantor aktif. Tambahkan kantor terlebih dahulu.
+                  Belum ada kantor aktif. Tambahkan kantor dulu.
                 </Text>
               )
             ) : null}

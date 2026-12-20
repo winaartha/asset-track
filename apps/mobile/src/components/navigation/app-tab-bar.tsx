@@ -8,7 +8,7 @@ import { NotificationBadge } from "@/components/notifications/notification-badge
 import { useTheme } from "@/hooks/use-theme";
 import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
 import { useSession } from "@/store/auth";
-import { fontFamilies, fontSizes, radii, spacing } from "@/theme/tokens";
+import { fontFamilies, fontSizes, minTouchTarget, radii, spacing } from "@/theme/tokens";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 type TabMeta = { label: string; icon: IconName };
@@ -108,7 +108,7 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             },
           ]}
         >
-          <Ionicons name="barcode-outline" size={26} color={colors.onPrimary} />
+          <Ionicons name="barcode-outline" size={22} color={colors.onPrimary} />
         </View>
         <Text style={[styles.label, { color: colors.textSecondary }]}>Scan</Text>
       </Pressable>
@@ -154,12 +154,12 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   fab: {
-    width: 50,
-    height: 50,
+    width: minTouchTarget,
+    height: minTouchTarget,
     borderRadius: radii.full,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -22,
+    marginTop: -18,
     marginBottom: 2,
     borderWidth: 3,
     elevation: 8,

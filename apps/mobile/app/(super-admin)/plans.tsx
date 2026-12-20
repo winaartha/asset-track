@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -121,9 +122,9 @@ export default function PlansScreen() {
   } else if (plans.length === 0) {
     content = (
       <EmptyState
-        icon="💳"
+        icon="card-outline"
         title="Belum ada paket"
-        description="Jalankan seeder paket Free, Pro, dan Enterprise terlebih dahulu."
+        description="Paket belum ada. Jalankan seeder paket Free, Pro, dan Enterprise dulu."
       />
     );
   } else if (form && formPlan) {
@@ -225,7 +226,7 @@ export default function PlansScreen() {
         <ConfirmDialog
           visible={confirmSave}
           title="Simpan Perubahan Paket?"
-          message={`Perubahan pada paket ${formPlan.name} langsung berlaku untuk seluruh perusahaan yang memakainya. Pastikan limit dan fitur sudah benar.`}
+          message={`Perubahan ${formPlan.name} langsung berlaku untuk semua perusahaan pemakainya.`}
           confirmLabel="Ya, Simpan"
           loading={updatePlan.isPending}
           onConfirm={save}
@@ -272,7 +273,12 @@ export default function PlansScreen() {
                       { color: feature.included ? colors.textPrimary : colors.textMuted },
                     ]}
                   >
-                    {feature.included ? "✓" : "✕"} {feature.label}
+                    <Ionicons
+                      name={feature.included ? "checkmark" : "close"}
+                      size={14}
+                      color={feature.included ? colors.success : colors.textMuted}
+                    />{" "}
+                    {feature.label}
                   </Text>
                 ))}
               </View>
@@ -299,8 +305,7 @@ export default function PlansScreen() {
       <View style={styles.heading}>
         <Text style={[typography.h1, { color: colors.textPrimary }]}>Konfigurasi Paket</Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Atur harga, kuota, dan fitur setiap tier. Perubahan berlaku untuk seluruh tenant yang
-          memakai paket tersebut.
+          Atur harga, kuota, dan fitur tiap paket. Berlaku untuk semua perusahaan pemakainya.
         </Text>
       </View>
       {content}
