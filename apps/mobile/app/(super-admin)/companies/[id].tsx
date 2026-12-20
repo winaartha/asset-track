@@ -61,12 +61,8 @@ const SOFT_LOCK_OPTIONS = [
 ];
 
 /**
- * Super Admin console — tenant subscription detail (module 04, task 3.3).
- *
- * Shows company metadata, the subscription state + quota meters, and the
- * billing history (metadata only, never operational tenant data). Status
- * changes, overrides, and time simulations all pass through `ConfirmDialog`
- * because they affect a live tenant.
+ * Super Admin tenant detail: metadata and billing only, never operational tenant data.
+ * Every write affects a live tenant, so it goes through `ConfirmDialog`.
  */
 export default function CompanyDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -182,7 +178,7 @@ export default function CompanyDetailScreen() {
                 : "Aktifkan Perusahaan?",
             message:
               confirm.nextStatus === "suspended"
-                ? "Seluruh pengguna perusahaan ini akan langsung kehilangan akses sampai diaktifkan kembali. Data tidak dihapus."
+                ? "Semua pengguna perusahaan ini langsung kehilangan akses sampai diaktifkan kembali. Data tidak dihapus."
                 : "Pengguna perusahaan ini akan dapat mengakses aplikasi kembali.",
             confirmLabel: confirm.nextStatus === "suspended" ? "Ya, Tangguhkan" : "Ya, Aktifkan",
           }
@@ -190,7 +186,7 @@ export default function CompanyDetailScreen() {
           ? {
               title: "Simpan Override Langganan?",
               message:
-                "Perubahan langsung berlaku untuk perusahaan ini. Soft Lock akan dihitung ulang dari pemakaian nyata bila paket berubah.",
+                "Berlaku langsung untuk perusahaan ini. Jika paket berubah, Soft Lock dihitung ulang dari pemakaian nyata.",
               confirmLabel: "Ya, Simpan",
             }
           : confirm?.kind === "simulate"
@@ -269,7 +265,7 @@ export default function CompanyDetailScreen() {
         {subscription.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Pemakaian melebihi kuota paket. Data tetap tersimpan, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai kuota terpenuhi."
+            message="Pemakaian melebihi kuota paket. Data tetap tersimpan, tetapi kantor, aset, dan pengguna baru tidak bisa ditambah sampai pemakaian di bawah kuota."
           />
         ) : null}
 

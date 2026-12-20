@@ -11,7 +11,13 @@ import type { SuperAdminCompanySummary } from "@/lib/api";
 import { getErrorMessage } from "@/lib/error-message";
 import { companyStatusBadge, COMPANY_STATUS_FILTERS, companyTierBadge, PLAN_FILTERS, type CompanyStatusFilter } from "@/lib/super-admin-format";
 import { formatDate } from "@/lib/subscription-format";
-import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
+import {
+  fontSizes,
+  radii,
+  spacing,
+  tabularNums,
+  typography,
+} from "@/theme/tokens";
 
 const DEFAULT_FILTERS: CompanyListFilters = {
   search: "",
@@ -19,13 +25,7 @@ const DEFAULT_FILTERS: CompanyListFilters = {
   plan_code: "all",
 };
 
-/**
- * Super Admin console — tenant list (module 04, task 3.3).
- *
- * Search, status/plan filters, pagination, and pull-to-refresh over
- * `GET /api/v1/super-admin/companies`. Only company metadata is rendered; the
- * detail screen exposes the subscription state and invoices.
- */
+/** Super Admin tenant list. Only company metadata is shown. */
 export default function CompaniesScreen() {
   const { colors } = useTheme();
   const [draftSearch, setDraftSearch] = useState("");
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   chevron: {
-    fontSize: 22,
+    fontSize: fontSizes.h1,
     lineHeight: 24,
   },
   separator: {

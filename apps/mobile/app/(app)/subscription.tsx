@@ -51,14 +51,7 @@ type PendingConfirm =
   | { kind: "cancel" }
   | null;
 
-/**
- * Subscription Management (module 04, task 3.2).
- *
- * Shows the active tier, quota meters, a three-tier comparison, the checkout
- * simulator, and the paginated invoice history. Owner-only mutations sit behind
- * `ConfirmDialog`; the backend still enforces every rule, so other roles get a
- * read-only screen with an explanation instead of hidden buttons.
- */
+/** The backend enforces every rule, so non-owners get a read-only screen with an explanation. */
 export default function SubscriptionScreen() {
   const session = useSession();
 
@@ -205,14 +198,14 @@ function SubscriptionManagement({
         ? {
             title: "Batalkan Perpanjangan?",
             message:
-              "Paket tetap aktif sampai akhir periode berjalan, lalu turun ke Free. Data yang melebihi kuota Free tidak dihapus, tetapi Soft Lock akan aktif.",
+              "Paket aktif sampai akhir periode, lalu turun ke Free. Data di atas kuota Free tidak dihapus, tetapi Soft Lock aktif.",
             confirmLabel: "Ya, Batalkan",
           }
         : confirm?.kind === "downgrade"
           ? {
               title: `Turunkan ke ${confirm.planName}?`,
               message:
-                "Downgrade dijadwalkan pada akhir periode berjalan. Data yang melebihi kuota paket baru tetap tersimpan, tetapi pembuatan data baru dibatasi sampai kuota terpenuhi.",
+                "Downgrade berlaku di akhir periode. Data di atas kuota paket baru tetap tersimpan, tetapi data baru tidak bisa dibuat sampai pemakaian di bawah kuota.",
               confirmLabel: "Ya, Jadwalkan",
             }
           : null;
@@ -258,7 +251,7 @@ function SubscriptionManagement({
         {state.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Perusahaan melebihi kuota paket aktif. Semua data lama tetap dapat dibaca, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai pemakaian kembali di bawah kuota."
+            message="Pemakaian melebihi kuota paket. Data lama tetap bisa dibaca, tetapi kantor, aset, dan pengguna baru tidak bisa ditambah sampai pemakaian di bawah kuota."
           />
         ) : null}
 
@@ -495,7 +488,7 @@ function PlanComparisonCard({
               { color: feature.included ? colors.textPrimary : colors.textMuted },
             ]}
           >
-            {feature.included ? "✓" : "—"} {feature.label}
+            {feature.included ? "✓" : "✕"} {feature.label}
           </Text>
         ))}
       </View>

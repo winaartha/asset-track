@@ -46,13 +46,7 @@ const FLAG_FIELDS: readonly { field: FlagField; label: string }[] = [
   { field: "email_alerts", label: "Email alert" },
 ];
 
-/**
- * Super Admin console — plan configuration editor (module 04, task 3.3).
- *
- * Lists every tier (including inactive ones) and patches limits, price, and
- * feature flags through `PATCH /super-admin/plans/{id}`. Saving goes through a
- * `ConfirmDialog` because the change affects every tenant on that tier.
- */
+/** Super Admin plan editor. Saving uses `ConfirmDialog` because it affects every tenant on that tier. */
 export default function PlansScreen() {
   const { colors } = useTheme();
   const plansQuery = useSuperAdminPlans();
@@ -278,7 +272,7 @@ export default function PlansScreen() {
                       { color: feature.included ? colors.textPrimary : colors.textMuted },
                     ]}
                   >
-                    {feature.included ? "✓" : "—"} {feature.label}
+                    {feature.included ? "✓" : "✕"} {feature.label}
                   </Text>
                 ))}
               </View>

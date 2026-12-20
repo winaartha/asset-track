@@ -59,10 +59,7 @@ function statusQuery(status: FilterStatus): boolean | undefined {
   return status === "active";
 }
 
-/**
- * Member management screen (task 3.3): paginated list, search/filter, role
- * changes and activate/deactivate, each write confirmed in `ConfirmDialog`.
- */
+/** Member management. Every role change and (de)activation is confirmed in `ConfirmDialog`. */
 export default function UsersScreen() {
   const session = useSession();
 

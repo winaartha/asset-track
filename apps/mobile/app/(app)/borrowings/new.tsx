@@ -51,6 +51,7 @@ import {
 import { useSession } from "@/store/auth";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -58,14 +59,7 @@ import {
   typography,
 } from "@/theme/tokens";
 
-/**
- * Create Borrowing Request screen (module 08, task 3.2).
- *
- * Lets the actor choose source office, multi-select `available` + `good`
- * assets owned by that office (dual-badge condition vs status), enter borrow
- * and expected return dates plus reason, with max 1 Primary CTA and Free Tier
- * / Soft Lock protection.
- */
+/** Create Borrowing Request. Only `available` + `good` assets of the source office can be picked. */
 export default function CreateBorrowingScreen() {
   const session = useSession();
 
@@ -573,7 +567,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   checkmark: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "700",
     lineHeight: 16,
   },
@@ -583,7 +577,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   assetName: {
-    fontSize: 14.5,
+    fontSize: fontSizes.label,
     lineHeight: 20,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,

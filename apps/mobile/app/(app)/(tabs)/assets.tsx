@@ -70,13 +70,7 @@ const STATUS_OPTIONS: readonly FilterChipOption<StatusFilter>[] = [
   })),
 ];
 
-/**
- * Asset List tab (module 06, task 3.1).
- *
- * Search bar, role-scoped office/category/condition/status filter chips,
- * infinite-scroll pagination via `useInfiniteQuery`, and the six mandatory UI
- * states including quota/Soft Lock handling.
- */
+/** Asset List tab: search, role-scoped filters, and infinite pagination. */
 export default function AssetsScreen() {
   const session = useSession();
 

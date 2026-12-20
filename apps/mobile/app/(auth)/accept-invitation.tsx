@@ -24,10 +24,7 @@ function firstParam(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-/**
- * Accept-invitation screen (task 3.3). Supports the `?token=` deep link from the
- * invitation email, plus manual token entry when the link is not clickable.
- */
+/** Accepts the `?token=` deep link from the invitation email, or a pasted token. */
 export default function AcceptInvitationScreen() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ token?: string | string[] }>();

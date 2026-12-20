@@ -3,10 +3,7 @@ import { Redirect } from "expo-router";
 import { isSuperAdmin } from "@/lib/session";
 import { useSession } from "@/store/auth";
 
-/**
- * Entry route: sends the user to the correct group based on the session role.
- * Falls back to `(auth)/login` when there is no session.
- */
+/** Entry route: redirects by session role, or to login when signed out. */
 export default function Index() {
   const session = useSession();
 

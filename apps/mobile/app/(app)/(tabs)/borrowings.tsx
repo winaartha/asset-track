@@ -37,6 +37,7 @@ import type { Session } from "@/lib/session";
 import { useSession } from "@/store/auth";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -44,13 +45,7 @@ import {
   typography,
 } from "@/theme/tokens";
 
-/**
- * Borrowing List & History tab (module 08, task 3.1).
- *
- * Four workflow tabs (Masuk / Keluar / Aktif / Riwayat), search bar,
- * infinite pagination scoped by `companyId`, Free Tier / Soft Lock banner
- * (keeping history readable), and the mandatory UI states.
- */
+/** Borrowing tab. History stays readable under the Free Tier or Soft Lock banner. */
 export default function BorrowingsScreen() {
   const session = useSession();
 
@@ -394,7 +389,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   tabLabel: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,

@@ -2,9 +2,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useForm } from "react-hook-form";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import {
+  OfficeDetailCard,
+  OfficeFormFields,
+  OfficeListRow,
+  OfficeQuotaCard,
+  OfficeQuotaLockBanner,
+} from "@/components/offices/office-sections";
 import {
   Button,
   ConfirmDialog,
@@ -12,7 +19,6 @@ import {
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
-  TextField,
 } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError } from "@/lib/api-error";
@@ -33,7 +39,7 @@ import {
 } from "@/lib/validation/office";
 import type { Role } from "@/lib/session";
 import { useSession } from "@/store/auth";
-import { fontFamilies, radii, spacing, tabularNums, typography } from "@/theme/tokens";
+import { radii, spacing, typography } from "@/theme/tokens";
 
 type OfficeScreenMode = "list" | "create" | "edit" | "detail";
 
@@ -292,44 +298,12 @@ function OfficeManagementScreen({
             </Text>
           </View>
 
-          {canManageAllOffices && quota ? (
-            <View
-              style={[
-                styles.quotaCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.quotaCopy}>
-                <Text style={[typography.h3, { color: colors.textPrimary }]}>
-                  Kuota Kantor · {quota.plan_name}
-                </Text>
-                <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-                  Kantor aktif
-                </Text>
-              </View>
-              <Text
-                style={[
-                  typography.h2,
-                  tabularNums,
-                  { color: colors.textPrimary, fontFamily: fontFamilies.monoSemi },
-                ]}
-              >
-                {quota.active_offices} /{" "}
-                {quota.max_offices_unlimited ? "∞" : quota.max_offices}
-              </Text>
-            </View>
-          ) : null}
+          {canManageAllOffices && quota ? <OfficeQuotaCard quota={quota} /> : null}
 
           {canManageAllOffices && createBlocked ? (
-            <EntitlementLockBanner
-              title={
-                softLocked || serverLockCode === "soft-lock"
-                  ? "Pembuatan Kantor Terkunci"
-                  : "Kuota Kantor Penuh"
-              }
+            <OfficeQuotaLockBanner
+              softLocked={softLocked || serverLockCode === "soft-lock"}
               message={quotaLockMessage}
-              actionLabel="Upgrade Paket"
-              onAction={() => router.push("/(app)/subscription")}
             />
           ) : null}
 
@@ -351,41 +325,11 @@ function OfficeManagementScreen({
           ) : (
             <View style={styles.officeList}>
               {offices.map((office) => (
-                <Pressable
+                <OfficeListRow
                   key={office.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Detail ${office.name}, kode ${office.code}`}
+                  office={office}
                   onPress={() => openOfficeDetail(office.id)}
-                  style={({ pressed }) => [
-                    styles.officeCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.officeCardContent}>
-                    <View style={styles.officeTitleRow}>
-                      <Text
-                        style={[typography.h3, styles.officeName, { color: colors.textPrimary }]}
-                      >
-                        {office.name}
-                      </Text>
-                      {office.is_primary ? (
-                        <StatusPill label="Kantor Utama" tone="info" />
-                      ) : null}
-                      <StatusPill
-                        label={office.is_active ? "Aktif" : "Nonaktif"}
-                        tone={office.is_active ? "success" : "neutral"}
-                      />
-                    </View>
-                    <Text style={[typography.mono, { color: colors.textSecondary }]}>
-                      {office.code}
-                    </Text>
-                  </View>
-                  <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
-                </Pressable>
+                />
               ))}
             </View>
           )}
@@ -446,23 +390,7 @@ function OfficeManagementScreen({
               Informasi dan status kantor cabang.
             </Text>
           </View>
-          <View style={[styles.detailCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.detailHeading, { borderBottomColor: colors.border }]}>
-              <Text style={[typography.h2, styles.detailName, { color: colors.textPrimary }]}>
-                {office.name}
-              </Text>
-              <Text style={[typography.mono, { color: colors.textSecondary }]}>{office.code}</Text>
-              <View style={styles.officeTitleRow}>
-                {office.is_primary ? <StatusPill label="Kantor Utama" tone="info" /> : null}
-                <StatusPill
-                  label={office.is_active ? "Aktif" : "Nonaktif"}
-                  tone={office.is_active ? "success" : "neutral"}
-                />
-              </View>
-            </View>
-            <OfficeDetailRow label="Alamat" value={office.address || "Belum diisi"} />
-            <OfficeDetailRow label="Kota" value={office.city || "Belum diisi"} />
-          </View>
+          <OfficeDetailCard office={office} />
           {canEdit || (canManageAllOffices && office.is_active && !office.is_primary) ? (
             <View style={styles.detailActions}>
               {canEdit ? (
@@ -550,89 +478,17 @@ function OfficeManagementScreen({
                   retrying={quotaQuery.isFetching}
                 />
               ) : (
-                <EntitlementLockBanner
-                  title={
-                    softLocked || serverLockCode === "soft-lock"
-                      ? "Pembuatan Kantor Terkunci"
-                      : "Kuota Kantor Penuh"
-                  }
+                <OfficeQuotaLockBanner
+                  softLocked={softLocked || serverLockCode === "soft-lock"}
                   message={quotaLockMessage}
-                  actionLabel="Upgrade Paket"
-                  onAction={() => router.push("/(app)/subscription")}
                 />
               )
             ) : null}
 
-            <Controller
+            <OfficeFormFields
               control={officeForm.control}
-              name="name"
-              render={({ field }) => (
-                <TextField
-                  label="Nama Kantor"
-                  required
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={officeErrors.name?.message}
-                  placeholder="Contoh: Kantor Jakarta"
-                  maxLength={120}
-                />
-              )}
-            />
-            <Controller
-              control={officeForm.control}
-              name="code"
-              render={({ field }) => (
-                <TextField
-                  label="Kode Kantor"
-                  required
-                  value={field.value}
-                  onChangeText={(value) => field.onChange(value.toUpperCase())}
-                  onBlur={field.onBlur}
-                  error={officeErrors.code?.message}
-                  hint={
-                    canManageAllOffices
-                      ? "Kode unik perusahaan, 2–32 karakter."
-                      : "Kode kantor hanya dapat diubah Company Owner atau Company Admin."
-                  }
-                  placeholder="Contoh: JKT"
-                  autoCapitalize="characters"
-                  editable={canManageAllOffices}
-                  maxLength={32}
-                />
-              )}
-            />
-            <Controller
-              control={officeForm.control}
-              name="address"
-              render={({ field }) => (
-                <TextField
-                  label="Alamat"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={officeErrors.address?.message}
-                  placeholder="Alamat kantor (opsional)"
-                  multiline
-                  maxLength={500}
-                  inputStyle={styles.multiline}
-                />
-              )}
-            />
-            <Controller
-              control={officeForm.control}
-              name="city"
-              render={({ field }) => (
-                <TextField
-                  label="Kota"
-                  value={field.value}
-                  onChangeText={field.onChange}
-                  onBlur={field.onBlur}
-                  error={officeErrors.city?.message}
-                  placeholder="Contoh: Jakarta"
-                  maxLength={80}
-                />
-              )}
+              errors={officeErrors}
+              canEditCode={canManageAllOffices}
             />
 
             {(editing || !createBlocked) ? (
@@ -688,44 +544,6 @@ function canEditOffice(role: Role, assignedOfficeId: string | null, officeId?: s
   return canManageCompany(role) || (role === "office_admin" && assignedOfficeId === officeId);
 }
 
-function OfficeDetailRow({ label, value }: { label: string; value: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.detailRow}>
-      <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={[typography.body, { color: colors.textPrimary }]}>{value}</Text>
-    </View>
-  );
-}
-
-function StatusPill({ label, tone }: { label: string; tone: "info" | "success" | "neutral" }) {
-  const { colors } = useTheme();
-  const style =
-    tone === "info"
-      ? { color: colors.info, backgroundColor: colors.infoBg, borderColor: colors.infoBorder }
-      : tone === "success"
-        ? {
-            color: colors.success,
-            backgroundColor: colors.successBg,
-            borderColor: colors.successBorder,
-          }
-        : {
-            color: colors.neutral,
-            backgroundColor: colors.neutralBg,
-            borderColor: colors.neutralBorder,
-          };
-
-  return (
-    <View
-      style={[
-        styles.pill,
-        { backgroundColor: style.backgroundColor, borderColor: style.borderColor },
-      ]}
-    >
-      <Text style={[typography.caption, { color: style.color }]}>{label}</Text>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   content: {
@@ -742,46 +560,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  quotaCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  quotaCopy: {
-    gap: spacing.xs,
-  },
   officeList: {
     gap: spacing.sm,
-  },
-  officeCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  officeCardContent: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  officeTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: spacing.xs,
-  },
-  officeName: {
-    flexShrink: 1,
-  },
-  chevron: {
-    fontSize: 24,
-    lineHeight: 28,
   },
   formCard: {
     gap: spacing.md,
@@ -789,34 +569,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     borderWidth: 1,
   },
-  multiline: {
-    minHeight: 88,
-    textAlignVertical: "top",
-  },
-  detailCard: {
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-  },
-  detailHeading: {
-    gap: spacing.sm,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-  },
-  detailName: {
-    flexShrink: 1,
-  },
-  detailRow: {
-    gap: spacing.xs,
-  },
   detailActions: {
     gap: spacing.sm,
-  },
-  pill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderRadius: radii.full,
   },
 });

@@ -31,13 +31,7 @@ const FILTER_OPTIONS: readonly ChoiceOption<NotificationFilter>[] = [
   { value: "unread", label: "Belum dibaca" },
 ];
 
-/**
- * Notifications Center (module 03, task 3.1).
- *
- * Lists the current user's inbox with an unread filter, per-item and bulk
- * mark-read actions, pagination, pull-to-refresh, and deep links resolved from
- * `reference_type`/`reference_id` with a safe fallback.
- */
+/** Notifications inbox. Deep links resolve from `reference_type`/`reference_id` with a safe fallback. */
 export default function NotificationsScreen() {
   const session = useSession();
   const { colors } = useTheme();

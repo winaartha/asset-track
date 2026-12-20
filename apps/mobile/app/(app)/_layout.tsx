@@ -3,15 +3,9 @@ import { Redirect, Stack } from "expo-router";
 import { useTheme } from "@/hooks/use-theme";
 import { isSuperAdmin } from "@/lib/session";
 import { useSession } from "@/store/auth";
-import { fontFamilies } from "@/theme/tokens";
+import { fontFamilies, fontSizes } from "@/theme/tokens";
 
-/**
- * Authenticated tenant group (company/office users).
- * Unauthenticated visitors are sent to login; super admins go to their console.
- *
- * The tab shell lives in `(tabs)`; every other route here pushes above the tab
- * bar with a back button (member management, invitations, profile, scanner).
- */
+/** Authenticated tenant group: guests go to login, super admins to their console. */
 export default function AppLayout() {
   const session = useSession();
   const { colors } = useTheme();
@@ -31,7 +25,7 @@ export default function AppLayout() {
         headerBackTitle: "Kembali",
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.textPrimary,
-        headerTitleStyle: { fontFamily: fontFamilies.display, fontSize: 17 },
+        headerTitleStyle: { fontFamily: fontFamilies.display, fontSize: fontSizes.header },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
         animation: "slide_from_right",

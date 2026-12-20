@@ -37,6 +37,7 @@ import { canViewDepreciation } from "@/lib/menu-access";
 import { useSession } from "@/store/auth";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -253,13 +254,7 @@ function AssetRow({ asset }: { asset: AssetDepreciationItem }) {
   );
 }
 
-/**
- * Depreciation Overview (module 07, task 2.2), opened from Menu/More.
- *
- * Totals and the per-office breakdown come from the first page and always
- * cover every asset in the actor's scope; per-asset rows page in as the list
- * scrolls. Office-scoped roles only receive their own office from the API.
- */
+/** Totals come from the first page and cover the actor's whole scope; asset rows page in on scroll. */
 export default function DepreciationOverviewScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -471,7 +466,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   bannerIcon: {
-    fontSize: 16,
+    fontSize: fontSizes.h3,
     lineHeight: 20,
   },
   bannerCopy: {
@@ -489,7 +484,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   heroValue: {
-    fontSize: 24,
+    fontSize: fontSizes.stat,
     lineHeight: 32,
     fontWeight: "800",
     fontFamily: fontFamilies.displayExtra,
@@ -515,14 +510,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: 14.5,
+    fontSize: fontSizes.label,
     lineHeight: 20,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,
   },
   value: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,

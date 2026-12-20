@@ -41,10 +41,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-/**
- * Profile & Settings (PRD Bagian 23 #15): identity/company/office info,
- * change-password form, theme picker, and logout with a confirmation dialog.
- */
 export default function ProfileScreen() {
   const session = useSession();
   const { colors } = useTheme();
