@@ -5,7 +5,6 @@ import {
   FlatList,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 
@@ -24,25 +23,18 @@ import { getErrorMessage } from "@/lib/error-message";
 import { resolveNotificationLink } from "@/lib/notification-link";
 import type { NotificationFilter } from "@/lib/notification-keys";
 import { useSession } from "@/store/auth";
-import { spacing, typography } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 const FILTER_OPTIONS: readonly ChoiceOption<NotificationFilter>[] = [
   { value: "all", label: "Semua" },
   { value: "unread", label: "Belum dibaca" },
 ];
 
-/**
- * Notifications Center (module 03, task 3.1).
- *
- * Lists the current user's inbox with an unread filter, per-item and bulk
- * mark-read actions, pagination, pull-to-refresh, and deep links resolved from
- * `reference_type`/`reference_id` with a safe fallback.
- */
+/** Notifications inbox. Deep links resolve from `reference_type`/`reference_id` with a safe fallback. */
 export default function NotificationsScreen() {
   const session = useSession();
   const { colors } = useTheme();
   const [filter, setFilter] = useState<NotificationFilter>("all");
-  const [actionError, setActionError] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
 
   const list = useNotificationList(session?.user.id, session?.companyId, filter);
@@ -58,11 +50,9 @@ export default function NotificationsScreen() {
   if (!session) return null;
 
   const handleMarkRead = (notification: NotificationResponse) => {
-    setActionError(null);
     setMarkingId(notification.id);
     markRead.mutate(notification.id, {
       onSettled: () => setMarkingId(null),
-      onError: (error) => setActionError(getErrorMessage(error)),
     });
   };
 
@@ -79,10 +69,7 @@ export default function NotificationsScreen() {
   };
 
   const handleMarkAll = () => {
-    setActionError(null);
-    markAll.mutate(undefined, {
-      onError: (error) => setActionError(getErrorMessage(error)),
-    });
+    markAll.mutate();
   };
 
   const empty = notifications.length === 0;
@@ -107,16 +94,6 @@ export default function NotificationsScreen() {
           />
         ) : null}
       </View>
-
-      {actionError ? (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={[styles.actionError, { color: colors.danger }]}
-        >
-          {actionError}
-        </Text>
-      ) : null}
 
       {list.isPending ? (
         <View style={styles.state}>
@@ -147,7 +124,7 @@ export default function NotificationsScreen() {
           contentContainerStyle={[styles.list, empty && styles.listEmpty]}
           ListEmptyComponent={
             <EmptyState
-              icon="🔔"
+              icon="notifications-outline"
               title={
                 filter === "unread"
                   ? "Tidak ada notifikasi belum dibaca"
@@ -155,8 +132,8 @@ export default function NotificationsScreen() {
               }
               description={
                 filter === "unread"
-                  ? "Semua notifikasi sudah kamu baca. Notifikasi baru akan muncul di sini."
-                  : "Pengingat pemeliharaan, persetujuan, dan informasi langganan akan muncul di sini."
+                  ? "Semua notifikasi sudah dibaca."
+                  : "Pengingat, persetujuan, dan info langganan muncul di sini."
               }
               actionLabel={filter === "unread" ? "Lihat semua notifikasi" : undefined}
               onAction={filter === "unread" ? () => setFilter("all") : undefined}
@@ -208,11 +185,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  actionError: {
-    ...typography.bodySm,
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
   list: {

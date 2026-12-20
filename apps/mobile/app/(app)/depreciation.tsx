@@ -37,6 +37,7 @@ import { canViewDepreciation } from "@/lib/menu-access";
 import { useSession } from "@/store/auth";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -253,13 +254,7 @@ function AssetRow({ asset }: { asset: AssetDepreciationItem }) {
   );
 }
 
-/**
- * Depreciation Overview (module 07, task 2.2), opened from Menu/More.
- *
- * Totals and the per-office breakdown come from the first page and always
- * cover every asset in the actor's scope; per-asset rows page in as the list
- * scrolls. Office-scoped roles only receive their own office from the API.
- */
+/** Totals come from the first page and cover the actor's whole scope; asset rows page in on scroll. */
 export default function DepreciationOverviewScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -283,7 +278,7 @@ export default function DepreciationOverviewScreen() {
           title="Ringkasan Penyusutan Terkunci"
           message={
             companyId
-              ? "Ringkasan penyusutan hanya tersedia untuk Company Owner, Company Admin, Office Admin, dan Inventory Manager."
+              ? "Penyusutan hanya untuk anggota perusahaan."
               : "Akun ini tidak terhubung ke perusahaan mana pun."
           }
           actionLabel="Kembali"
@@ -401,9 +396,9 @@ export default function DepreciationOverviewScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           <EmptyState
-            icon="📉"
+            icon="trending-down-outline"
             title="Belum Ada Aset untuk Disusutkan"
-            description="Ringkasan penyusutan muncul setelah aset dengan harga perolehan dicatat."
+            description="Ringkasan muncul setelah ada aset dengan harga perolehan."
             actionLabel="Lihat Daftar Aset"
             onAction={() => router.navigate("/(app)/(tabs)/assets")}
           />
@@ -471,7 +466,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   bannerIcon: {
-    fontSize: 16,
+    fontSize: fontSizes.h3,
     lineHeight: 20,
   },
   bannerCopy: {
@@ -489,10 +484,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   heroValue: {
-    fontSize: 24,
-    lineHeight: 32,
-    fontWeight: "800",
-    fontFamily: fontFamilies.displayExtra,
+    fontSize: typography.display.fontSize,
+    lineHeight: typography.display.lineHeight,
+    fontWeight: typography.display.fontWeight,
+    fontFamily: typography.display.fontFamily,
   },
   rowBetween: {
     flexDirection: "row",
@@ -515,14 +510,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: 14.5,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   value: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,

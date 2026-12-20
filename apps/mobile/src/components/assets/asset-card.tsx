@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
@@ -12,6 +13,7 @@ import {
 } from "@/lib/asset-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -26,11 +28,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/**
- * Asset List card (style guide Bagian 06): thumbnail, name, JetBrains Mono
- * code/category, tabular book value, separate condition + status badges, and
- * the ownership vs physical-location line.
- */
+/** Asset List card. Ownership and physical location are shown as separate fields. */
 export function AssetCard({ asset, onPress }: Props) {
   const { colors } = useTheme();
   const condition = conditionBadge(asset.condition);
@@ -70,7 +68,7 @@ export function AssetCard({ asset, onPress }: Props) {
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <Text style={styles.thumbGlyph}>📦</Text>
+          <Ionicons name="cube-outline" size={24} color={colors.textMuted} />
         )}
       </View>
 
@@ -126,7 +124,7 @@ export function AssetCard({ asset, onPress }: Props) {
           <Text style={[styles.officeName, { color: colors.textSecondary }]}>
             {ownership.homeOffice}
           </Text>{" "}
-          → Lokasi saat ini:{" "}
+          <Ionicons name="arrow-forward" size={12} color={colors.textMuted} /> Lokasi saat ini:{" "}
           <Text style={[styles.officeName, { color: colors.textSecondary }]}>
             {ownership.currentOffice}
           </Text>
@@ -159,9 +157,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  thumbGlyph: {
-    fontSize: 22,
-  },
   body: {
     flex: 1,
     minWidth: 0,
@@ -178,14 +173,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: 14.5,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   bookValue: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,
@@ -199,7 +194,7 @@ const styles = StyleSheet.create({
   },
   ownership: {
     marginTop: 2,
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     lineHeight: 17,
     fontWeight: "500",
     fontFamily: fontFamilies.bodyMedium,

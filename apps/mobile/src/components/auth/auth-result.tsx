@@ -1,8 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import {
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
 import { TextLink } from "./text-link";
 
@@ -16,10 +21,7 @@ type Props = {
   tone?: "success" | "info";
 };
 
-/**
- * Terminal state for a flow (registration sent, password changed, ...):
- * confirmation copy plus exactly one Primary CTA and one optional text link.
- */
+/** Flow end state: one Primary CTA and an optional text link. */
 export function AuthResult({
   title,
   message,
@@ -41,7 +43,7 @@ export function AuthResult({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text style={[styles.iconText, { color: accent }]}>{tone === "info" ? "i" : "✓"}</Text>
+        <Ionicons name={tone === "info" ? "information" : "checkmark"} size={28} color={accent} />
       </View>
 
       <View style={styles.copy}>
@@ -74,11 +76,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  iconText: {
-    fontSize: 24,
-    fontWeight: "700",
-    fontFamily: fontFamilies.display,
   },
   copy: {
     gap: spacing.xs,

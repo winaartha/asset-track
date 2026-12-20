@@ -24,11 +24,15 @@ import {
   type ScanFeedback,
 } from "@/lib/qr-scan";
 import { useSession } from "@/store/auth";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
-/**
- * Scanner overlay palette (style guide Bagian 08): always dark, in both themes.
- */
+/** Scanner overlay stays dark in both themes. */
 const OVERLAY = {
   scrim: "rgba(15, 23, 42, 0.45)",
   card: "#1E293B",
@@ -49,14 +53,8 @@ type ScanPhase =
   | { kind: "rejected"; feedback: ScanFeedback };
 
 /**
- * QR Code Scanner (module 06, task 3.4), opened from the tab bar QR FAB.
- *
- * Flow: camera permission → live `expo-camera` QR reading → on-device check
- * that the code is an AssetTrack label → `GET /assets/by-qr/{payload}` in the
- * caller's tenant → navigate directly to Asset Detail via `assetDetailTarget`.
- * A ref-based lock drops the burst of duplicate barcode events the camera
- * emits, so one label triggers exactly one lookup until the user chooses to
- * scan again.
+ * QR scanner: checks the AssetTrack label on-device, then calls `GET /assets/by-qr`.
+ * A ref lock drops the duplicate events the camera emits for one label.
  */
 export default function ScanScreen() {
   const session = useSession();
@@ -124,12 +122,12 @@ export default function ScanScreen() {
       <View style={[styles.container, styles.centered, styles.padded]}>
         <EntitlementLockBanner
           tone="permission"
-          icon="📷"
+          icon="camera-outline"
           title="Izin Kamera Diperlukan"
           message={
             canAsk
-              ? "AssetTrack memakai kamera hanya untuk membaca label QR aset. Gambar tidak disimpan maupun dikirim."
-              : "Akses kamera ditolak. Aktifkan izin kamera untuk AssetTrack di Pengaturan perangkat agar dapat memindai label QR aset."
+              ? "Kamera hanya dipakai untuk membaca label QR. Gambar tidak disimpan atau dikirim."
+              : "Akses kamera ditolak. Aktifkan izin kamera di Pengaturan perangkat."
           }
           actionLabel={canAsk ? "Izinkan Kamera" : "Buka Pengaturan"}
           onAction={() => {
@@ -311,7 +309,7 @@ const styles = StyleSheet.create({
   },
   scheme: {
     ...typography.mono,
-    fontSize: 11,
+    fontSize: fontSizes.xs,
     color: OVERLAY.accentSoft,
   },
   pill: {

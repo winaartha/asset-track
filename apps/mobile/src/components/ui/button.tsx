@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +9,14 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, minTouchTarget, radii, spacing } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  minTouchTarget,
+  radii,
+  spacing,
+} from "@/theme/tokens";
+import type { IconName } from "./icon-name";
 
 export type ButtonVariant = "primary" | "danger" | "soft" | "outline" | "ghost";
 export type ButtonSize = "md" | "sm";
@@ -21,18 +28,15 @@ type Props = {
   size?: ButtonSize;
   disabled?: boolean;
   loading?: boolean;
-  icon?: ReactNode;
+  /** Leading Ionicons glyph, drawn in the label color. */
+  icon?: IconName;
   fullWidth?: boolean;
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Shared button matching the style guide: 44px minimum touch target, 8px
- * radius, six semantic variants (only the ones used by the six UI states are
- * exposed).
- */
+/** Shared button with a 44px touch target and five semantic variants. */
 export function Button({
   label,
   onPress,
@@ -92,9 +96,13 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator size="small" color={isDisabled ? colors.textMuted : tone.text} />
-      ) : (
-        icon
-      )}
+      ) : icon ? (
+        <Ionicons
+          name={icon}
+          size={size === "sm" ? 16 : 18}
+          color={isDisabled ? colors.textMuted : tone.text}
+        />
+      ) : null}
       <Text
         style={[
           styles.label,
@@ -129,11 +137,11 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   label: {
-    fontSize: 14,
+    fontSize: fontSizes.md,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },
   labelSm: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
   },
 });

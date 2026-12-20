@@ -3,10 +3,7 @@ import { Redirect, Stack } from "expo-router";
 import { useSession } from "@/store/auth";
 import { isSuperAdmin, isTenantUser } from "@/lib/session";
 
-/**
- * Public group: login, register, email verification and password reset.
- * Already-authenticated users are bounced to their respective group.
- */
+/** Public auth group; signed-in users are redirected to their own group. */
 export default function AuthLayout() {
   const session = useSession();
 
@@ -19,7 +16,12 @@ export default function AuthLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: "fade",
+      }}
+    >
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="forgot-password" />

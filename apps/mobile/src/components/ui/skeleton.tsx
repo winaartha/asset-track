@@ -17,13 +17,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Shimmer placeholder used by `LoadingState`.
- *
- * React Native has no CSS gradients, so the shimmer is an opacity pulse on the
- * `surfaceAlt` block. Sizes default to the list-row shape from the style guide
- * to avoid layout shift once data arrives.
- */
+/** Opacity-pulse shimmer (no CSS gradients in React Native), sized like a list row to avoid layout shift. */
 export function Skeleton({ width = "100%", height = 14, radius = radii.xs, style }: Props) {
   const { colors } = useTheme();
   const opacity = useRef(new Animated.Value(0.45)).current;

@@ -3,7 +3,9 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { AppProviders } from "@/providers/app-providers";
 import { useAuthStatus } from "@/store/auth";
@@ -13,15 +15,16 @@ import { appFonts } from "@/theme/fonts";
 // the first render never flashes the system fallback font.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-/**
- * Root navigator. Groups are mounted lazily by Expo Router; each group owns its
- * own guard/layout so `(auth)`, `(app)` and `(super-admin)` stay isolated.
- */
+/** Root navigator. Each group owns its guard, so `(auth)`, `(app)` and `(super-admin)` stay isolated. */
 export default function RootLayout() {
   return (
-    <AppProviders>
-      <RootNavigator />
-    </AppProviders>
+    <SafeAreaProvider>
+      <AppProviders>
+        <ToastProvider>
+          <RootNavigator />
+        </ToastProvider>
+      </AppProviders>
+    </SafeAreaProvider>
   );
 }
 
@@ -50,6 +53,7 @@ function RootNavigator() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.textPrimary,
           contentStyle: { backgroundColor: colors.background },
+          animation: "fade",
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

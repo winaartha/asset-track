@@ -10,7 +10,13 @@ import {
   manageableRoles,
   roleLabel,
 } from "@/lib/user-management";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
 import { ChoiceChips } from "./choice-chips";
 import { RoleBadge } from "./role-badge";
@@ -70,7 +76,7 @@ export function ChangeRoleModal({
 
   const submit = () => {
     if (!role) {
-      setError("Pilih role baru terlebih dahulu.");
+      setError("Pilih role baru dulu.");
       return;
     }
     if (isOfficeScopedRole(role) && !officeId) {
@@ -155,7 +161,7 @@ export function ChangeRoleModal({
                 />
               ) : (
                 <Text style={[typography.bodySm, { color: colors.warning }]}>
-                  Belum ada kantor aktif. Tambahkan kantor terlebih dahulu.
+                  Belum ada kantor aktif. Tambahkan kantor dulu.
                 </Text>
               )
             ) : null}
@@ -169,7 +175,7 @@ export function ChangeRoleModal({
 
           <View style={[styles.actions, { borderTopColor: colors.border }]}>
             <Button label="Batal" variant="outline" size="sm" onPress={onCancel} disabled={busy} />
-            <Button label="Lanjut" size="sm" onPress={submit} disabled={busy} />
+            <Button label="Tinjau Perubahan" size="sm" onPress={submit} disabled={busy} />
           </View>
         </View>
       </View>
@@ -200,7 +206,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   error: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "500",
     fontFamily: fontFamilies.bodyMedium,
   },

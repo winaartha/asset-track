@@ -5,7 +5,6 @@ import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
@@ -13,6 +12,7 @@ import { ApiError } from "@/lib/api-error";
 import { signInWithPassword } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { loginSchema, type LoginFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 import { spacing } from "@/theme/tokens";
 
 export default function LoginScreen() {
@@ -26,26 +26,25 @@ export default function LoginScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     setNeedsVerification(false);
 
     try {
       await signInWithPassword({ email: values.email.trim(), password: values.password });
+      toast.success("Berhasil masuk.");
       // `(auth)/_layout.tsx` redirects as soon as the session is stored.
     } catch (error) {
       setNeedsVerification(error instanceof ApiError && error.code === "EMAIL_NOT_VERIFIED");
-      setFormError(getErrorMessage(error, "Tidak dapat masuk. Silakan coba lagi."));
+      toast.error(getErrorMessage(error, "Tidak dapat masuk. Silakan coba lagi."));
     }
   });
 
   return (
     <AuthScreen
       title="Masuk"
-      subtitle="Kelola aset perusahaanmu dari mana saja."
+      subtitle="Kelola aset perusahaan Anda dari mana saja."
       footer={
         <View style={styles.footerRow}>
           <TextLink label="Belum punya akun? Daftar" onPress={() => router.push("/(auth)/register")} />
@@ -103,8 +102,6 @@ export default function LoginScreen() {
         onPress={() => router.push("/(auth)/forgot-password")}
         style={styles.forgot}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       {needsVerification ? (
         <TextLink

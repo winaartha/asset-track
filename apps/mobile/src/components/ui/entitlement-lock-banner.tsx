@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import { radii, spacing, typography } from "@/theme/tokens";
 import { Button } from "./button";
+import type { IconName } from "./icon-name";
 
 export type LockTone = "entitlement" | "permission";
 
@@ -17,14 +18,11 @@ type Props = {
   tone?: LockTone;
   actionLabel?: string;
   onAction?: () => void;
-  icon?: ReactNode;
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Permission / entitlement lock state (style guide section 7, state 6):
- * explains *why* a feature is locked and offers the next step.
- */
+/** Lock banner: explains why a feature is locked and offers the next step. */
 export function EntitlementLockBanner({
   title,
   message,
@@ -50,7 +48,14 @@ export function EntitlementLockBanner({
         style,
       ]}
     >
-      <Text style={styles.icon}>{icon ?? (tone === "permission" ? "🔒" : "⭐")}</Text>
+      <Ionicons
+        name={icon ?? (tone === "permission" ? "lock-closed-outline" : "star")}
+        size={22}
+        color={tones.accent}
+        style={styles.icon}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
 
       <View style={styles.content}>
         <Text style={[typography.h3, { color: tones.accent }]}>{title}</Text>
@@ -78,8 +83,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   icon: {
-    fontSize: 22,
-    lineHeight: 28,
+    marginTop: 1,
   },
   content: {
     flex: 1,

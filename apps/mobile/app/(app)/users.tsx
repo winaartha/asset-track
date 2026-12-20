@@ -36,6 +36,7 @@ import {
   updateMemberStatus,
 } from "@/lib/user-service";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { spacing, typography } from "@/theme/tokens";
 
 const PAGE_SIZE = 20;
@@ -58,10 +59,7 @@ function statusQuery(status: FilterStatus): boolean | undefined {
   return status === "active";
 }
 
-/**
- * Member management screen (task 3.3): paginated list, search/filter, role
- * changes and activate/deactivate, each write confirmed in `ConfirmDialog`.
- */
+/** Member management. Every role change and (de)activation is confirmed in `ConfirmDialog`. */
 export default function UsersScreen() {
   const session = useSession();
 
@@ -92,7 +90,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [roleTarget, setRoleTarget] = useState<UserSummary | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [quota, setQuota] = useState<QuotaDetails | null>(null);
 
   const load = useCallback(
@@ -184,8 +181,8 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const describePendingAction = (action: PendingAction): string => {
     if (action.kind === "status") {
       return action.member.is_active
-        ? `Nonaktifkan ${action.member.name}? Sesi aktifnya langsung dicabut dan ia tidak bisa masuk sampai diaktifkan kembali.`
-        : `Aktifkan kembali ${action.member.name}? Tindakan ini memakai satu kursi kuota pengguna perusahaan.`;
+        ? `Nonaktifkan ${action.member.name}? Ia langsung keluar dan tidak bisa masuk sampai diaktifkan lagi.`
+        : `Aktifkan lagi ${action.member.name}? Ini memakai satu kursi kuota pengguna.`;
     }
 
     const office = action.officeId
@@ -199,28 +196,37 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     if (!pending) return;
 
     setActionBusy(true);
-    setActionError(null);
+    const action = pending;
 
     try {
       const updated =
-        pending.kind === "role"
-          ? await updateMemberRole(pending.member.id, {
-              role: pending.role,
-              office_id: pending.officeId,
+        action.kind === "role"
+          ? await updateMemberRole(action.member.id, {
+              role: action.role,
+              office_id: action.officeId,
             })
-          : await updateMemberStatus(pending.member.id, {
-              is_active: !pending.member.is_active,
+          : await updateMemberStatus(action.member.id, {
+              is_active: !action.member.is_active,
             });
 
       setMembers((current) =>
         current.map((member) => (member.id === updated.id ? updated : member)),
       );
       setQuota(null);
+      if (action.kind === "role") {
+        toast.success(`Role ${action.member.name} berhasil diperbarui.`);
+      } else {
+        toast.success(
+          action.member.is_active
+            ? `${action.member.name} berhasil dinonaktifkan.`
+            : `${action.member.name} berhasil diaktifkan.`,
+        );
+      }
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "USER_QUOTA_EXCEEDED") {
         setQuota(readQuotaDetails(cause.details));
       }
-      setActionError(getErrorMessage(cause));
+      toast.error(getErrorMessage(cause, "Perubahan anggota gagal disimpan."));
     } finally {
       setActionBusy(false);
       setPending(null);
@@ -228,7 +234,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   };
 
   const openRoleModal = (member: UserSummary) => {
-    setActionError(null);
     setRoleTarget(member);
   };
 
@@ -238,7 +243,7 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     setRoleTarget(null);
 
     if (member.role === role && member.office_id === officeId) {
-      setActionError("Role dan kantor anggota tidak berubah.");
+      toast.info("Role dan kantor anggota tidak berubah.");
       return;
     }
 
@@ -282,7 +287,7 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           <EntitlementLockBanner
             tone="entitlement"
             title="Kuota Pengguna Penuh"
-            message={`${describeQuota(quota)} Tingkatkan paket langganan untuk menambah anggota.`}
+            message={`${describeQuota(quota)} Upgrade paket untuk menambah anggota.`}
             actionLabel="Tutup"
             onAction={() => setQuota(null)}
           />
@@ -331,20 +336,18 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           onChange={applyStatusFilter}
         />
 
-        {actionError ? <FormMessage message={actionError} /> : null}
-
         {loading ? (
           <LoadingState rows={4} label="Memuat daftar anggota" />
         ) : error && members.length === 0 ? (
           <ErrorState message={error} onRetry={() => void load(true)} retrying={loading} />
         ) : members.length === 0 ? (
           <EmptyState
-            icon="👥"
+            icon="people-outline"
             title="Belum ada anggota"
             description={
               filters.search || filters.role !== "all" || filters.status !== "all"
                 ? "Tidak ada anggota yang cocok dengan pencarian atau filter ini."
-                : "Undang rekan tim agar mereka dapat mengelola aset sesuai kewenangannya."
+                : "Undang rekan tim untuk ikut mengelola aset sesuai role-nya."
             }
             actionLabel={canManage ? "Undang Anggota" : undefined}
             onAction={canManage ? () => router.push("/(app)/invite-member") : undefined}
@@ -365,7 +368,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
                 busy={actionBusy}
                 onChangeRole={openRoleModal}
                 onToggleStatus={(target) => {
-                  setActionError(null);
                   setPending({ kind: "status", member: target });
                 }}
               />

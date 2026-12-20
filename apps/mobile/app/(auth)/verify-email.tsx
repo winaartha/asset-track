@@ -6,12 +6,13 @@ import { StyleSheet, View } from "react-native";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, ErrorState, LoadingState, TextField } from "@/components/ui";
 import { requestEmailVerification } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { verifyEmailSchema, type VerifyEmailFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
+import { spacing } from "@/theme/tokens";
 
 type Status = "idle" | "verifying" | "success" | "error";
 
@@ -48,9 +49,12 @@ export default function VerifyEmailScreen() {
       const response = await requestEmailVerification(token);
       setSuccessMessage(response.message);
       setStatus("success");
+      toast.success(response.message || "Email berhasil diverifikasi.");
     } catch (error) {
-      setServerError(getErrorMessage(error, "Verifikasi email gagal. Coba lagi."));
+      const message = getErrorMessage(error, "Verifikasi email gagal. Coba lagi.");
+      setServerError(message);
       setStatus("error");
+      toast.error(message);
     }
   }
 
@@ -78,7 +82,7 @@ export default function VerifyEmailScreen() {
       <AuthScreen title="Verifikasi Email">
         <AuthResult
           title="Email terverifikasi"
-          message={successMessage || "Email kamu berhasil diverifikasi. Silakan masuk."}
+          message={successMessage || "Email terverifikasi. Silakan masuk."}
           primaryLabel="Masuk"
           onPrimary={() => router.replace("/(auth)/login")}
         />
@@ -114,8 +118,8 @@ export default function VerifyEmailScreen() {
       title="Verifikasi Email"
       subtitle={
         providedToken
-          ? "Tempel token verifikasi dari email jika tautan otomatis tidak berhasil."
-          : "Buka tautan verifikasi di email, atau tempel token verifikasi di bawah ini."
+          ? "Tempel token dari email jika tautan tidak berfungsi."
+          : "Buka tautan di email, atau tempel token di bawah."
       }
       footer={<TextLink label="Kembali ke Masuk" onPress={() => router.replace("/(auth)/login")} />}
     >
@@ -138,8 +142,6 @@ export default function VerifyEmailScreen() {
         )}
       />
 
-      {serverError ? <FormMessage message={serverError} /> : null}
-
       <Button
         label="Verifikasi Email"
         onPress={() => void onSubmit()}
@@ -153,6 +155,6 @@ export default function VerifyEmailScreen() {
 
 const styles = StyleSheet.create({
   linkGroup: {
-    gap: 4,
+    gap: spacing.xs,
   },
 });

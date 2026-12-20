@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,7 +12,12 @@ import type { SuperAdminCompanySummary } from "@/lib/api";
 import { getErrorMessage } from "@/lib/error-message";
 import { companyStatusBadge, COMPANY_STATUS_FILTERS, companyTierBadge, PLAN_FILTERS, type CompanyStatusFilter } from "@/lib/super-admin-format";
 import { formatDate } from "@/lib/subscription-format";
-import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
+import {
+  radii,
+  spacing,
+  tabularNums,
+  typography,
+} from "@/theme/tokens";
 
 const DEFAULT_FILTERS: CompanyListFilters = {
   search: "",
@@ -19,13 +25,7 @@ const DEFAULT_FILTERS: CompanyListFilters = {
   plan_code: "all",
 };
 
-/**
- * Super Admin console — tenant list (module 04, task 3.3).
- *
- * Search, status/plan filters, pagination, and pull-to-refresh over
- * `GET /api/v1/super-admin/companies`. Only company metadata is rendered; the
- * detail screen exposes the subscription state and invoices.
- */
+/** Super Admin tenant list. Only company metadata is shown. */
 export default function CompaniesScreen() {
   const { colors } = useTheme();
   const [draftSearch, setDraftSearch] = useState("");
@@ -51,8 +51,7 @@ export default function CompaniesScreen() {
       <View style={styles.heading}>
         <Text style={[typography.h1, { color: colors.textPrimary }]}>Perusahaan Tenant</Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Pantau status langganan seluruh perusahaan penyewa. Data operasional internal tidak
-          ditampilkan.
+          Status langganan semua perusahaan. Data operasional tidak ditampilkan.
         </Text>
       </View>
 
@@ -117,7 +116,7 @@ export default function CompaniesScreen() {
       <View style={styles.state}>
         <ErrorState
           title="Daftar perusahaan gagal dimuat"
-          message={getErrorMessage(companiesQuery.error, "Data tenant belum dapat ditampilkan.")}
+          message={getErrorMessage(companiesQuery.error, "Data perusahaan belum dapat ditampilkan.")}
           onRetry={() => void companiesQuery.refetch()}
           retrying={companiesQuery.isFetching}
         />
@@ -127,12 +126,12 @@ export default function CompaniesScreen() {
     body = (
       <View style={styles.state}>
         <EmptyState
-          icon="🏢"
+          icon="business-outline"
           title={filtersActive ? "Tidak ada perusahaan yang cocok" : "Belum ada perusahaan"}
           description={
             filtersActive
-              ? "Ubah kata kunci atau filter status/paket untuk melihat tenant lain."
-              : "Perusahaan yang mendaftar akan muncul di sini beserta status langganannya."
+              ? "Ubah kata kunci atau filter untuk melihat perusahaan lain."
+              : "Perusahaan yang mendaftar muncul di sini dengan status langganannya."
           }
           actionLabel={filtersActive ? "Reset Filter" : undefined}
           onAction={filtersActive ? resetFilters : undefined}
@@ -229,7 +228,7 @@ function CompanyRow({
         {company.soft_locked ? (
           <Badge label="Soft Lock" color={colors.danger} bg={colors.dangerBg} border={colors.dangerBorder} />
         ) : null}
-        <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
       </View>
     </Pressable>
   );
@@ -279,10 +278,6 @@ const styles = StyleSheet.create({
   rowBadges: {
     alignItems: "flex-end",
     gap: spacing.xs,
-  },
-  chevron: {
-    fontSize: 22,
-    lineHeight: 24,
   },
   separator: {
     height: spacing.sm,

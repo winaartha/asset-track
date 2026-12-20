@@ -5,12 +5,12 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
 import { requestPasswordReset } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 
 export default function ForgotPasswordScreen() {
   const {
@@ -23,17 +23,15 @@ export default function ForgotPasswordScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-
     try {
       await requestPasswordReset(values.email.trim());
       setRequestedEmail(values.email.trim());
+      toast.success("Permintaan reset kata sandi berhasil dikirim.");
     } catch (error) {
-      setFormError(getErrorMessage(error, "Permintaan reset gagal. Silakan coba lagi."));
+      toast.error(getErrorMessage(error, "Permintaan reset gagal. Silakan coba lagi."));
     }
   });
 
@@ -42,8 +40,8 @@ export default function ForgotPasswordScreen() {
       <AuthScreen title="Lupa Kata Sandi">
         <AuthResult
           tone="info"
-          title="Periksa email kamu"
-          message={`Jika ${requestedEmail} terdaftar, kami telah mengirim tautan reset kata sandi. Tautan berlaku terbatas dan hanya bisa dipakai sekali.`}
+          title="Periksa email Anda"
+          message={`Jika ${requestedEmail} terdaftar, tautan reset sudah dikirim. Tautan sekali pakai dan bisa kedaluwarsa.`}
           primaryLabel="Kembali ke Masuk"
           onPrimary={() => router.replace("/(auth)/login")}
           secondaryLabel="Sudah punya token? Reset kata sandi"
@@ -56,7 +54,7 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthScreen
       title="Lupa Kata Sandi"
-      subtitle="Masukkan email akunmu. Kami akan mengirim tautan untuk membuat kata sandi baru."
+      subtitle="Masukkan email akun Anda untuk menerima tautan reset kata sandi."
       footer={<TextLink label="Kembali ke Masuk" onPress={() => router.replace("/(auth)/login")} />}
     >
       <Controller
@@ -81,8 +79,6 @@ export default function ForgotPasswordScreen() {
           />
         )}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       <Button
         label="Kirim Tautan Reset"

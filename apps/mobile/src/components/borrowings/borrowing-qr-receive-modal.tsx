@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
   CameraView,
   useCameraPermissions,
@@ -21,6 +22,7 @@ import type { BorrowingItemResponse } from "@/lib/api";
 import { parseAssetQrPayload } from "@/lib/qr-scan";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -35,13 +37,7 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Confirm Receive modal with integrated module-06 QR scanner option.
- *
- * Uses the same `expo-camera` + `parseAssetQrPayload` logic as `scan.tsx` to
- * verify physical assets on handover, while still allowing confirmation with
- * optional notes when QR labels are not scanned.
- */
+/** Confirm Receive modal. QR scanning reuses `parseAssetQrPayload`; confirming without a scan is allowed. */
 export function BorrowingQrReceiveModal({
   visible,
   items,
@@ -82,7 +78,7 @@ export function BorrowingQrReceiveModal({
       }
       if (!expectedAssetIds.has(assetId)) {
         setScanMessage(
-          "Aset dari QR ini tidak termasuk dalam daftar serah terima permintaan ini.",
+          "Aset ini tidak ada di daftar serah terima permintaan ini.",
         );
         return;
       }
@@ -146,8 +142,7 @@ export function BorrowingQrReceiveModal({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Anda dapat memindai label QR aset untuk memverifikasi serah terima
-              fisik, atau langsung mengonfirmasi penerimaan.
+              Pindai QR aset untuk verifikasi serah terima, atau langsung konfirmasi penerimaan.
             </Text>
 
             {scannerOpen ? (
@@ -157,12 +152,12 @@ export function BorrowingQrReceiveModal({
                 ) : !permission.granted ? (
                   <EntitlementLockBanner
                     tone="permission"
-                    icon="📷"
+                    icon="camera-outline"
                     title="Izin Kamera Diperlukan"
                     message={
                       permission.canAskAgain
-                        ? "Izinkan kamera untuk memindai label QR aset pada saat penerimaan."
-                        : "Aktifkan izin kamera untuk AssetTrack di Pengaturan perangkat."
+                        ? "Izinkan kamera untuk memindai QR aset saat penerimaan."
+                        : "Aktifkan izin kamera di Pengaturan perangkat."
                     }
                     actionLabel={
                       permission.canAskAgain ? "Izinkan Kamera" : "Buka Pengaturan"
@@ -255,7 +250,13 @@ export function BorrowingQrReceiveModal({
                         },
                       ]}
                     >
-                      {verified ? "✓ QR Cocok" : "Belum dipindai"}
+                      {verified ? (
+                        <>
+                          <Ionicons name="checkmark-circle" size={12} color={colors.success} /> QR cocok
+                        </>
+                      ) : (
+                        "Belum dipindai"
+                      )}
                     </Text>
                   </View>
                 );
@@ -360,7 +361,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   itemName: {
-    fontSize: 13.5,
+    fontSize: fontSizes.bodySmPlus,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

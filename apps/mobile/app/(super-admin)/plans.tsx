@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -46,13 +47,7 @@ const FLAG_FIELDS: readonly { field: FlagField; label: string }[] = [
   { field: "email_alerts", label: "Email alert" },
 ];
 
-/**
- * Super Admin console — plan configuration editor (module 04, task 3.3).
- *
- * Lists every tier (including inactive ones) and patches limits, price, and
- * feature flags through `PATCH /super-admin/plans/{id}`. Saving goes through a
- * `ConfirmDialog` because the change affects every tenant on that tier.
- */
+/** Super Admin plan editor. Saving uses `ConfirmDialog` because it affects every tenant on that tier. */
 export default function PlansScreen() {
   const { colors } = useTheme();
   const plansQuery = useSuperAdminPlans();
@@ -62,14 +57,10 @@ export default function PlansScreen() {
   const [formPlan, setFormPlan] = useState<PlanResponse | null>(null);
   const [errors, setErrors] = useState<PlanFormErrors>({});
   const [confirmSave, setConfirmSave] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const plans = plansQuery.data ?? [];
 
   const startEdit = (plan: PlanResponse) => {
-    setActionError(null);
-    setSuccessMessage(null);
     setErrors({});
     setFormPlan(plan);
     setForm(planToForm(plan));
@@ -101,18 +92,15 @@ export default function PlansScreen() {
 
   const save = () => {
     if (!form || !formPlan) return;
-    setActionError(null);
     updatePlan.mutate(
       { planId: formPlan.id, body: buildPlanUpdatePayload(form) },
       {
-        onSuccess: (updated) => {
+        onSuccess: () => {
           setConfirmSave(false);
-          setSuccessMessage(`Konfigurasi paket ${updated.name} berhasil diperbarui.`);
           cancelEdit();
         },
-        onError: (error) => {
+        onError: () => {
           setConfirmSave(false);
-          setActionError(getErrorMessage(error, "Konfigurasi paket gagal disimpan."));
         },
       },
     );
@@ -134,9 +122,9 @@ export default function PlansScreen() {
   } else if (plans.length === 0) {
     content = (
       <EmptyState
-        icon="💳"
+        icon="card-outline"
         title="Belum ada paket"
-        description="Jalankan seeder paket Free, Pro, dan Enterprise terlebih dahulu."
+        description="Paket belum ada. Jalankan seeder paket Free, Pro, dan Enterprise dulu."
       />
     );
   } else if (form && formPlan) {
@@ -218,12 +206,6 @@ export default function PlansScreen() {
           />
         ))}
 
-        {actionError ? (
-          <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.danger }]}>
-            {actionError}
-          </Text>
-        ) : null}
-
         <View style={styles.actions}>
           <Button
             label="Simpan Perubahan"
@@ -244,7 +226,7 @@ export default function PlansScreen() {
         <ConfirmDialog
           visible={confirmSave}
           title="Simpan Perubahan Paket?"
-          message={`Perubahan pada paket ${formPlan.name} langsung berlaku untuk seluruh perusahaan yang memakainya. Pastikan limit dan fitur sudah benar.`}
+          message={`Perubahan ${formPlan.name} langsung berlaku untuk semua perusahaan pemakainya.`}
           confirmLabel="Ya, Simpan"
           loading={updatePlan.isPending}
           onConfirm={save}
@@ -257,20 +239,6 @@ export default function PlansScreen() {
   } else {
     content = (
       <>
-        {actionError ? (
-          <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.danger }]}>
-            {actionError}
-          </Text>
-        ) : null}
-        {successMessage ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[typography.bodySm, { color: colors.success }]}
-          >
-            {successMessage}
-          </Text>
-        ) : null}
-
         {plans.map((plan) => {
           const tier = tierBadge(plan.code);
           return (
@@ -305,7 +273,12 @@ export default function PlansScreen() {
                       { color: feature.included ? colors.textPrimary : colors.textMuted },
                     ]}
                   >
-                    {feature.included ? "✓" : "—"} {feature.label}
+                    <Ionicons
+                      name={feature.included ? "checkmark" : "close"}
+                      size={14}
+                      color={feature.included ? colors.success : colors.textMuted}
+                    />{" "}
+                    {feature.label}
                   </Text>
                 ))}
               </View>
@@ -332,8 +305,7 @@ export default function PlansScreen() {
       <View style={styles.heading}>
         <Text style={[typography.h1, { color: colors.textPrimary }]}>Konfigurasi Paket</Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Atur harga, kuota, dan fitur setiap tier. Perubahan berlaku untuk seluruh tenant yang
-          memakai paket tersebut.
+          Atur harga, kuota, dan fitur tiap paket. Berlaku untuk semua perusahaan pemakainya.
         </Text>
       </View>
       {content}

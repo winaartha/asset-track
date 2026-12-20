@@ -81,8 +81,8 @@ apps/mobile/
 │   │   ├── token-refresh.ts    # single-flight rotasi refresh token
 │   │   ├── token-store.ts      # simpan access & refresh token
 │   │   └── validation/auth.ts  # skema Zod form (auth)
-│   ├── providers/              # AppProviders (QueryClient, hidrasi auth)
-│   ├── store/                  # auth-store, auth (hooks), theme-store
+│   ├── providers/              # AppProviders (QueryClient + MutationCache toast, hidrasi auth)
+│   ├── store/                  # auth-store, auth (hooks), theme-store, toast
 │   └── theme/
 │       ├── fonts.ts            # aset @expo-google-fonts yang dimuat root
 │       └── tokens.ts           # warna, spacing, tipografi, badge, tabular-nums
@@ -187,7 +187,7 @@ Route `(auth)` memakai `src/components/auth/`:
 | `AuthResult` | State akhir alur (verifikasi terkirim, password diubah) + 1 CTA |
 | `PasswordField` | `TextField` + tombol lihat/sembunyikan kata sandi |
 | `TextLink` | Tautan navigasi agar tidak menambah Primary CTA |
-| `FormMessage` | Feedback tingkat layar (kredensial salah, token kedaluwarsa) |
+| `FormMessage` | Pesan inline untuk validasi lokal / info persisten (mis. batas foto, recovery) |
 
 Alur:
 
@@ -250,7 +250,8 @@ menemui 404.
   Zod (`changePasswordSchema`) mencerminkan kebijakan backend. Sukses memakai
   endpoint `POST /auth/change-password`, yang memverifikasi kata sandi lama,
   mencabut refresh token perangkat lain, dan mengembalikan token baru untuk
-  sesi ini (pengguna tidak ter-logout). Feedback inline sukses/gagal.
+  sesi ini (pengguna tidak ter-logout). Sukses/gagal dilaporkan lewat global
+  toast; validasi field tetap inline.
 - **Tampilan** — pemilih `Light` / `Dark` / `System` yang menulis ke
   `useThemeStore`; seluruh root Stack dan StatusBar langsung ikut berubah.
 - **Keluar** — `ConfirmDialog`, lalu `signOut()` dan redirect ke
@@ -437,6 +438,61 @@ import { ErrorState, TextField } from "@/components/ui";
 <TextField label="Email" error={errors.email} value={email} onChangeText={setEmail} />
 ```
 
+## Global Toast & Animasi Transisi (issue #161)
+
+**Toast/Alert global** — `ToastProvider` (`src/components/ui/toast.tsx`) dipasang
+di `app/_layout.tsx` di dalam `SafeAreaProvider` + `AppProviders`, sehingga
+setiap mutasi server memberi umpan balik mengambang tanpa menggeser layout:
+
+- **Sukses** — toast hijau, otomatis hilang setelah 3,5 detik (`duration: 3500`).
+- **Info** — toast biru untuk aksi tanpa perubahan server, hilang setelah 4 detik.
+- **Error** — toast merah dengan tombol **Tutup** eksplisit dan bertahan sampai
+  ditutup (`duration: null`).
+- Maksimal 3 toast terlihat; toast identik yang berulang menggantikan yang lama;
+  viewport menghormati safe-area atas dan memakai `useNativeDriver` di native.
+
+Sumber umpan balik:
+
+- **Otomatis lewat TanStack Query** — `MutationCache` global di
+  `src/providers/app-providers.tsx` membaca `meta.toast` setiap `useMutation`:
+
+```ts
+useMutation({
+  mutationFn: saveThing,
+  meta: {
+    toast: {
+      success: "Perubahan berhasil disimpan.", // string | false
+      error: "Perubahan gagal disimpan.",      // string | false
+    },
+  },
+});
+```
+
+  Tanpa `meta.toast`, mutasi tetap mendapat toast generik
+  (`"Perubahan berhasil disimpan."` / `"Perubahan gagal diproses. Silakan coba lagi."`).
+  `toast: false` mematikan keduanya untuk alur yang menangani sendiri (mis. upload
+  foto batch atau lookup QR yang punya UI lokal).
+- **Manual** — `toast.success/error/info` atau `showToast` dari `@/store/toast`
+  untuk mutasi yang memanggil service langsung (auth, ubah password, undangan,
+  anggota) atau alur yang menyusun pesan dari hasil (export laporan, simulator
+  checkout, upload/hapus foto batch).
+
+Aturan konsistensi: kesalahan validasi field tetap inline di `TextField`
+(termasuk validasi tanggal), kegagalan GET awal tetap memakai `ErrorState`,
+banner kuota/Soft Lock/permission (`EntitlementLockBanner`) dan panel recovery
+foto tetap persisten, serta modal/konfirmasi native ditutup lebih dulu agar
+toast global terlihat. Kontrak murni ada di `src/lib/toast.ts`, store Zustand di
+`src/store/toast.ts`.
+
+**Animasi stack Expo Router:**
+
+| Layout | `animation` | Alasan |
+|---|---|---|
+| `app/_layout.tsx` | `fade` | Perpindahan antar-group (`(auth)`/`(app)`/`(super-admin)`) |
+| `app/(auth)/_layout.tsx` | `fade` | Transisi ringan antar-layar auth |
+| `app/(app)/_layout.tsx` | `slide_from_right` | Push detail/form di atas tab bar; `scan.tsx` memakai `presentation: "modal"` + `slide_from_bottom` |
+| `app/(super-admin)/_layout.tsx` | `slide_from_right` | Push daftar → detail perusahaan / paket |
+
 ## Route & Deep Link
 
 Route group tidak tampil di URL, jadi pola tautannya:
@@ -518,4 +574,6 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   ke rute aman dan fallback `null` untuk referensi tak dikenal.
 - `tests/theme-tokens.test.ts` — badge role (`rbacRoleBadge`), `fontFamily`
   tipografi, dan helper `tabularNums`.
+- `tests/toast.test.ts` — aturan toast (auto-dismiss, sticky error, dedupe,
+  batas 3), kontrak `meta.toast`, dan store toast.
 

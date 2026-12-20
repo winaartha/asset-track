@@ -69,5 +69,7 @@ export function useReportPreview(
 export function useExportReport() {
   return useMutation({
     mutationFn: (params: ExportReportParams) => exportReportFile(params),
+    // The reports screen composes copy from the export result/filename.
+    meta: { toast: { success: false, error: "Laporan gagal diekspor." } },
   });
 }

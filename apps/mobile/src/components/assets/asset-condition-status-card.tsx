@@ -25,8 +25,6 @@ type Props = {
   detail: AssetDetailResponse;
   role: Role;
   busy: boolean;
-  feedbackError?: string | null;
-  feedbackSuccess?: string | null;
   onRequestUpdate: (request: {
     body: AssetUpdateRequest;
     currentStatus: AssetStatusValue;
@@ -34,19 +32,11 @@ type Props = {
   }) => void;
 };
 
-/**
- * Quick condition/status editor on Asset Detail (module 06, task 3.3).
- *
- * Shares the form's matrix, borrowed-return lock, and terminal-status role
- * rules. Terminal transitions are only requested upward; the screen wraps them
- * in `ConfirmDialog` before mutating.
- */
+/** Quick condition/status editor. The parent confirms terminal transitions before mutating. */
 export function AssetConditionStatusCard({
   detail,
   role,
   busy,
-  feedbackError,
-  feedbackSuccess,
   onRequestUpdate,
 }: Props) {
   const { colors } = useTheme();
@@ -115,8 +105,7 @@ export function AssetConditionStatusCard({
         Kondisi & Status
       </Text>
       <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-        Perbarui kondisi fisik dan status operasional aset. Perubahan status
-        terminal wajib dikonfirmasi.
+        Perbarui kondisi dan status aset. Status Retired/Lost perlu konfirmasi.
       </Text>
 
       <ChoiceChips
@@ -153,7 +142,7 @@ export function AssetConditionStatusCard({
       {statusLocked ? (
         <FormMessage
           tone="info"
-          message="Aset berstatus terminal hanya dapat diubah kondisi atau statusnya oleh Office Admin, Company Admin, atau Company Owner. Atribut lain tetap dapat diperbarui lewat Edit Aset."
+          message="Kondisi dan status aset Retired/Lost hanya bisa diubah Office Admin, Company Admin, atau Company Owner. Data lain tetap bisa diedit."
         />
       ) : !canManageTerminalStatus(role) ? (
         <Text style={[typography.caption, { color: colors.textMuted }]}>
@@ -163,10 +152,6 @@ export function AssetConditionStatusCard({
       ) : null}
 
       {localError ? <FormMessage message={localError} /> : null}
-      {feedbackError ? <FormMessage message={feedbackError} /> : null}
-      {feedbackSuccess ? (
-        <FormMessage tone="success" message={feedbackSuccess} />
-      ) : null}
 
       <Button
         label="Simpan Kondisi & Status"

@@ -13,26 +13,17 @@ type Props = {
   planName: string;
   /** A callback simulation is in flight: both outcomes are disabled. */
   loading: boolean;
-  error: string | null;
   onSimulateSuccess: () => void;
   onSimulateFailure: () => void;
   onClose: () => void;
 };
 
-/**
- * Checkout Simulator (module 04, task 3.2).
- *
- * The pending invoice is the only thing a real provider would return, so the
- * modal shows its amount/status and lets the owner fire the success or failed
- * callback. Exactly one primary CTA ("Simulasikan Bayar Sukses"); the failure
- * path is an outline button and closing is ghost.
- */
+/** Checkout simulator: shows the pending invoice and fires the success or failed callback. */
 export function CheckoutSimulatorModal({
   visible,
   invoice,
   planName,
   loading,
-  error,
   onSimulateSuccess,
   onSimulateFailure,
   onClose,
@@ -58,8 +49,7 @@ export function CheckoutSimulatorModal({
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <Text style={[typography.h2, { color: colors.textPrimary }]}>Checkout Simulator</Text>
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Simulasi pembayaran memakai state machine billing yang sama dengan webhook
-              gateway nyata, jadi hasilnya identik dengan pembayaran sungguhan.
+              Simulasi ini diproses sama seperti pembayaran sungguhan.
             </Text>
 
             <View
@@ -85,16 +75,6 @@ export function CheckoutSimulatorModal({
                 </Text>
               ) : null}
             </View>
-
-            {error ? (
-              <Text
-                accessibilityRole="alert"
-                accessibilityLiveRegion="assertive"
-                style={[typography.bodySm, { color: colors.danger }]}
-              >
-                {error}
-              </Text>
-            ) : null}
 
             <View style={styles.actions}>
               <Button

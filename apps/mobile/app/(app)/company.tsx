@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import {
   Button,
   ConfirmDialog,
@@ -95,9 +94,6 @@ function CompanyManagementScreen({
     enabled: canManage && hasCompanyScope,
   });
 
-  const [profileError, setProfileError] = useState<string | null>(null);
-  const [profileSaved, setProfileSaved] = useState(false);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<AssetCategoryResponse | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AssetCategoryResponse | null>(null);
@@ -125,6 +121,12 @@ function CompanyManagementScreen({
 
   const profileMutation = useMutation({
     mutationFn: updateCompanyProfile,
+    meta: {
+      toast: {
+        success: "Profil perusahaan berhasil disimpan.",
+        error: "Profil perusahaan gagal disimpan.",
+      },
+    },
     onSuccess: async (company) => {
       queryClient.setQueryData(companyKey, company);
       profileForm.reset({
@@ -132,13 +134,7 @@ function CompanyManagementScreen({
         phone: company.phone ?? "",
         address: company.address ?? "",
       });
-      setProfileError(null);
-      setProfileSaved(true);
       await queryClient.invalidateQueries({ queryKey: ["auth", "me", userId] });
-    },
-    onError: (error: unknown) => {
-      setProfileSaved(false);
-      setProfileError(getErrorMessage(error, "Profil perusahaan gagal disimpan."));
     },
   });
 
@@ -158,34 +154,38 @@ function CompanyManagementScreen({
         ? updateAssetCategory(categoryId, body)
         : createAssetCategory(body);
     },
+    meta: {
+      toast: {
+        success: "Kategori aset berhasil disimpan.",
+        error: "Kategori aset gagal disimpan.",
+      },
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: categoriesKey });
       categoryForm.reset(EMPTY_CATEGORY);
       setCategoryFormOpen(false);
       setEditingCategory(null);
-      setCategoryError(null);
-    },
-    onError: (error: unknown) => {
-      setCategoryError(getErrorMessage(error, "Kategori gagal disimpan."));
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteAssetCategory,
+    meta: {
+      toast: {
+        success: "Kategori aset berhasil dinonaktifkan.",
+        error: "Kategori aset gagal dinonaktifkan.",
+      },
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: categoriesKey });
       setPendingDelete(null);
-      setCategoryError(null);
     },
-    onError: (error: unknown) => {
+    onError: () => {
       setPendingDelete(null);
-      setCategoryError(getErrorMessage(error, "Kategori gagal dinonaktifkan."));
     },
   });
 
   const saveProfile = profileForm.handleSubmit((values) => {
-    setProfileError(null);
-    setProfileSaved(false);
     return profileMutation.mutateAsync({
       name: values.name,
       phone: values.phone || null,
@@ -196,19 +196,16 @@ function CompanyManagementScreen({
   const beginCreateCategory = () => {
     categoryForm.reset(EMPTY_CATEGORY);
     setEditingCategory(null);
-    setCategoryError(null);
     setCategoryFormOpen(true);
   };
 
   const beginEditCategory = (category: AssetCategoryResponse) => {
     categoryForm.reset(categoryToForm(category));
     setEditingCategory(category);
-    setCategoryError(null);
     setCategoryFormOpen(true);
   };
 
   const saveCategory = categoryForm.handleSubmit((values) => {
-    setCategoryError(null);
     return categoryMutation.mutateAsync({
       categoryId: editingCategory?.id ?? null,
       values,
@@ -227,7 +224,7 @@ function CompanyManagementScreen({
           message={
             canManage
               ? "Akun ini tidak terhubung ke perusahaan."
-              : "Hanya Company Owner dan Company Admin yang dapat mengelola profil serta kategori aset."
+              : "Hanya Company Owner dan Company Admin yang bisa mengelola profil dan kategori."
           }
           actionLabel="Kembali"
           onAction={() => router.back()}
@@ -347,11 +344,6 @@ function CompanyManagementScreen({
             )}
           />
 
-          {profileError ? <FormMessage message={profileError} /> : null}
-          {profileSaved ? (
-            <FormMessage tone="success" message="Profil perusahaan berhasil disimpan." />
-          ) : null}
-
           <Button
             label="Simpan Profil"
             onPress={() => void saveProfile()}
@@ -379,11 +371,9 @@ function CompanyManagementScreen({
             ) : null}
           </View>
 
-          {categoryError ? <FormMessage message={categoryError} /> : null}
-
           {categories.length === 0 ? (
             <EmptyState
-              icon="🏷️"
+              icon="pricetags-outline"
               title="Belum ada kategori aset"
               description="Tambahkan kategori agar aset perusahaan mudah dikelompokkan."
             />
@@ -483,7 +473,6 @@ function CompanyManagementScreen({
                   onPress={() => {
                     setCategoryFormOpen(false);
                     setEditingCategory(null);
-                    setCategoryError(null);
                   }}
                   disabled={categoryMutation.isPending}
                 />
@@ -506,7 +495,7 @@ function CompanyManagementScreen({
         title="Nonaktifkan kategori?"
         message={
           pendingDelete
-            ? `Kategori “${pendingDelete.name}” tidak akan tersedia untuk aset baru. Kategori yang masih digunakan aset aktif tidak dapat dihapus.`
+            ? `“${pendingDelete.name}” tidak bisa dipilih lagi untuk aset baru. Kategori yang masih dipakai aset aktif tidak bisa dihapus.`
             : ""
         }
         confirmLabel="Ya, Nonaktifkan"

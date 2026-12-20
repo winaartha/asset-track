@@ -26,12 +26,7 @@ type Props = {
   onRetry: () => void;
 };
 
-/**
- * Append-only Asset Activity History section (module 06, task 3.3).
- *
- * Uses the paginated `GET /assets/{id}/activity-logs` endpoint (newest first)
- * and exposes a load-more control so pages append without mutating cached rows.
- */
+/** Append-only activity history; new pages append without mutating cached rows. */
 export function AssetActivityHistory({
   logs,
   total,
@@ -84,9 +79,9 @@ export function AssetActivityHistory({
   } else if (logs.length === 0) {
     body = (
       <EmptyState
-        icon="🕘"
+        icon="time-outline"
         title="Belum Ada Riwayat Aktivitas"
-        description="Setiap perubahan data, kondisi, status, arsip, dan foto aset akan tercatat di sini."
+        description="Perubahan data, kondisi, status, arsip, dan foto tercatat di sini."
       />
     );
   } else {
@@ -239,7 +234,7 @@ export function AssetActivityHistory({
         </Text>
       </View>
       <Text style={[typography.caption, { color: colors.textMuted }]}>
-        Catatan append-only yang diurutkan dari aktivitas terbaru.
+        Aktivitas terbaru di atas. Catatan tidak bisa diubah.
       </Text>
       {body}
     </View>

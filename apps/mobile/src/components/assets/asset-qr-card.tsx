@@ -13,7 +13,7 @@ import {
   generateAssetQrSvg,
 } from "@/lib/asset-detail";
 import { getErrorMessage } from "@/lib/error-message";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontSizes, radii, spacing, typography } from "@/theme/tokens";
 
 type Props = {
   payload: string;
@@ -51,12 +51,8 @@ function downloadOnWeb(svg: string, fileName: string): void {
 }
 
 /**
- * QR Code preview for `qr_payload` (module 06, task 3.3).
- *
- * The SVG is rendered through `react-native-svg` so no DOM canvas is needed.
- * "Simpan" writes the SVG to app storage on native (or downloads it on web),
- * and "Bagikan" opens the native share sheet with the SVG file. `expo-media-library`
- * is not installed, so saving does not claim to place the file in the gallery.
+ * QR preview. `expo-media-library` is not installed, so "Simpan" writes to app storage
+ * (or downloads on web), never to the photo gallery.
  */
 export function AssetQrCard({
   payload,
@@ -116,7 +112,7 @@ export function AssetQrCard({
 
       const file = await writeSvgFile(Paths.document, fileName, svg);
       setSuccessMessage(
-        `Gambar QR disimpan di penyimpanan aplikasi sebagai ${fileName} (bukan galeri foto): ${file.uri}`,
+        `QR disimpan sebagai ${fileName} di penyimpanan aplikasi (bukan galeri): ${file.uri}`,
       );
     } catch (cause) {
       setError(getErrorMessage(cause, "Gambar QR gagal disimpan."));
@@ -135,7 +131,7 @@ export function AssetQrCard({
       if (Platform.OS === "web") {
         downloadOnWeb(svg, fileName);
         setSuccessMessage(
-          `Lembar berbagi tidak tersedia di web; gambar QR diunduh sebagai ${fileName}.`,
+          `Berbagi tidak tersedia di web. QR diunduh sebagai ${fileName}.`,
         );
         return;
       }
@@ -229,8 +225,7 @@ export function AssetQrCard({
       </View>
 
       <Text style={[typography.caption, { color: colors.textMuted }]}>
-        Format SVG. Di perangkat, Simpan menulis ke penyimpanan aplikasi
-        (bukan galeri foto) dan Bagikan membuka lembar berbagi.
+        Format SVG. Disimpan di folder aplikasi, bukan galeri.
       </Text>
     </View>
   );
@@ -258,7 +253,7 @@ const styles = StyleSheet.create({
   },
   payload: {
     textAlign: "center",
-    fontSize: 11.5,
+    fontSize: fontSizes.caption,
     lineHeight: 16,
   },
   actions: {

@@ -43,6 +43,7 @@ import {
   type PlanCode,
   type SubscriptionOverrideStatus,
 } from "@/lib/super-admin-format";
+import { toast } from "@/store/toast";
 import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type SoftLockChoice = "keep" | "on" | "off";
@@ -60,12 +61,8 @@ const SOFT_LOCK_OPTIONS = [
 ];
 
 /**
- * Super Admin console — tenant subscription detail (module 04, task 3.3).
- *
- * Shows company metadata, the subscription state + quota meters, and the
- * billing history (metadata only, never operational tenant data). Status
- * changes, overrides, and time simulations all pass through `ConfirmDialog`
- * because they affect a live tenant.
+ * Super Admin tenant detail: metadata and billing only, never operational tenant data.
+ * Every write affects a live tenant, so it goes through `ConfirmDialog`.
  */
 export default function CompanyDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -77,8 +74,6 @@ export default function CompanyDetailScreen() {
   const simulateMutation = useSimulateBilling(companyId);
 
   const [confirm, setConfirm] = useState<ConfirmState>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [planCode, setPlanCode] = useState<PlanCode | null>(null);
   const [subscriptionStatus, setSubscriptionStatus] =
@@ -91,11 +86,6 @@ export default function CompanyDetailScreen() {
   const detail = detailQuery.data;
   const busy = statusMutation.isPending || overrideMutation.isPending || simulateMutation.isPending;
 
-  const resetMessages = () => {
-    setActionError(null);
-    setSuccessMessage(null);
-  };
-
   const resetOverrideForm = () => {
     setPlanCode(null);
     setSubscriptionStatus(null);
@@ -105,21 +95,13 @@ export default function CompanyDetailScreen() {
 
   const handleConfirm = () => {
     if (!confirm) return;
-    resetMessages();
 
     if (confirm.kind === "status") {
       statusMutation.mutate(
         { companyId: companyId ?? "", body: { status: confirm.nextStatus } },
         {
-          onSuccess: () => {
-            setConfirm(null);
-            setSuccessMessage(
-              confirm.nextStatus === "suspended"
-                ? "Perusahaan ditangguhkan. Seluruh permintaan tenant kini ditolak."
-                : "Perusahaan diaktifkan kembali.",
-            );
-          },
-          onError: (error) => setActionError(getErrorMessage(error, "Status perusahaan gagal diubah.")),
+          onSuccess: () => setConfirm(null),
+          onError: () => setConfirm(null),
         },
       );
       return;
@@ -130,9 +112,8 @@ export default function CompanyDetailScreen() {
         onSuccess: () => {
           setConfirm(null);
           resetOverrideForm();
-          setSuccessMessage("Override langganan berhasil disimpan.");
         },
-        onError: (error) => setActionError(getErrorMessage(error, "Override langganan gagal disimpan.")),
+        onError: () => setConfirm(null),
       });
       return;
     }
@@ -140,19 +121,13 @@ export default function CompanyDetailScreen() {
     simulateMutation.mutate(
       { action: confirm.action, grace_days_offset: 0 },
       {
-        onSuccess: () => {
-          setConfirm(null);
-          setSuccessMessage(
-            `Simulasi "${describeSimulation(confirm.action)}" berhasil dijalankan.`,
-          );
-        },
-        onError: (error) => setActionError(getErrorMessage(error, "Simulasi billing gagal dijalankan.")),
+        onSuccess: () => setConfirm(null),
+        onError: () => setConfirm(null),
       },
     );
   };
 
   const beginOverride = () => {
-    resetMessages();
     const payload = buildOverridePayload({
       plan_code: planCode,
       status: subscriptionStatus,
@@ -161,7 +136,7 @@ export default function CompanyDetailScreen() {
     });
 
     if (Object.keys(payload).length === 0) {
-      setActionError("Pilih minimal satu perubahan sebelum menyimpan override.");
+      toast.info("Pilih minimal satu perubahan sebelum menyimpan override.");
       return;
     }
     setConfirm({ kind: "override", payload });
@@ -174,7 +149,7 @@ export default function CompanyDetailScreen() {
       <EntitlementLockBanner
         tone="permission"
         title="Perusahaan Tidak Ditemukan"
-        message="Parameter perusahaan tidak valid. Kembali ke daftar dan pilih ulang."
+        message="Tautan perusahaan tidak valid. Pilih ulang dari daftar."
       />
     );
   } else if (detailQuery.isPending) {
@@ -203,7 +178,7 @@ export default function CompanyDetailScreen() {
                 : "Aktifkan Perusahaan?",
             message:
               confirm.nextStatus === "suspended"
-                ? "Seluruh pengguna perusahaan ini akan langsung kehilangan akses sampai diaktifkan kembali. Data tidak dihapus."
+                ? "Semua pengguna langsung kehilangan akses sampai diaktifkan lagi. Data tidak dihapus."
                 : "Pengguna perusahaan ini akan dapat mengakses aplikasi kembali.",
             confirmLabel: confirm.nextStatus === "suspended" ? "Ya, Tangguhkan" : "Ya, Aktifkan",
           }
@@ -211,13 +186,13 @@ export default function CompanyDetailScreen() {
           ? {
               title: "Simpan Override Langganan?",
               message:
-                "Perubahan langsung berlaku untuk perusahaan ini. Soft Lock akan dihitung ulang dari pemakaian nyata bila paket berubah.",
+                "Berlaku langsung. Jika paket berubah, Soft Lock dihitung ulang dari pemakaian.",
               confirmLabel: "Ya, Simpan",
             }
           : confirm?.kind === "simulate"
             ? {
                 title: "Jalankan Simulasi Billing?",
-                message: `${describeSimulation(confirm.action)} Simulasi memakai state machine billing yang sama dengan worker terjadwal.`,
+                message: `${describeSimulation(confirm.action)} Diproses sama seperti jadwal otomatis.`,
                 confirmLabel: "Ya, Jalankan",
               }
             : null;
@@ -290,12 +265,9 @@ export default function CompanyDetailScreen() {
         {subscription.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Pemakaian melebihi kuota paket. Data tetap tersimpan, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai kuota terpenuhi."
+            message="Pemakaian melebihi kuota. Data tetap tersimpan, tapi penambahan kantor, aset, dan pengguna dikunci."
           />
         ) : null}
-
-        {actionError ? <Message tone="danger">{actionError}</Message> : null}
-        {successMessage ? <Message tone="success">{successMessage}</Message> : null}
 
         <View
           style={[
@@ -306,8 +278,8 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Status Perusahaan</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {company.status === "suspended"
-              ? "Perusahaan sedang ditangguhkan; seluruh permintaan tenant ditolak."
-              : "Perusahaan aktif. Menangguhkan akan memblokir seluruh permintaan tenant."}
+              ? "Perusahaan ditangguhkan. Akses semua penggunanya diblokir."
+              : "Perusahaan aktif. Menangguhkan memblokir akses semua penggunanya."}
           </Text>
           <Button
             label={company.status === "suspended" ? "Aktifkan Perusahaan" : "Tangguhkan Perusahaan"}
@@ -330,8 +302,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Override Langganan</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Hanya untuk pengujian: menetapkan paket, status, Soft Lock, atau memperpanjang periode
-            tanpa invoice.
+            Untuk pengujian: ubah paket, status, Soft Lock, atau periode tanpa invoice.
           </Text>
 
           <ChoiceChips
@@ -380,8 +351,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Simulasi Billing</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Akselerator pengujian AC-07 untuk memicu jatuh tempo, masa tenggang, perpanjangan, dan
-            downgrade terjadwal tanpa menunggu waktu nyata.
+            Untuk pengujian: picu jatuh tempo, masa tenggang, perpanjangan, dan downgrade terjadwal tanpa menunggu.
           </Text>
 
           <ChoiceChips
@@ -394,7 +364,6 @@ export default function CompanyDetailScreen() {
           <Button
             label="Jalankan Simulasi"
             onPress={() => {
-              resetMessages();
               setConfirm({ kind: "simulate", action: simulationAction });
             }}
             variant="soft"
@@ -411,7 +380,7 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Invoice Terakhir</Text>
           {invoices.length === 0 ? (
             <EmptyState
-              icon="🧾"
+              icon="receipt-outline"
               title="Belum ada invoice"
               description="Invoice muncul setelah perusahaan memulai checkout upgrade paket."
             />
@@ -474,24 +443,6 @@ export default function CompanyDetailScreen() {
   );
 }
 
-function Message({ tone, children }: { tone: "danger" | "success"; children: string }) {
-  const { colors } = useTheme();
-  const tones =
-    tone === "danger"
-      ? { fg: colors.danger, bg: colors.dangerBg, border: colors.dangerBorder }
-      : { fg: colors.success, bg: colors.successBg, border: colors.successBorder };
-
-  return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[styles.message, { backgroundColor: tones.bg, borderColor: tones.border }]}
-    >
-      <Text style={[typography.bodySm, { color: tones.fg }]}>{children}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
@@ -520,11 +471,6 @@ const styles = StyleSheet.create({
   },
   quotaList: {
     gap: spacing.md,
-  },
-  message: {
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    padding: spacing.md,
   },
   invoiceRow: {
     flexDirection: "row",

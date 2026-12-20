@@ -14,10 +14,7 @@ type Props = {
   quota: QuotaLike;
 };
 
-/**
- * Quota meter card (style guide section 06): label, `used / limit` with
- * tabular digits, and a progress bar whose tone warns before the limit.
- */
+/** Quota meter; the bar tone warns before the limit is reached. */
 export function QuotaMeter({ quota }: Props) {
   const { colors } = useTheme();
   const percent = quotaPercent(quota);

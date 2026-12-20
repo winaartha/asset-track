@@ -12,10 +12,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Loading state: skeleton rows that keep the final layout stable instead of a
- * full-screen spinner (style guide section 7, state 1).
- */
+/** Skeleton rows that keep the final layout stable instead of a full-screen spinner. */
 export function LoadingState({ rows = 3, label = "Memuat data", style }: Props) {
   const { colors } = useTheme();
 

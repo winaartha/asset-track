@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import {
   Button,
   EntitlementLockBanner,
@@ -35,6 +34,7 @@ import {
   type InviteMemberFormValues,
 } from "@/lib/validation/users";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 type InviteResult = {
@@ -92,7 +92,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   const [offices, setOffices] = useState<OfficeSummary[]>([]);
   const [officesLoading, setOfficesLoading] = useState(true);
   const [officesError, setOfficesError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [quota, setQuota] = useState<QuotaDetails | null>(null);
   const [result, setResult] = useState<InviteResult | null>(null);
 
@@ -129,7 +128,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   }));
 
   const selectRole = (value: Role) => {
-    setFormError(null);
     setQuota(null);
     setValue("role", value, { shouldValidate: true });
     setValue(
@@ -140,7 +138,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     setQuota(null);
 
     try {
@@ -158,11 +155,12 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
         role: response.invitation.role,
         officeName: office?.name ?? response.invitation.office_name ?? null,
       });
+      toast.success(`Undangan berhasil dikirim ke ${response.invitation.email}.`);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "USER_QUOTA_EXCEEDED") {
         setQuota(readQuotaDetails(cause.details));
       }
-      setFormError(getErrorMessage(cause, "Undangan gagal dikirim."));
+      toast.error(getErrorMessage(cause, "Undangan gagal dikirim."));
     }
   });
 
@@ -176,7 +174,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
             role: defaultInviteRole(actorRole) ?? "inventory_manager",
             office_id: firstActiveOffice,
           });
-          setFormError(null);
           setQuota(null);
           setResult(null);
         }}
@@ -196,8 +193,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
         <View style={styles.heading}>
           <Text style={[typography.h1, { color: colors.textPrimary }]}>Undang Anggota</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Kami mengirim email berisi tautan sekali pakai. Penerima memilih nama dan kata
-            sandi sendiri.
+            Kami kirim tautan sekali pakai ke email. Penerima membuat nama dan kata sandinya sendiri.
           </Text>
         </View>
 
@@ -205,7 +201,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
           <EntitlementLockBanner
             tone="entitlement"
             title="Kuota Pengguna Penuh"
-            message={`${describeQuota(quota)} Tingkatkan paket langganan untuk mengirim undangan baru.`}
+            message={`${describeQuota(quota)} Upgrade paket untuk mengirim undangan baru.`}
             actionLabel="Tutup"
             onAction={() => setQuota(null)}
           />
@@ -251,7 +247,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
             <EntitlementLockBanner
               tone="permission"
               title="Belum Ada Kantor Aktif"
-              message="Role ini wajib terikat pada satu kantor aktif. Minta admin menambahkan kantor terlebih dahulu."
+              message="Role ini wajib punya satu kantor aktif. Minta admin menambahkan kantor dulu."
             />
           ) : (
             <ChoiceChips
@@ -275,8 +271,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
           </Text>
         )}
 
-        {formError ? <FormMessage message={formError} /> : null}
-
         <Button
           label="Kirim Undangan"
           onPress={() => void onSubmit()}
@@ -287,8 +281,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
       </View>
 
       <Text style={[typography.caption, styles.footnote, { color: colors.textMuted }]}>
-        Kuota pengguna dihitung dari anggota aktif ditambah undangan yang belum diterima.
-        Setiap undangan berlaku terbatas dan hanya dapat dipakai satu kali.
+        Kuota dihitung dari anggota aktif dan undangan yang belum diterima. Undangan sekali pakai dan bisa kedaluwarsa.
       </Text>
     </ScrollView>
   );
