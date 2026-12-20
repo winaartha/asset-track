@@ -164,11 +164,20 @@ async def get_borrowing(
 )
 async def approve_borrowing(
     borrowing_id: UUID,
-    _actor: BorrowingApprover,
-    _session: TenantSession,
-    _payload: Annotated[BorrowingApproveRequest | None, Body()] = None,
+    actor: BorrowingApprover,
+    session: TenantSession,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
+    payload: Annotated[BorrowingApproveRequest | None, Body()] = None,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.approve_borrowing(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
