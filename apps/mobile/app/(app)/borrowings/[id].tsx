@@ -124,7 +124,7 @@ function BorrowingDetailView({
         <EntitlementLockBanner
           tone="permission"
           title="Detail Peminjaman Tidak Tersedia"
-          message="Permintaan peminjaman tidak ditemukan atau akun tidak terhubung ke perusahaan."
+          message="Permintaan tidak ditemukan atau akun belum terhubung ke perusahaan."
           actionLabel="Kembali"
           onAction={() => router.back()}
         />
@@ -298,7 +298,7 @@ function BorrowingDetailView({
         }
         description={
           reasonModalMode === "reject"
-            ? "Berikan alasan penolakan yang akan dikirim ke kantor peminjam."
+            ? "Tulis alasan penolakan untuk kantor peminjam."
             : "Berikan alasan pembatalan sebelum aset diserahterimakan."
         }
         submitLabel="Lanjutkan"
@@ -437,21 +437,21 @@ function getConfirmDialogCopy(
     case "approve":
       return {
         title: "Setujui Permintaan Peminjaman?",
-        message: `Permintaan ${detail.request_code} (${detail.item_count} aset) akan disetujui. Aset dikunci, dan permintaan lain untuk aset yang sama otomatis ditolak.`,
+        message: `${detail.request_code} (${detail.item_count} aset) akan disetujui. Aset dikunci dan permintaan lain atas aset ini otomatis ditolak.`,
         confirmLabel: "Ya, Setujui",
         destructive: false,
       };
     case "reject":
       return {
         title: "Tolak Permintaan?",
-        message: `Permintaan ${detail.request_code} akan ditolak dengan alasan: "${state.reason}".`,
+        message: `${detail.request_code} akan ditolak. Alasan: "${state.reason}".`,
         confirmLabel: "Ya, Tolak",
         destructive: true,
       };
     case "cancel":
       return {
         title: "Batalkan Permintaan?",
-        message: `Permintaan ${detail.request_code} akan dibatalkan dan alokasi aset dilepaskan. Alasan: "${state.reason}".`,
+        message: `${detail.request_code} akan dibatalkan dan aset dilepas kembali. Alasan: "${state.reason}".`,
         confirmLabel: "Ya, Batalkan",
         destructive: true,
       };
@@ -460,14 +460,14 @@ function getConfirmDialogCopy(
         ? {
             title: "Setujui Perpanjangan?",
             message:
-              "Tanggal rencana kembali peminjaman akan diperbarui sesuai permintaan perpanjangan.",
+              "Tanggal kembali diperbarui sesuai permintaan perpanjangan.",
             confirmLabel: "Ya, Setujui",
             destructive: false,
           }
         : {
             title: "Tolak Perpanjangan?",
             message:
-              "Tanggal rencana kembali akan tetap menggunakan jadwal sebelumnya.",
+              "Tanggal kembali tetap sesuai jadwal sebelumnya.",
             confirmLabel: "Ya, Tolak",
             destructive: true,
           };
@@ -481,7 +481,7 @@ function getConfirmDialogCopy(
       if (lostCount > 0) parts.push(`${lostCount} aset hilang (Lost)`);
       return {
         title: "Konfirmasi Aset Rusak / Hilang?",
-        message: `Anda mencatat ${parts.join(" dan ")}. Kondisi aset diperbarui, dan penyusutan aset Lost berhenti per hari ini.`,
+        message: `Anda mencatat ${parts.join(" dan ")}. Kondisi aset diperbarui dan penyusutan aset Lost berhenti hari ini.`,
         confirmLabel: "Ya, Konfirmasi Inspeksi",
         destructive: true,
       };

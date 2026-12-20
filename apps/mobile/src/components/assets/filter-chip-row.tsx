@@ -8,9 +8,10 @@ import {
 
 import { useTheme } from "@/hooks/use-theme";
 import {
+  compactControlHeight,
+  compactHitSlop,
   fontFamilies,
   fontSizes,
-  minTouchTarget,
   radii,
   spacing,
   typography,
@@ -53,6 +54,7 @@ export function FilterChipRow<T extends string>({
           return (
             <Pressable
               key={option.value}
+              hitSlop={compactHitSlop}
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
@@ -104,7 +106,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
   },
   chip: {
-    minHeight: minTouchTarget,
+    minHeight: compactControlHeight,
     justifyContent: "center",
     borderRadius: radii.full,
     borderWidth: 1,

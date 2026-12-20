@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { OfficeRoute } from "@/components/borrowings/office-route";
 import { AssetBadge } from "@/components/assets/asset-badge";
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
@@ -19,18 +21,10 @@ import {
 import {
   borrowingDateRangeLabel,
   borrowingItemCountLabel,
-  borrowingRouteLabel,
   borrowingStatusToken,
 } from "@/lib/borrowing-format";
 import { formatDate } from "@/lib/subscription-format";
-import {
-  fontFamilies,
-  fontSizes,
-  radii,
-  spacing,
-  tabularNums,
-  typography,
-} from "@/theme/tokens";
+import { fontFamilies, radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type BorrowingActions = ReturnType<typeof borrowingAvailableActions>;
 type TimelineEntry = ReturnType<typeof borrowingTimeline>[number];
@@ -73,9 +67,11 @@ export function BorrowingHeaderCard({
         />
       </View>
 
-      <Text style={[typography.h2, { color: colors.textPrimary }]}>
-        {borrowingRouteLabel(detail.source_office_name, detail.target_office_name)}
-      </Text>
+      <OfficeRoute
+        source={detail.source_office_name}
+        target={detail.target_office_name}
+        style={[typography.h2, { color: colors.textPrimary }]}
+      />
 
       <View style={styles.metaGrid}>
         <MetaRow
@@ -298,7 +294,8 @@ export function BorrowingExtensionHistory({
                   { color: colors.textPrimary, fontFamily: fontFamilies.bodySemi },
                 ]}
               >
-                {formatDate(ext.previous_expected_return_date)} →{" "}
+                {formatDate(ext.previous_expected_return_date)}{" "}
+                <Ionicons name="arrow-forward" size={12} color={colors.textMuted} />{" "}
                 {formatDate(ext.requested_expected_return_date)}
               </Text>
               <AssetBadge
@@ -547,10 +544,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   itemName: {
-    fontSize: fontSizes.label,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   badgeRow: {
     flexDirection: "row",

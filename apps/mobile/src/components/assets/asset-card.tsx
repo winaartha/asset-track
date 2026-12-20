@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
@@ -67,7 +68,7 @@ export function AssetCard({ asset, onPress }: Props) {
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <Text style={styles.thumbGlyph}>📦</Text>
+          <Ionicons name="cube-outline" size={24} color={colors.textMuted} />
         )}
       </View>
 
@@ -123,7 +124,7 @@ export function AssetCard({ asset, onPress }: Props) {
           <Text style={[styles.officeName, { color: colors.textSecondary }]}>
             {ownership.homeOffice}
           </Text>{" "}
-          → Lokasi saat ini:{" "}
+          <Ionicons name="arrow-forward" size={12} color={colors.textMuted} /> Lokasi saat ini:{" "}
           <Text style={[styles.officeName, { color: colors.textSecondary }]}>
             {ownership.currentOffice}
           </Text>
@@ -156,9 +157,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  thumbGlyph: {
-    fontSize: fontSizes.h1,
-  },
   body: {
     flex: 1,
     minWidth: 0,
@@ -175,10 +173,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: fontSizes.label,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   bookValue: {
     flexShrink: 0,

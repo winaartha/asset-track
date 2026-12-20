@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import {
   Modal,
@@ -29,6 +30,8 @@ import {
   spacing,
   tabularNums,
   typography,
+  compactControlHeight,
+  compactHitSlop,
 } from "@/theme/tokens";
 
 type ReasonModalProps = {
@@ -172,7 +175,7 @@ export function HandoverModal({
             Tandai Siap Diserahkan
           </Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Tambahkan catatan lokasi pengambilan atau kelengkapan aset (opsional).
+            Catatan lokasi ambil atau kelengkapan aset (opsional).
           </Text>
 
           <TextField
@@ -410,8 +413,7 @@ export function PartialReturnModal({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Pilih semua aset atau sebagian aset (partial return) yang akan
-              dikembalikan ke kantor asal.
+              Pilih aset yang dikembalikan ke kantor asal. Boleh sebagian.
             </Text>
 
             {items.map((item) => {
@@ -442,9 +444,7 @@ export function PartialReturnModal({
                     ]}
                   >
                     {checked ? (
-                      <Text style={[styles.checkmark, { color: colors.onPrimary }]}>
-                        ✓
-                      </Text>
+                      <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
                     ) : null}
                   </View>
                   <View style={styles.rowCopy}>
@@ -567,8 +567,7 @@ export function ReturnInspectionModal({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Periksa kondisi fisik setiap aset yang dikembalikan. Kondisi Rusak
-              atau Hilang memerlukan konfirmasi tambahan.
+              Periksa kondisi tiap aset. Rusak atau Hilang perlu konfirmasi tambahan.
             </Text>
 
             {items.map((item) => {
@@ -617,6 +616,7 @@ export function ReturnInspectionModal({
                       return (
                         <Pressable
                           key={option}
+                          hitSlop={compactHitSlop}
                           onPress={() =>
                             setConditions((prev) => ({
                               ...prev,
@@ -745,10 +745,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkmark: {
-    fontSize: fontSizes.bodySm,
-    fontWeight: "700",
-  },
   rowCopy: {
     flex: 1,
     minWidth: 0,
@@ -771,7 +767,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   conditionChip: {
-    minHeight: 36,
+    minHeight: compactControlHeight,
     justifyContent: "center",
     borderRadius: radii.full,
     borderWidth: 1,

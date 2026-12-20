@@ -312,7 +312,7 @@ export function AssetConditionStatusFields({
       {statusLocked ? (
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
           Kondisi dan status aset Retired/Lost hanya bisa diubah Office Admin,
-          Company Admin, atau Company Owner. Data lain tetap bisa diubah.
+          Company Admin, atau Company Owner. Data lain tetap bisa diedit.
         </Text>
       ) : null}
     </>
@@ -457,8 +457,7 @@ export function AssetDepreciationFields({
         </>
       ) : (
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Aset tidak disusutkan. Nilai buku mengikuti harga perolehan bila diisi;
-          data penyusutan lain tidak dikirim.
+          Aset tidak disusutkan. Nilai buku sama dengan harga perolehan.
         </Text>
       )}
 

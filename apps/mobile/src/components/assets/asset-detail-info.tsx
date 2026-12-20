@@ -145,8 +145,7 @@ export function AssetDetailInfo({ detail }: Props) {
           Kepemilikan & Lokasi Fisik
         </Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Kantor pemilik aset dan lokasi fisik tempat aset berada saat ini
-          dicatat terpisah.
+          Kantor pemilik dan lokasi aset saat ini dicatat terpisah.
         </Text>
 
         <View style={styles.ownershipGrid}>

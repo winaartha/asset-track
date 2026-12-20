@@ -122,12 +122,12 @@ export default function ScanScreen() {
       <View style={[styles.container, styles.centered, styles.padded]}>
         <EntitlementLockBanner
           tone="permission"
-          icon="📷"
+          icon="camera-outline"
           title="Izin Kamera Diperlukan"
           message={
             canAsk
-              ? "AssetTrack memakai kamera hanya untuk membaca label QR aset. Gambar tidak disimpan maupun dikirim."
-              : "Akses kamera ditolak. Aktifkan izin kamera AssetTrack di Pengaturan perangkat untuk memindai label QR."
+              ? "Kamera hanya dipakai untuk membaca label QR. Gambar tidak disimpan atau dikirim."
+              : "Akses kamera ditolak. Aktifkan izin kamera di Pengaturan perangkat."
           }
           actionLabel={canAsk ? "Izinkan Kamera" : "Buka Pengaturan"}
           onAction={() => {

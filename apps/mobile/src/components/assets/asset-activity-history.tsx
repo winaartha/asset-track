@@ -79,9 +79,9 @@ export function AssetActivityHistory({
   } else if (logs.length === 0) {
     body = (
       <EmptyState
-        icon="🕘"
+        icon="time-outline"
         title="Belum Ada Riwayat Aktivitas"
-        description="Setiap perubahan data, kondisi, status, arsip, dan foto aset akan tercatat di sini."
+        description="Perubahan data, kondisi, status, arsip, dan foto tercatat di sini."
       />
     );
   } else {
@@ -234,7 +234,7 @@ export function AssetActivityHistory({
         </Text>
       </View>
       <Text style={[typography.caption, { color: colors.textMuted }]}>
-        Catatan append-only yang diurutkan dari aktivitas terbaru.
+        Aktivitas terbaru di atas. Catatan tidak bisa diubah.
       </Text>
       {body}
     </View>

@@ -17,6 +17,7 @@ import type { AssetPhotoResponse } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import {
   ASSET_PHOTO_MAX_COUNT,
+  CAMERA_PERMISSION_DENIED_MESSAGE,
   GALLERY_PERMISSION_DENIED_MESSAGE,
   assetPhotoErrorText,
   photoFileName,
@@ -26,7 +27,7 @@ import {
 import { assetDetailErrorText } from "@/lib/asset-detail";
 import { getErrorMessage } from "@/lib/error-message";
 import { toast } from "@/store/toast";
-import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
+import { badgeLayout, badgeText, radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type Props = {
   companyId: string | null;
@@ -160,7 +161,7 @@ export function AssetPhotoGallery({
 
     if (limitReached) {
       setPhotoError(
-        "Batas 5 foto per aset tercapai. Hapus salah satu foto sebelum menambah yang baru.",
+        "Batas 5 foto tercapai. Hapus satu foto untuk menambah yang baru.",
       );
       return;
     }
@@ -169,9 +170,7 @@ export function AssetPhotoGallery({
       if (source === "camera") {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setPhotoError(
-            "Izin kamera diperlukan untuk memotret aset. Aktifkan izin kamera di pengaturan perangkat.",
-          );
+          setPhotoError(CAMERA_PERMISSION_DENIED_MESSAGE);
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -243,13 +242,13 @@ export function AssetPhotoGallery({
       </View>
 
       <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-        Maksimal 5 foto, masing-masing maksimal 5 MB (JPEG, PNG, atau WebP).
+        Maksimal 5 foto, 5 MB per foto (JPEG, PNG, WebP).
       </Text>
 
       {locked ? (
         <FormMessage
           tone="info"
-          message="Aset sudah diarsipkan sehingga foto tidak dapat ditambah atau dihapus."
+          message="Aset diarsipkan. Foto tidak bisa ditambah atau dihapus."
         />
       ) : null}
 
@@ -257,12 +256,12 @@ export function AssetPhotoGallery({
 
       {orderedPhotos.length === 0 ? (
         <EmptyState
-          icon="📷"
+          icon="camera-outline"
           title="Belum Ada Foto"
           description={
             locked
               ? "Aset ini tidak memiliki foto."
-              : "Ambil foto langsung atau pilih dari galeri untuk melengkapi detail aset."
+              : "Ambil foto atau pilih dari galeri."
           }
         />
       ) : (
@@ -294,7 +293,7 @@ export function AssetPhotoGallery({
                     ]}
                   >
                     <Text
-                      style={[typography.caption, { color: colors.onPrimary }]}
+                      style={[badgeText, { color: colors.onPrimary }]}
                     >
                       Utama
                     </Text>
@@ -356,8 +355,7 @@ export function AssetPhotoGallery({
             </Text>
           ) : limitReached ? (
             <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Batas 5 foto tercapai. Hapus salah satu foto untuk menambah yang
-              baru.
+              Batas 5 foto tercapai. Hapus satu foto untuk menambah yang baru.
             </Text>
           ) : null}
         </>
@@ -366,7 +364,7 @@ export function AssetPhotoGallery({
       <ConfirmDialog
         visible={confirmDelete !== null}
         title="Hapus Foto Aset?"
-        message="Foto ini akan dihapus permanen dari galeri aset dan tidak dapat dikembalikan."
+        message="Foto dihapus permanen dan tidak bisa dikembalikan."
         confirmLabel="Ya, Hapus"
         destructive
         loading={deletingId !== null}
@@ -417,9 +415,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: spacing.xs,
     left: spacing.xs,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
+    ...badgeLayout,
+    borderWidth: 0,
   },
   tileFooter: {
     flexDirection: "row",

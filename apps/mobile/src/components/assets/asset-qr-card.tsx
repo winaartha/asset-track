@@ -112,7 +112,7 @@ export function AssetQrCard({
 
       const file = await writeSvgFile(Paths.document, fileName, svg);
       setSuccessMessage(
-        `Gambar QR disimpan di penyimpanan aplikasi sebagai ${fileName} (bukan galeri foto): ${file.uri}`,
+        `QR disimpan sebagai ${fileName} di penyimpanan aplikasi (bukan galeri): ${file.uri}`,
       );
     } catch (cause) {
       setError(getErrorMessage(cause, "Gambar QR gagal disimpan."));
@@ -131,7 +131,7 @@ export function AssetQrCard({
       if (Platform.OS === "web") {
         downloadOnWeb(svg, fileName);
         setSuccessMessage(
-          `Lembar berbagi tidak tersedia di web; gambar QR diunduh sebagai ${fileName}.`,
+          `Berbagi tidak tersedia di web. QR diunduh sebagai ${fileName}.`,
         );
         return;
       }
@@ -225,8 +225,7 @@ export function AssetQrCard({
       </View>
 
       <Text style={[typography.caption, { color: colors.textMuted }]}>
-        Format SVG. Di perangkat, Simpan menulis ke penyimpanan aplikasi
-        (bukan galeri foto) dan Bagikan membuka lembar berbagi.
+        Format SVG. Disimpan di folder aplikasi, bukan galeri.
       </Text>
     </View>
   );

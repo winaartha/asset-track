@@ -139,7 +139,7 @@ function BorrowingListScreen({ session }: { session: Session }) {
     />
   ) : (
     <EmptyState
-      icon="🔄"
+      icon="swap-horizontal-outline"
       title={emptyCopy.title}
       description={emptyCopy.description}
       actionLabel={
@@ -147,7 +147,7 @@ function BorrowingListScreen({ session }: { session: Session }) {
           ? "Reset Pencarian"
           : lock.locked
             ? "Lihat Langganan"
-            : "+ Ajukan Peminjaman"
+            : "Ajukan Peminjaman"
       }
       onAction={
         hasSearch
@@ -219,7 +219,8 @@ function BorrowingListScreen({ session }: { session: Session }) {
           </Text>
         </View>
         <Button
-          label="+ Ajukan"
+          label="Ajukan"
+          icon="add"
           size="sm"
           disabled={lock.locked}
           onPress={openCreateBorrowing}

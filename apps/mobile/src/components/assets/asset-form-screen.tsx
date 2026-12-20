@@ -59,6 +59,7 @@ import {
 import {
   ASSET_PHOTO_MAX_COUNT,
   EMPTY_ASSET_FORM_VALUES,
+  CAMERA_PERMISSION_DENIED_MESSAGE,
   GALLERY_PERMISSION_DENIED_MESSAGE,
   assetErrorField,
   assetFormValuesFromDetail,
@@ -128,7 +129,7 @@ function recoveryMessage(
   if (uploads > 0) parts.push(`${uploads} foto gagal diunggah`);
   if (deletes > 0) parts.push(`${deletes} foto gagal dihapus`);
   const suffix = detail?.trim() ? ` ${detail.trim()}` : "";
-  return `Data aset sudah tersimpan, tetapi ${parts.join(" dan ")}.${suffix} Aset tidak terduplikasi. Ulangi aksi foto atau ganti foto lewat Edit Aset.`;
+  return `Aset tersimpan, tetapi ${parts.join(" dan ")}.${suffix} Ulangi foto lewat Edit Aset.`;
 }
 
 async function uploadPhotos(assetId: string, photos: PickedPhoto[]) {
@@ -192,7 +193,7 @@ export function AssetFormScreen({
     return (
       <PermissionState
         title="Form Aset Tidak Tersedia"
-        message="Hanya Company Owner, Company Admin, Office Admin, dan Inventory Manager yang dapat mengelola aset."
+        message="Aset hanya bisa dikelola anggota perusahaan."
       />
     );
   }
@@ -563,9 +564,7 @@ function AssetForm({
       if (source === "camera") {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setPhotoError(
-            "Izin kamera diperlukan untuk memotret aset. Aktifkan izin kamera di pengaturan perangkat.",
-          );
+          setPhotoError(CAMERA_PERMISSION_DENIED_MESSAGE);
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -823,7 +822,7 @@ function AssetForm({
     return (
       <PermissionState
         title="Kantor Belum Terhubung"
-        message="Akun ini belum punya kantor aktif. Minta Company Admin menetapkan kantor sebelum mengelola aset."
+        message="Akun ini belum punya kantor aktif. Minta Company Admin menetapkan kantor Anda."
       />
     );
   }
@@ -927,7 +926,7 @@ function AssetForm({
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {editing
               ? "Perbarui identitas, kondisi, status, penyusutan, dan foto aset."
-              : "Catat aset tetap baru beserta kondisi, status operasional, dan fotonya."}
+              : "Catat aset baru beserta kondisi, status, dan fotonya."}
           </Text>
         </View>
 
@@ -968,7 +967,7 @@ function AssetForm({
               <EntitlementLockBanner
                 tone="permission"
                 title="Belum Ada Kantor Aktif"
-                message="Minta Company Owner atau Company Admin mengaktifkan kantor sebelum menambah aset."
+                message="Minta Company Owner atau Company Admin mengaktifkan kantor dulu."
               />
             ) : (
               <Controller
@@ -1019,7 +1018,7 @@ function AssetForm({
             <EntitlementLockBanner
               tone="permission"
               title="Belum Ada Kategori Aktif"
-              message="Minta Company Owner atau Company Admin menambahkan kategori aset terlebih dahulu."
+              message="Minta Company Owner atau Company Admin menambahkan kategori dulu."
             />
           ) : (
             <Controller
@@ -1078,7 +1077,7 @@ function AssetForm({
           }
         >
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Maksimal 5 foto, masing-masing maksimal 5 MB (JPEG, PNG, atau WebP).
+            Maksimal 5 foto, 5 MB per foto (JPEG, PNG, WebP).
           </Text>
 
           {photoError ? <FormMessage message={photoError} /> : null}
@@ -1134,15 +1133,13 @@ function AssetForm({
 
           {photoLimitReached ? (
             <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-              Batas 5 foto tercapai. Hapus salah satu foto untuk menambah yang
-              baru.
+              Batas 5 foto tercapai. Hapus satu foto untuk menambah yang baru.
             </Text>
           ) : null}
 
           {editing ? (
             <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-              Foto yang ditandai Hapus akan dihapus saat Anda menyimpan
-              perubahan.
+              Foto bertanda Hapus dihapus saat Anda menyimpan.
             </Text>
           ) : null}
         </FormSection>

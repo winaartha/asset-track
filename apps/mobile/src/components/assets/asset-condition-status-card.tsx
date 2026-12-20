@@ -105,8 +105,7 @@ export function AssetConditionStatusCard({
         Kondisi & Status
       </Text>
       <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-        Perbarui kondisi fisik dan status operasional aset. Perubahan status
-        terminal wajib dikonfirmasi.
+        Perbarui kondisi dan status aset. Status Retired/Lost perlu konfirmasi.
       </Text>
 
       <ChoiceChips
@@ -143,7 +142,7 @@ export function AssetConditionStatusCard({
       {statusLocked ? (
         <FormMessage
           tone="info"
-          message="Kondisi dan status aset Retired/Lost hanya bisa diubah Office Admin, Company Admin, atau Company Owner. Data lain tetap bisa diubah lewat Edit Aset."
+          message="Kondisi dan status aset Retired/Lost hanya bisa diubah Office Admin, Company Admin, atau Company Owner. Data lain tetap bisa diedit."
         />
       ) : !canManageTerminalStatus(role) ? (
         <Text style={[typography.caption, { color: colors.textMuted }]}>

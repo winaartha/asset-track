@@ -149,10 +149,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   bookValue: {
-    fontSize: fontSizes.xlPlus,
-    lineHeight: 28,
-    fontWeight: "800",
-    fontFamily: fontFamilies.displayExtra,
+    fontSize: typography.display.fontSize,
+    lineHeight: typography.display.lineHeight,
+    fontWeight: typography.display.fontWeight,
+    fontFamily: typography.display.fontFamily,
   },
   stateNote: {
     marginTop: spacing.xs,

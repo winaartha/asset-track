@@ -193,7 +193,7 @@ export default function ReportsScreen() {
       toast.success(
         result.shared
           ? `Laporan ${format.toUpperCase()} siap dibagikan (${result.fileName}).`
-          : `Laporan ${format.toUpperCase()} berhasil diunduh (${result.fileName}).`,
+          : `Laporan ${format.toUpperCase()} diunduh (${result.fileName}).`,
       );
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) {
@@ -247,7 +247,7 @@ export default function ReportsScreen() {
           }
           message={
             softLocked
-              ? "Pemakaian melebihi kuota paket. Kurangi pemakaian atau upgrade paket untuk mengekspor laporan lagi."
+              ? "Pemakaian melebihi kuota. Kurangi pemakaian atau upgrade paket untuk ekspor lagi."
               : friendlyReportErrorMessage(403)
           }
           {...upgradeAction}
@@ -275,7 +275,7 @@ export default function ReportsScreen() {
           {...upgradeAction}
         />
       ) : !dateValidation.valid ? (
-        <FormMessage message="Perbaiki format filter tanggal (YYYY-MM-DD) untuk memuat pratinjau laporan." />
+        <FormMessage message="Perbaiki format tanggal filter (YYYY-MM-DD) untuk memuat pratinjau." />
       ) : previewQuery.isLoading ? (
         <LoadingState rows={4} label={`Memuat ${selectedEntry.label}`} />
       ) : previewQuery.isError ? (
@@ -291,7 +291,7 @@ export default function ReportsScreen() {
       ) : allRows.length === 0 ? (
         <EmptyState
           title="Tidak Ada Data yang Cocok"
-          description="Belum ada baris laporan untuk kombinasi filter saat ini. Coba ubah atau reset filter."
+          description="Tidak ada data untuk filter ini. Ubah atau reset filter."
           actionLabel={activeFilterCount > 0 ? "Reset Filter" : undefined}
           onAction={activeFilterCount > 0 ? handleResetFilters : undefined}
         />

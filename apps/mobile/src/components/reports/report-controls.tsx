@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import type { Dispatch, SetStateAction } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -35,6 +36,8 @@ import {
   spacing,
   type BorrowingStatusKey,
   typography,
+  compactControlHeight,
+  compactHitSlop,
 } from "@/theme/tokens";
 
 type ReportCatalogEntry = ReturnType<typeof getReportCatalogEntry>;
@@ -99,6 +102,7 @@ export function ReportTypePicker({
           return (
             <Pressable
               key={item.type}
+              hitSlop={compactHitSlop}
               onPress={() => onSelect(item.type)}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
@@ -119,7 +123,12 @@ export function ReportTypePicker({
                   { color: selected ? colors.primary : colors.textPrimary },
                 ]}
               >
-                {locked ? `⭐ ${item.shortLabel}` : item.shortLabel}
+                {locked ? (
+                  <>
+                    <Ionicons name="lock-closed" size={12} color={colors.warning} />{" "}
+                  </>
+                ) : null}
+                {item.shortLabel}
               </Text>
             </Pressable>
           );
@@ -392,7 +401,7 @@ const styles = StyleSheet.create({
     paddingRight: spacing.xs,
   },
   reportChip: {
-    minHeight: minTouchTarget,
+    minHeight: compactControlHeight,
     justifyContent: "center",
     borderRadius: radii.full,
     borderWidth: 1,

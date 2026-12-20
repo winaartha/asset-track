@@ -278,7 +278,7 @@ export default function DepreciationOverviewScreen() {
           title="Ringkasan Penyusutan Terkunci"
           message={
             companyId
-              ? "Ringkasan penyusutan hanya tersedia untuk Company Owner, Company Admin, Office Admin, dan Inventory Manager."
+              ? "Penyusutan hanya untuk anggota perusahaan."
               : "Akun ini tidak terhubung ke perusahaan mana pun."
           }
           actionLabel="Kembali"
@@ -396,9 +396,9 @@ export default function DepreciationOverviewScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           <EmptyState
-            icon="📉"
+            icon="trending-down-outline"
             title="Belum Ada Aset untuk Disusutkan"
-            description="Ringkasan penyusutan muncul setelah aset dengan harga perolehan dicatat."
+            description="Ringkasan muncul setelah ada aset dengan harga perolehan."
             actionLabel="Lihat Daftar Aset"
             onAction={() => router.navigate("/(app)/(tabs)/assets")}
           />
@@ -484,10 +484,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   heroValue: {
-    fontSize: fontSizes.stat,
-    lineHeight: 32,
-    fontWeight: "800",
-    fontFamily: fontFamilies.displayExtra,
+    fontSize: typography.display.fontSize,
+    lineHeight: typography.display.lineHeight,
+    fontWeight: typography.display.fontWeight,
+    fontFamily: typography.display.fontFamily,
   },
   rowBetween: {
     flexDirection: "row",
@@ -510,10 +510,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: fontSizes.label,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   value: {
     flexShrink: 0,
