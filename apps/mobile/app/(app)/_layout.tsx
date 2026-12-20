@@ -50,6 +50,7 @@ export default function AppLayout() {
       <Stack.Screen name="subscription" options={{ title: "Langganan" }} />
       <Stack.Screen name="reports" options={{ title: "Laporan" }} />
       <Stack.Screen name="assets/new" options={{ title: "Tambah Aset" }} />
+      <Stack.Screen name="assets/[id]/index" options={{ title: "Detail Aset" }} />
       <Stack.Screen name="assets/[id]/edit" options={{ title: "Edit Aset" }} />
     </Stack>
   );

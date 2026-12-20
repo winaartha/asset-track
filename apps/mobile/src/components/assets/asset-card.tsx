@@ -1,4 +1,4 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import type { AssetSummaryResponse } from "@/lib/api";
@@ -22,6 +22,8 @@ import { AssetBadge } from "./asset-badge";
 
 type Props = {
   asset: AssetSummaryResponse;
+  /** Opens Asset Detail; when omitted the card stays read-only. */
+  onPress?: () => void;
 };
 
 /**
@@ -29,7 +31,7 @@ type Props = {
  * code/category, tabular book value, separate condition + status badges, and
  * the ownership vs physical-location line.
  */
-export function AssetCard({ asset }: Props) {
+export function AssetCard({ asset, onPress }: Props) {
   const { colors } = useTheme();
   const condition = conditionBadge(asset.condition);
   const status = operationalStatusBadge(asset.operational_status);
@@ -38,12 +40,20 @@ export function AssetCard({ asset }: Props) {
   const hasValue = bookValue !== "—";
 
   return (
-    <View
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
       accessible
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityHint={onPress ? "Membuka detail aset" : undefined}
       accessibilityLabel={`${asset.asset_name}. Kode ${asset.asset_code}, kategori ${asset.category_name}. Nilai buku ${bookValue}. Kondisi ${condition.label}. Status ${status.label}. ${ownershipSummary(asset)}.`}
-      style={[
+      style={({ pressed }) => [
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          opacity: pressed && onPress ? 0.86 : 1,
+        },
       ]}
     >
       <View
@@ -122,7 +132,7 @@ export function AssetCard({ asset }: Props) {
           </Text>
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

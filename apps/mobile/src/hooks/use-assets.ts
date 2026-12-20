@@ -6,12 +6,17 @@ import {
 } from "@tanstack/react-query";
 
 import type { AssetUpdateRequest } from "@/lib/api";
+import type { AssetPhotoUpload } from "@/lib/asset-form";
 import { assetListQuery, type AssetFilters } from "@/lib/asset-format";
 import {
+  archiveAsset,
   createAsset,
+  deleteAssetPhoto,
   getAsset,
+  listAssetActivityLogs,
   listAssets,
   updateAsset,
+  uploadAssetPhoto,
 } from "@/lib/asset-service";
 import { listAssetCategories } from "@/lib/company-service";
 import { listOffices } from "@/lib/user-service";
@@ -21,7 +26,10 @@ import { subscriptionRootKey } from "./use-subscription";
 /** Default page size; the API caps `limit` at 100. */
 export const ASSETS_PAGE_SIZE = 20;
 
-/** Prefix shared by every asset query; add/edit mutations can invalidate it. */
+/** Page size for the append-only activity history on Asset Detail. */
+export const ASSET_ACTIVITY_PAGE_SIZE = 20;
+
+/** Prefix shared by every asset query; mutations can invalidate it. */
 export const assetsRootKey = ["assets"] as const;
 
 export function assetsListKey(companyId: string | null, filters: AssetFilters) {
@@ -40,6 +48,19 @@ export function assetsListKey(companyId: string | null, filters: AssetFilters) {
 /** Detail cache key; scoped by tenant and asset so another company never reuses it. */
 export function assetDetailKey(companyId: string | null, assetId: string | null) {
   return [...assetsRootKey, companyId ?? "none", "detail", assetId ?? "none"] as const;
+}
+
+/** Activity-log key; nested under `assetsRootKey` so asset mutations refresh it. */
+export function assetActivityLogsKey(
+  companyId: string | null,
+  assetId: string | null,
+) {
+  return [
+    ...assetsRootKey,
+    companyId ?? "none",
+    "activity",
+    assetId ?? "none",
+  ] as const;
 }
 
 /**
@@ -101,6 +122,83 @@ export function useUpdateAsset(companyId: string | null, assetId: string | null)
       queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
+    },
+  });
+}
+
+/** Newest-first append-only activity history for the Asset Detail screen. */
+export function useAssetActivityLogs(
+  companyId: string | null,
+  assetId: string | null,
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: assetActivityLogsKey(companyId, assetId),
+    queryFn: ({ pageParam }) =>
+      listAssetActivityLogs(assetId as string, {
+        limit: ASSET_ACTIVITY_PAGE_SIZE,
+        offset: pageParam,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const nextOffset = lastPage.offset + lastPage.items.length;
+      return nextOffset < lastPage.total ? nextOffset : undefined;
+    },
+    enabled: enabled && Boolean(companyId && assetId),
+  });
+}
+
+/** Soft-archive an asset; seed detail and refresh list/activity/quota caches. */
+export function useArchiveAsset(
+  companyId: string | null,
+  assetId: string | null,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => archiveAsset(assetId as string),
+    onSuccess: (asset) => {
+      queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+      void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
+    },
+  });
+}
+
+/** Upload a photo directly from Asset Detail and refresh the detail gallery. */
+export function useUploadAssetPhoto(
+  companyId: string | null,
+  assetId: string | null,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (photo: AssetPhotoUpload) =>
+      uploadAssetPhoto(assetId as string, photo),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: assetDetailKey(companyId, assetId),
+      });
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+    },
+  });
+}
+
+/** Delete a photo directly from Asset Detail and refresh the detail gallery. */
+export function useDeleteAssetPhoto(
+  companyId: string | null,
+  assetId: string | null,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (photoId: string) =>
+      deleteAssetPhoto(assetId as string, photoId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: assetDetailKey(companyId, assetId),
+      });
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
     },
   });
 }

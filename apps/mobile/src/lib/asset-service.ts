@@ -13,6 +13,7 @@ import type {
   AssetPhotoResponse,
   AssetUpdateRequest,
   MessageResponse,
+  PaginatedAssetActivityLog,
   PaginatedAssetSummary,
 } from "./api";
 import { buildAssetPhotoFormData, type AssetPhotoUpload } from "./asset-form";
@@ -36,6 +37,19 @@ export function updateAsset(
   body: AssetUpdateRequest,
 ): Promise<AssetDetailResponse> {
   return api.assets.update(assetId, body);
+}
+
+/** Soft-archive an asset (idempotent; borrowed assets are rejected by the API). */
+export function archiveAsset(assetId: string): Promise<AssetDetailResponse> {
+  return api.assets.archive(assetId);
+}
+
+/** Newest-first append-only activity history for one asset. */
+export function listAssetActivityLogs(
+  assetId: string,
+  query: { limit: number; offset: number },
+): Promise<PaginatedAssetActivityLog> {
+  return api.assets.listActivityLogs(assetId, query);
 }
 
 /** Upload one validated JPEG/PNG/WebP file under the API's `file` field. */
