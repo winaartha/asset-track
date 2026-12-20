@@ -38,7 +38,10 @@ export default function AppLayout() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="users" options={{ title: "Anggota & Undangan" }} />
-      <Stack.Screen name="invite-member" options={{ title: "Undang Anggota" }} />
+      <Stack.Screen
+        name="invite-member"
+        options={{ title: "Undang Anggota" }}
+      />
       <Stack.Screen name="profile" options={{ title: "Profile & Settings" }} />
       <Stack.Screen
         name="scan"
@@ -49,6 +52,10 @@ export default function AppLayout() {
       <Stack.Screen name="notifications" options={{ title: "Notifikasi" }} />
       <Stack.Screen name="subscription" options={{ title: "Langganan" }} />
       <Stack.Screen name="reports" options={{ title: "Laporan" }} />
+      <Stack.Screen
+        name="depreciation"
+        options={{ title: "Ringkasan Penyusutan" }}
+      />
       <Stack.Screen name="assets/new" options={{ title: "Tambah Aset" }} />
       <Stack.Screen name="assets/[id]/edit" options={{ title: "Edit Aset" }} />
     </Stack>
