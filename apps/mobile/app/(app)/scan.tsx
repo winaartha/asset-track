@@ -16,7 +16,7 @@ import {
 
 import { Button, EntitlementLockBanner } from "@/components/ui";
 import { useAssetQrLookup } from "@/hooks/use-assets";
-import type { AssetDetailResponse } from "@/lib/api";
+import { assetDetailTarget } from "@/lib/asset-detail";
 import {
   NOT_ASSET_QR_FEEDBACK,
   parseAssetQrPayload,
@@ -39,7 +39,6 @@ const OVERLAY = {
   dashed: "rgba(148, 163, 184, 0.45)",
   pill: "rgba(255, 255, 255, 0.12)",
   danger: "#FCA5A5",
-  success: "#86EFAC",
 } as const;
 
 const RETICLE_SIZE = 240;
@@ -47,7 +46,6 @@ const RETICLE_SIZE = 240;
 type ScanPhase =
   | { kind: "scanning" }
   | { kind: "looking-up" }
-  | { kind: "found"; asset: AssetDetailResponse }
   | { kind: "rejected"; feedback: ScanFeedback };
 
 /**
@@ -55,9 +53,10 @@ type ScanPhase =
  *
  * Flow: camera permission → live `expo-camera` QR reading → on-device check
  * that the code is an AssetTrack label → `GET /assets/by-qr/{payload}` in the
- * caller's tenant. A ref-based lock drops the burst of duplicate barcode
- * events the camera emits, so one label triggers exactly one lookup until the
- * user chooses to scan again.
+ * caller's tenant → navigate directly to Asset Detail via `assetDetailTarget`.
+ * A ref-based lock drops the burst of duplicate barcode events the camera
+ * emits, so one label triggers exactly one lookup until the user chooses to
+ * scan again.
  */
 export default function ScanScreen() {
   const session = useSession();
@@ -92,7 +91,7 @@ export default function ScanScreen() {
 
       setPhase({ kind: "looking-up" });
       lookupAsset(payload, {
-        onSuccess: (asset) => setPhase({ kind: "found", asset }),
+        onSuccess: (asset) => router.replace(assetDetailTarget(asset.id)),
         onError: (error) =>
           setPhase({ kind: "rejected", feedback: scanErrorFeedback(error) }),
       });
@@ -179,17 +178,8 @@ export default function ScanScreen() {
         <View style={styles.bottom}>
           {phase.kind === "rejected" ? (
             <FeedbackCard
-              tone="danger"
               title={phase.feedback.title}
               message={phase.feedback.message}
-              onScanAgain={scanAgain}
-            />
-          ) : null}
-          {phase.kind === "found" ? (
-            <FeedbackCard
-              tone="success"
-              title="Aset Ditemukan"
-              message={`${phase.asset.asset_name} • ${phase.asset.asset_code}`}
               onScanAgain={scanAgain}
             />
           ) : null}
@@ -217,28 +207,15 @@ function StatusPill({ phase }: { phase: ScanPhase }) {
 }
 
 type FeedbackCardProps = {
-  tone: "danger" | "success";
   title: string;
   message: string;
   onScanAgain: () => void;
 };
 
-function FeedbackCard({
-  tone,
-  title,
-  message,
-  onScanAgain,
-}: FeedbackCardProps) {
+function FeedbackCard({ title, message, onScanAgain }: FeedbackCardProps) {
   return (
     <View style={styles.card} accessibilityLiveRegion="assertive">
-      <Text
-        style={[
-          styles.cardTitle,
-          { color: tone === "danger" ? OVERLAY.danger : OVERLAY.success },
-        ]}
-      >
-        {title}
-      </Text>
+      <Text style={[styles.cardTitle, { color: OVERLAY.danger }]}>{title}</Text>
       <Text style={styles.cardMessage}>{message}</Text>
       <Button label="Pindai Lagi" size="sm" onPress={onScanAgain} />
     </View>

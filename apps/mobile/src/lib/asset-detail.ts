@@ -385,6 +385,21 @@ export function assetDetailHref(assetId: string): `/(app)/assets/${string}` {
 }
 
 /**
+ * Typed Expo Router object target for Asset Detail (`[id]/index.tsx`).
+ * Compatible with Expo Router `typedRoutes` both before and after
+ * `.expo/types/router.d.ts` generation.
+ */
+export function assetDetailTarget(assetId: string): {
+  pathname: "/(app)/assets/[id]/index";
+  params: { id: string };
+} {
+  return {
+    pathname: "/(app)/assets/[id]/index",
+    params: { id: assetId.trim() },
+  };
+}
+
+/**
  * Shared scanner/deep-link resolver for Dev 3's QR Scanner (task 3.4):
  * `assettrack://assets/<uuid>` maps straight to the Asset Detail route.
  */
