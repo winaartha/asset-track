@@ -36,6 +36,7 @@ from app.modules.borrowings.entitlements import ensure_can_create_borrowing
 from app.modules.borrowings.notifications import (
     notify_users,
     office_admins,
+    office_members,
     user_by_id,
 )
 from app.modules.borrowings.schemas import (
@@ -44,7 +45,10 @@ from app.modules.borrowings.schemas import (
     BorrowingDetailResponse,
     BorrowingDirection,
     BorrowingExtensionResponse,
+    BorrowingHandoverRequest,
     BorrowingItemResponse,
+    BorrowingReasonRequest,
+    BorrowingReceiveRequest,
     BorrowingSummaryResponse,
 )
 
@@ -918,6 +922,404 @@ async def approve_borrowing(
     return await build_detail(session, request)
 
 
+async def reject_borrowing(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingReasonRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Reject a ``pending_approval`` borrowing request (task 2.4)."""
+    company_id = _company_id(actor)
+    reason = payload.reason.strip()
+    if not reason:
+        raise ValidationFailedError("Alasan penolakan wajib diisi.", code="INVALID_REASON")
+
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.source_office_id, actor)
+    if request.status != BorrowingRequestStatus.PENDING_APPROVAL:
+        raise ConflictError(
+            "Hanya permintaan berstatus menunggu persetujuan yang dapat ditolak.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    asset_ids = [item.asset_id for item in items]
+    assets_by_id = {
+        asset.id: asset
+        for asset in (await session.scalars(select(Asset).where(Asset.id.in_(asset_ids)))).all()
+    }
+    now = datetime.now(UTC)
+    for item in items:
+        if item.status == BorrowingItemStatus.PENDING:
+            item.status = BorrowingItemStatus.REJECTED
+            item.rejection_reason = reason
+            item.updated_at = now
+            asset = assets_by_id.get(item.asset_id)
+            if asset is not None:
+                record_activity(
+                    session,
+                    asset=asset,
+                    actor=actor,
+                    action="BORROWING_REJECTED",
+                    description=f"Peminjaman {request.request_code} ditolak: {reason}",
+                    new_values={
+                        "borrowing_request_id": str(request.id),
+                        "reason": reason,
+                    },
+                )
+
+    request.rejection_reason = reason
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    recipients = await user_by_id(
+        session, company_id=company_id, user_id=request.requested_by_user_id
+    )
+    recipients.extend(
+        await office_admins(session, company_id=company_id, office_id=request.target_office_id)
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_rejected",
+        title=f"Peminjaman ditolak ({request.request_code})",
+        body=f"Permintaan peminjaman {request.request_code} ditolak: {reason}",
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def cancel_borrowing(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingReasonRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Cancel a borrowing request before physical handover (task 2.4)."""
+    company_id = _company_id(actor)
+    reason = payload.reason.strip()
+    if not reason:
+        raise ValidationFailedError("Alasan pembatalan wajib diisi.", code="INVALID_REASON")
+
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.target_office_id, actor)
+    cancellable = {
+        BorrowingRequestStatus.PENDING_APPROVAL,
+        BorrowingRequestStatus.APPROVED,
+        BorrowingRequestStatus.READY_FOR_HANDOVER,
+    }
+    if request.status not in cancellable:
+        raise ConflictError(
+            "Permintaan hanya dapat dibatalkan sebelum serah terima fisik.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    asset_ids = [item.asset_id for item in items]
+    assets_by_id = {
+        asset.id: asset
+        for asset in (await session.scalars(select(Asset).where(Asset.id.in_(asset_ids)))).all()
+    }
+    now = datetime.now(UTC)
+    for item in items:
+        if item.status in {
+            BorrowingItemStatus.PENDING,
+            BorrowingItemStatus.APPROVED,
+            BorrowingItemStatus.READY_FOR_HANDOVER,
+        }:
+            item.status = BorrowingItemStatus.CANCELLED
+            item.rejection_reason = reason
+            item.updated_at = now
+            asset = assets_by_id.get(item.asset_id)
+            if asset is not None:
+                record_activity(
+                    session,
+                    asset=asset,
+                    actor=actor,
+                    action="BORROWING_CANCELLED",
+                    description=f"Peminjaman {request.request_code} dibatalkan: {reason}",
+                    new_values={
+                        "borrowing_request_id": str(request.id),
+                        "reason": reason,
+                    },
+                )
+
+    request.rejection_reason = reason
+    request.status = BorrowingRequestStatus.CANCELLED
+    request.updated_at = now
+    await session.flush()
+
+    recipients = await office_admins(
+        session, company_id=company_id, office_id=request.source_office_id
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_cancelled",
+        title=f"Peminjaman dibatalkan ({request.request_code})",
+        body=f"Permintaan peminjaman {request.request_code} dibatalkan oleh pemohon: {reason}",
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def mark_borrowing_ready(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingHandoverRequest | None = None,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Mark an ``approved`` borrowing as ``ready_for_handover`` by source office (task 2.4)."""
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.source_office_id, actor)
+    if request.status != BorrowingRequestStatus.APPROVED:
+        raise ConflictError(
+            "Hanya permintaan berstatus disetujui yang dapat ditandai siap serah terima.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    approved_items = [item for item in items if item.status == BorrowingItemStatus.APPROVED]
+    if not approved_items:
+        raise ConflictError(
+            "Tidak ada item berstatus approved untuk disiapkan.",
+            code="INVALID_BORROWING_TRANSITION",
+        )
+
+    assets_by_id = {
+        asset.id: asset
+        for asset in (
+            await session.scalars(
+                select(Asset).where(Asset.id.in_([i.asset_id for i in approved_items]))
+            )
+        ).all()
+    }
+    now = datetime.now(UTC)
+    notes = payload.handover_notes.strip() if payload and payload.handover_notes else None
+    for item in approved_items:
+        item.status = BorrowingItemStatus.READY_FOR_HANDOVER
+        item.updated_at = now
+        asset = assets_by_id.get(item.asset_id)
+        if asset is not None:
+            record_activity(
+                session,
+                asset=asset,
+                actor=actor,
+                action="BORROWING_READY_FOR_HANDOVER",
+                description=(
+                    f"Aset pada {request.request_code} siap diserahkan."
+                    + (f" Catatan: {notes}" if notes else "")
+                ),
+                new_values={"borrowing_request_id": str(request.id)},
+            )
+
+    if notes is not None:
+        request.handover_notes = notes
+    request.ready_at = now
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    recipients = await user_by_id(
+        session, company_id=company_id, user_id=request.requested_by_user_id
+    )
+    recipients.extend(
+        await office_members(session, company_id=company_id, office_id=request.target_office_id)
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_ready_for_handover",
+        title=f"Aset siap diserahkan ({request.request_code})",
+        body=f"Aset pada peminjaman {request.request_code} siap diambil/diterima.",
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def confirm_borrowing_receive(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingReceiveRequest | None = None,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Confirm physical receipt at target office: move ``current_office_id`` & set ``borrowed``."""
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.target_office_id, actor)
+    if request.status != BorrowingRequestStatus.READY_FOR_HANDOVER:
+        raise ConflictError(
+            "Konfirmasi penerimaan hanya dapat dilakukan saat status siap serah terima.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    ready_items = [item for item in items if item.status == BorrowingItemStatus.READY_FOR_HANDOVER]
+    if not ready_items:
+        raise ConflictError(
+            "Tidak ada item yang siap diterima pada permintaan ini.",
+            code="INVALID_BORROWING_TRANSITION",
+        )
+
+    ready_asset_ids = {item.asset_id for item in ready_items}
+    if payload and payload.scanned_asset_ids:
+        invalid_scanned = [
+            str(aid) for aid in payload.scanned_asset_ids if aid not in ready_asset_ids
+        ]
+        if invalid_scanned:
+            raise ValidationFailedError(
+                "Satu atau lebih aset hasil pindai QR tidak termasuk dalam peminjaman ini.",
+                code="INVALID_SCANNED_ASSETS",
+                details={"asset_ids": invalid_scanned},
+            )
+
+    ordered_asset_ids = sorted(ready_asset_ids)
+    locked_assets = list(
+        (
+            await session.scalars(
+                select(Asset)
+                .where(Asset.company_id == company_id, Asset.id.in_(ordered_asset_ids))
+                .order_by(Asset.id.asc())
+                .with_for_update()
+            )
+        ).all()
+    )
+    assets_by_id = {asset.id: asset for asset in locked_assets}
+    now = datetime.now(UTC)
+    notes = payload.notes.strip() if payload and payload.notes else None
+
+    for item in ready_items:
+        asset = assets_by_id[item.asset_id]
+        old_office = str(asset.current_office_id)
+        old_status = asset.operational_status.value
+        item.status = BorrowingItemStatus.BORROWED
+        item.updated_at = now
+        asset.operational_status = AssetOperationalStatus.BORROWED
+        asset.current_office_id = request.target_office_id
+        asset.updated_at = now
+        record_activity(
+            session,
+            asset=asset,
+            actor=actor,
+            action="BORROWING_RECEIVED",
+            description=(
+                f"Aset diterima oleh kantor peminjam pada {request.request_code}."
+                + (f" Catatan: {notes}" if notes else "")
+            ),
+            old_values={
+                "current_office_id": old_office,
+                "operational_status": old_status,
+            },
+            new_values={
+                "current_office_id": str(asset.current_office_id),
+                "operational_status": asset.operational_status.value,
+                "borrowing_request_id": str(request.id),
+            },
+        )
+
+    request.received_by_user_id = actor.id
+    request.received_at = now
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    recipients = await office_admins(
+        session, company_id=company_id, office_id=request.source_office_id
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_received",
+        title=f"Aset diterima peminjam ({request.request_code})",
+        body=f"Kantor peminjam telah mengonfirmasi penerimaan aset pada {request.request_code}.",
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
 __all__ = [
     "ACTIVE_ITEM_STATUSES",
     "PENDING_WAIT_DAYS",
@@ -925,8 +1327,12 @@ __all__ = [
     "TERMINAL_RETURN_STATUSES",
     "approve_borrowing",
     "build_detail",
+    "cancel_borrowing",
+    "confirm_borrowing_receive",
     "create_borrowing",
     "get_borrowing",
     "list_borrowings",
+    "mark_borrowing_ready",
     "recompute_request_status",
+    "reject_borrowing",
 ]

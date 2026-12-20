@@ -14,7 +14,7 @@
 - [x] 2.1 Implementasi `EntitlementGuard` untuk memblokir pembuatan permintaan baru pada Free Tier atau kondisi Soft Lock
 - [x] 2.2 Implementasi endpoint pengajuan multi-aset (`POST /api/v1/borrowings`) dan listing incoming/outgoing dengan pagination
 - [x] 2.3 Implementasi endpoint `approve` dengan `SELECT ... FOR UPDATE` terurut (`ORDER BY asset_id`), penguncian item, serta auto-reject request kompetitor
-- [ ] 2.4 Implementasi endpoint `reject`, `cancel`, `mark-ready`, dan `confirm-receive` (pindah `current_office_id` & `operational_status = borrowed`)
+- [x] 2.4 Implementasi endpoint `reject`, `cancel`, `mark-ready`, dan `confirm-receive` (pindah `current_office_id` & `operational_status = borrowed`)
 - [ ] 2.5 Implementasi endpoint `request-extension`, `approve-extension`, `request-return` (penuh/sebagian), dan `confirm-return` (inspeksi `good`/`damaged`/`lost` + integrasi `depreciation_stopped_at`)
 - [ ] 2.6 Implementasi scheduled job + dev trigger untuk menandai `expired`, `overdue`, dan mengirim notifikasi pengingat
 

@@ -187,11 +187,20 @@ async def approve_borrowing(
 )
 async def reject_borrowing(
     borrowing_id: UUID,
-    _actor: BorrowingApprover,
-    _session: TenantSession,
-    _payload: BorrowingReasonRequest,
+    actor: BorrowingApprover,
+    session: TenantSession,
+    payload: BorrowingReasonRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.reject_borrowing(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -201,11 +210,20 @@ async def reject_borrowing(
 )
 async def cancel_borrowing(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: BorrowingReasonRequest,
+    actor: BorrowingMember,
+    session: TenantSession,
+    payload: BorrowingReasonRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.cancel_borrowing(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -215,11 +233,20 @@ async def cancel_borrowing(
 )
 async def mark_borrowing_ready(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: Annotated[BorrowingHandoverRequest | None, Body()] = None,
+    actor: BorrowingMember,
+    session: TenantSession,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
+    payload: Annotated[BorrowingHandoverRequest | None, Body()] = None,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.mark_borrowing_ready(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -229,11 +256,20 @@ async def mark_borrowing_ready(
 )
 async def confirm_borrowing_receive(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: Annotated[BorrowingReceiveRequest | None, Body()] = None,
+    actor: BorrowingMember,
+    session: TenantSession,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
+    payload: Annotated[BorrowingReceiveRequest | None, Body()] = None,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.confirm_borrowing_receive(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
