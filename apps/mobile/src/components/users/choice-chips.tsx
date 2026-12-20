@@ -1,13 +1,19 @@
+import { Ionicons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import { fontFamilies, minTouchTarget, radii, spacing, typography } from "@/theme/tokens";
+
+export type ChoiceIconName = ComponentProps<typeof Ionicons>["name"];
 
 export type ChoiceOption<T extends string> = {
   value: T;
   label: string;
   description?: string;
   disabled?: boolean;
+  /** Optional leading vector icon (e.g. theme modes in Profile). */
+  icon?: ChoiceIconName;
 };
 
 type Props<T extends string> = {
@@ -64,14 +70,23 @@ export function ChoiceChips<T extends string>({
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.optionLabel,
-                  { color: selected ? colors.primary : colors.textPrimary },
-                ]}
-              >
-                {option.label}
-              </Text>
+              <View style={styles.optionRow}>
+                {option.icon ? (
+                  <Ionicons
+                    name={option.icon}
+                    size={16}
+                    color={selected ? colors.primary : colors.textSecondary}
+                  />
+                ) : null}
+                <Text
+                  style={[
+                    styles.optionLabel,
+                    { color: selected ? colors.primary : colors.textPrimary },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </View>
               {option.description ? (
                 <Text style={[styles.optionHint, { color: colors.textMuted }]}>
                   {option.description}
@@ -112,6 +127,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
+  },
+  optionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   optionLabel: {
     fontSize: typography.bodySm.fontSize,

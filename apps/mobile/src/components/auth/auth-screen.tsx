@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,7 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import { radii, spacing, typography } from "@/theme/tokens";
 
 type Props = {
   title: string;
@@ -24,7 +25,7 @@ type Props = {
  * centered card, and a single-column max width so the web build stays readable.
  */
 export function AuthScreen({ title, subtitle, children, footer }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   return (
     <SafeAreaView
@@ -42,15 +43,24 @@ export function AuthScreen({ title, subtitle, children, footer }: Props) {
         >
           <View style={styles.content}>
             <View style={styles.brand}>
-              <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.logoText, { color: colors.onPrimary }]}>AT</Text>
+              <View
+                style={[
+                  styles.logoPlate,
+                  isDark && styles.logoPlateDark,
+                  { borderColor: colors.border },
+                ]}
+              >
+                <Image
+                  source={require("../../../assets/images/logo_with_name.png")}
+                  style={styles.logo}
+                  resizeMode="contain"
+                  accessibilityRole="image"
+                  accessibilityLabel="Logo AssetTrack"
+                />
               </View>
-              <View style={styles.brandCopy}>
-                <Text style={[typography.h1, { color: colors.textPrimary }]}>AssetTrack</Text>
-                <Text style={[typography.caption, styles.brandTagline, { color: colors.textMuted }]}>
-                  FIXED ASSET MANAGEMENT
-                </Text>
-              </View>
+              <Text style={[typography.caption, styles.brandTagline, { color: colors.textMuted }]}>
+                FIXED ASSET MANAGEMENT
+              </Text>
             </View>
 
             <View
@@ -95,26 +105,25 @@ const styles = StyleSheet.create({
     gap: spacing.xl,
   },
   brand: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
-  brandCopy: {
-    gap: 2,
-  },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
+  logoPlate: {
+    width: 132,
+    height: 124,
+    borderRadius: radii.lg,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    padding: spacing.xs,
   },
-  logoText: {
-    fontSize: 16,
-    fontWeight: "800",
-    fontFamily: fontFamilies.displayExtra,
-    letterSpacing: 0.5,
+  logoPlateDark: {
+    backgroundColor: "#FFFFFF",
+  },
+  logo: {
+    width: "100%",
+    height: "100%",
   },
   brandTagline: {
     letterSpacing: 0.8,

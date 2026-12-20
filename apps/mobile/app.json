@@ -6,17 +6,28 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "assettrack",
+    "icon": "./assets/images/logo.png",
+    "splash": {
+      "image": "./assets/images/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
     "ios": {
       "bundleIdentifier": "com.assettrack.app",
       "supportsTablet": true
     },
     "android": {
       "package": "com.assettrack.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/logo.png",
+        "backgroundColor": "#FFFFFF"
+      },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/images/logo.png"
     },
     "plugins": [
       "expo-router",
