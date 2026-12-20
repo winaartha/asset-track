@@ -7,7 +7,7 @@
 
 ## 1. Database Schema (`apps/api`) — `[Part A · Wave 3 · Dev 1]`
 
-- [ ] 1.1 Buat migrasi Alembic untuk `borrowing_requests`, `borrowing_items`, dan `borrowing_extensions` beserta RLS policy dan composite indexes `(company_id, source_office_id, status)` serta `(company_id, target_office_id, status)`
+- [x] 1.1 Buat migrasi Alembic untuk `borrowing_requests`, `borrowing_items`, dan `borrowing_extensions` beserta RLS policy dan composite indexes `(company_id, source_office_id, status)` serta `(company_id, target_office_id, status)`
 
 ## 2. Backend Borrowing Engine (`apps/api`) — `[Part A · Wave 3 · Dev 1]`
 
