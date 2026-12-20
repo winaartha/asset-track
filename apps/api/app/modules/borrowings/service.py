@@ -721,11 +721,61 @@ async def approve_borrowing(
     other requests with conflict notifications.
     """
     company_id = _company_id(actor)
+    # Read without locking first so we always acquire locks in the global order
+    # assets (ORDER BY id ASC) -> borrowing_requests -> borrowing_items,
+    # preventing deadlocks when two concurrent approvals compete for the same asset.
+    preview_request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=False
+    )
+    assert_office_access(preview_request.source_office_id, actor)
+
+    if preview_request.status != BorrowingRequestStatus.PENDING_APPROVAL:
+        raise ConflictError(
+            "Hanya permintaan berstatus menunggu persetujuan yang dapat disetujui.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": preview_request.status.value},
+        )
+
+    preview_asset_ids = sorted(
+        set(
+            (
+                await session.scalars(
+                    select(BorrowingItem.asset_id).where(
+                        BorrowingItem.company_id == company_id,
+                        BorrowingItem.borrowing_request_id == preview_request.id,
+                        BorrowingItem.status == BorrowingItemStatus.PENDING,
+                    )
+                )
+            ).all()
+        )
+    )
+    if not preview_asset_ids:
+        raise ConflictError(
+            "Tidak ada item berstatus pending pada permintaan ini.",
+            code="INVALID_BORROWING_TRANSITION",
+        )
+
+    # 1. Global first lock: lock target assets deterministically in ascending id order.
+    locked_assets = list(
+        (
+            await session.scalars(
+                select(Asset)
+                .where(
+                    Asset.company_id == company_id,
+                    Asset.id.in_(preview_asset_ids),
+                )
+                .order_by(Asset.id.asc())
+                .with_for_update()
+            )
+        ).all()
+    )
+    assets_by_id = {asset.id: asset for asset in locked_assets}
+
+    # 2. Now re-fetch and lock the request & its items after holding the asset locks.
+    await session.refresh(preview_request)
     request = await _load_borrowing(
         session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
     )
-    assert_office_access(request.source_office_id, actor)
-
     if request.status != BorrowingRequestStatus.PENDING_APPROVAL:
         raise ConflictError(
             "Hanya permintaan berstatus menunggu persetujuan yang dapat disetujui.",
@@ -741,6 +791,7 @@ async def approve_borrowing(
                     BorrowingItem.company_id == company_id,
                     BorrowingItem.borrowing_request_id == request.id,
                 )
+                .order_by(BorrowingItem.id.asc())
                 .with_for_update()
             )
         ).all()
@@ -753,20 +804,6 @@ async def approve_borrowing(
         )
 
     ordered_asset_ids = sorted({item.asset_id for item in pending_items})
-    locked_assets = list(
-        (
-            await session.scalars(
-                select(Asset)
-                .where(
-                    Asset.company_id == company_id,
-                    Asset.id.in_(ordered_asset_ids),
-                )
-                .order_by(Asset.id.asc())
-                .with_for_update()
-            )
-        ).all()
-    )
-    assets_by_id = {asset.id: asset for asset in locked_assets}
     for aid in ordered_asset_ids:
         asset = assets_by_id.get(aid)
         if asset is None or asset.archived_at is not None:

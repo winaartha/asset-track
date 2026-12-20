@@ -26,4 +26,4 @@
 
 ## 4. Verification & Testing — `[Part A · Wave 3 · Dev 1]`
 
-- [ ] 4.1 Tulis integration test pytest untuk `AC-03` (konflik request bersamaan & auto-reject), `AC-04` (multi-asset, partial return, rusak & hilang saat dipinjam), serta `AC-08` (Inventory Manager ditolak approve)
+- [x] 4.1 Tulis integration test pytest untuk `AC-03` (konflik request bersamaan & auto-reject), `AC-04` (multi-asset, partial return, rusak & hilang saat dipinjam), serta `AC-08` (Inventory Manager ditolak approve)
