@@ -52,11 +52,20 @@ if (!existsSync(join(apiDir, "app", "main.py"))) {
   process.exit(1);
 }
 
-const result = spawnSync(
-  python,
-  ["-m", "uvicorn", "app.main:app", "--reload", "--app-dir", apiDir, ...process.argv.slice(2)],
-  { stdio: "inherit", cwd: repoRoot },
-);
+const extraArgs = process.argv.slice(2);
+const hasHostArg = extraArgs.some((arg) => arg === "--host" || arg.startsWith("--host="));
+const uvicornArgs = [
+  "-m",
+  "uvicorn",
+  "app.main:app",
+  "--reload",
+  ...(hasHostArg ? [] : ["--host", "0.0.0.0"]),
+  "--app-dir",
+  apiDir,
+  ...extraArgs,
+];
+
+const result = spawnSync(python, uvicornArgs, { stdio: "inherit", cwd: repoRoot });
 
 if (result.error) {
   console.error(`[dev:api] Gagal menjalankan Python: ${result.error.message}`);

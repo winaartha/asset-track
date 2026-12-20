@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     app_name: str = Field(default="AssetTrack API")
     api_v1_prefix: str = Field(default="/api/v1")
     app_base_url: str = Field(default="http://localhost:8000")
+    cors_allow_origins: list[str] = Field(default_factory=list)
 
     # --- Database ----------------------------------------------------------
     # Runtime (RLS-enforced) async URL. Empty default keeps import side-effect
