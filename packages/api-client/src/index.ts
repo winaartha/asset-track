@@ -82,6 +82,15 @@ export const API_ROUTES = {
   depreciation: {
     summary: "/depreciation/summary",
   },
+  borrowings: {
+    list: "/borrowings",
+    runLifecycle: "/borrowings/run-lifecycle",
+  },
+  dashboard: {
+    office: "/dashboard/office",
+    company: "/dashboard/company",
+  },
+  reports: "/reports",
 } as const satisfies {
   health: keyof ApiRoutes;
   auth: Record<string, keyof ApiRoutes>;
@@ -95,6 +104,9 @@ export const API_ROUTES = {
   superAdmin: Record<string, keyof ApiRoutes>;
   assets: keyof ApiRoutes;
   depreciation: Record<string, keyof ApiRoutes>;
+  borrowings: Record<string, keyof ApiRoutes>;
+  dashboard: Record<string, keyof ApiRoutes>;
+  reports: string;
 };
 
 type AuthRoutes = (typeof API_ROUTES)["auth"];
@@ -104,6 +116,8 @@ type CompanyRoutes = (typeof API_ROUTES)["company"];
 type SubscriptionRoutes = (typeof API_ROUTES)["subscriptions"];
 type SuperAdminRoutes = (typeof API_ROUTES)["superAdmin"];
 type DepreciationRoutes = (typeof API_ROUTES)["depreciation"];
+type BorrowingRoutes = (typeof API_ROUTES)["borrowings"];
+type DashboardRoutes = (typeof API_ROUTES)["dashboard"];
 export type ApiRoute =
   | (typeof API_ROUTES)["health"]
   | (typeof API_ROUTES)["users"]
@@ -116,7 +130,9 @@ export type ApiRoute =
   | CompanyRoutes[keyof CompanyRoutes]
   | SubscriptionRoutes[keyof SubscriptionRoutes]
   | SuperAdminRoutes[keyof SuperAdminRoutes]
-  | DepreciationRoutes[keyof DepreciationRoutes];
+  | DepreciationRoutes[keyof DepreciationRoutes]
+  | BorrowingRoutes[keyof BorrowingRoutes]
+  | DashboardRoutes[keyof DashboardRoutes];
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type HealthComponents = components["schemas"]["HealthComponents"];
@@ -205,10 +221,67 @@ export type AssetUpdateRequest = components["schemas"]["AssetUpdateRequest"];
 export type OfficeDepreciationSummary = components["schemas"]["OfficeDepreciationSummary"];
 export type AssetDepreciationItem = components["schemas"]["AssetDepreciationItem"];
 export type DepreciationSummaryResponse = components["schemas"]["DepreciationSummaryResponse"];
+export type BorrowingRequestStatus = components["schemas"]["BorrowingRequestStatus"];
+export type BorrowingItemStatus = components["schemas"]["BorrowingItemStatus"];
+export type BorrowingReturnCondition = components["schemas"]["BorrowingReturnCondition"];
+export type BorrowingExtensionStatus = components["schemas"]["BorrowingExtensionStatus"];
+export type BorrowingItemResponse = components["schemas"]["BorrowingItemResponse"];
+export type BorrowingExtensionResponse = components["schemas"]["BorrowingExtensionResponse"];
+export type BorrowingSummaryResponse = components["schemas"]["BorrowingSummaryResponse"];
+export type PaginatedBorrowingSummary =
+  components["schemas"]["PaginatedResponse_BorrowingSummaryResponse_"];
+export type BorrowingDetailResponse = components["schemas"]["BorrowingDetailResponse"];
+export type BorrowingCreateRequest = components["schemas"]["BorrowingCreateRequest"];
+export type BorrowingApproveRequest = components["schemas"]["BorrowingApproveRequest"];
+export type BorrowingReasonRequest = components["schemas"]["BorrowingReasonRequest"];
+export type BorrowingHandoverRequest = components["schemas"]["BorrowingHandoverRequest"];
+export type BorrowingReceiveRequest = components["schemas"]["BorrowingReceiveRequest"];
+export type BorrowingExtensionCreateRequest =
+  components["schemas"]["BorrowingExtensionCreateRequest"];
+export type BorrowingExtensionDecisionRequest =
+  components["schemas"]["BorrowingExtensionDecisionRequest"];
+export type BorrowingReturnRequest = components["schemas"]["BorrowingReturnRequest"];
+export type BorrowingReturnInspectionItem = components["schemas"]["BorrowingReturnInspectionItem"];
+export type BorrowingReturnConfirmRequest = components["schemas"]["BorrowingReturnConfirmRequest"];
+export type BorrowingLifecycleJobResponse = components["schemas"]["BorrowingLifecycleJobResponse"];
+export type DashboardCountBucket = components["schemas"]["DashboardCountBucket"];
+export type OfficeDashboardResponse = components["schemas"]["OfficeDashboardResponse"];
+export type CompanyOfficeAssetBreakdown = components["schemas"]["CompanyOfficeAssetBreakdown"];
+export type DashboardQuotaSummary = components["schemas"]["DashboardQuotaSummary"];
+export type CompanyDashboardResponse = components["schemas"]["CompanyDashboardResponse"];
+export type ReportType = components["schemas"]["ReportType"];
+export type ReportFormat = components["schemas"]["ReportFormat"];
+export type ReportColumn = components["schemas"]["ReportColumn"];
+export type ReportSummaryMetric = components["schemas"]["ReportSummaryMetric"];
+export type ReportPreviewResponse = components["schemas"]["ReportPreviewResponse"];
 
 export type PaginationQuery = {
   limit?: number;
   offset?: number;
+};
+
+export type BorrowingListQuery = PaginationQuery & {
+  direction?: "incoming" | "outgoing" | "all";
+  status?: BorrowingRequestStatus;
+  office_id?: string;
+  q?: string;
+};
+
+export type OfficeDashboardQuery = {
+  office_id?: string;
+};
+
+export type ReportQuery = PaginationQuery & {
+  format?: ReportFormat;
+  office_id?: string;
+  category_id?: string;
+  condition?: AssetCondition;
+  operational_status?: AssetOperationalStatus;
+  borrowing_status?: BorrowingRequestStatus;
+  return_condition?: BorrowingReturnCondition;
+  date_from?: string;
+  date_to?: string;
+  as_of_date?: string;
 };
 
 export type SuperAdminCompanyListQuery = PaginationQuery & {
@@ -490,6 +563,93 @@ export type ApiClient = {
       options?: ApiRequestOptions,
     ): Promise<DepreciationSummaryResponse>;
   };
+  borrowings: {
+    /** `GET /api/v1/borrowings` — paginated incoming/outgoing borrowing requests. */
+    list(
+      query?: BorrowingListQuery,
+      options?: ApiRequestOptions,
+    ): Promise<PaginatedBorrowingSummary>;
+    /** `POST /api/v1/borrowings` — submit multi-asset inter-office borrowing request. */
+    create(body: BorrowingCreateRequest, options?: ApiRequestOptions): Promise<BorrowingDetailResponse>;
+    /** `GET /api/v1/borrowings/{id}` — full borrowing detail with items & extensions. */
+    get(borrowingId: string, options?: ApiRequestOptions): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/approve` — atomic approval + competitor auto-reject. */
+    approve(
+      borrowingId: string,
+      body?: BorrowingApproveRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/reject` — reject a pending request. */
+    reject(
+      borrowingId: string,
+      body: BorrowingReasonRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/cancel` — cancel before handover. */
+    cancel(
+      borrowingId: string,
+      body: BorrowingReasonRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/mark-ready` — mark approved assets ready for handover. */
+    markReady(
+      borrowingId: string,
+      body?: BorrowingHandoverRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/confirm-receive` — confirm receipt at borrower office. */
+    confirmReceive(
+      borrowingId: string,
+      body?: BorrowingReceiveRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/request-extension` — request return due-date extension. */
+    requestExtension(
+      borrowingId: string,
+      body: BorrowingExtensionCreateRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/approve-extension` — approve/reject due-date extension. */
+    approveExtension(
+      borrowingId: string,
+      body: BorrowingExtensionDecisionRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/request-return` — initiate full or partial return. */
+    requestReturn(
+      borrowingId: string,
+      body: BorrowingReturnRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/{id}/confirm-return` — inspect returned items (good/damaged/lost). */
+    confirmReturn(
+      borrowingId: string,
+      body: BorrowingReturnConfirmRequest,
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingDetailResponse>;
+    /** `POST /api/v1/borrowings/run-lifecycle` — trigger expired/overdue evaluation. */
+    runLifecycle(
+      query?: { as_of_date?: string },
+      options?: ApiRequestOptions,
+    ): Promise<BorrowingLifecycleJobResponse>;
+  };
+  dashboard: {
+    /** `GET /api/v1/dashboard/office` — single-office metrics and recent activities. */
+    office(
+      query?: OfficeDashboardQuery,
+      options?: ApiRequestOptions,
+    ): Promise<OfficeDashboardResponse>;
+    /** `GET /api/v1/dashboard/company` — cross-office metrics, book value, and quota. */
+    company(options?: ApiRequestOptions): Promise<CompanyDashboardResponse>;
+  };
+  reports: {
+    /** `GET /api/v1/reports/{report_type}` — paginated JSON report preview. */
+    preview(
+      reportType: ReportType,
+      query?: Omit<ReportQuery, "format">,
+      options?: ApiRequestOptions,
+    ): Promise<ReportPreviewResponse>;
+  };
 };
 
 export function createApiClient(http: ApiTransport): ApiClient {
@@ -721,6 +881,95 @@ export function createApiClient(http: ApiTransport): ApiClient {
           ...options,
           query: { ...options?.query, ...query },
         }),
+    },
+    borrowings: {
+      list: (query, options) =>
+        http.get<PaginatedBorrowingSummary>(API_ROUTES.borrowings.list, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      create: (body, options) =>
+        http.post<BorrowingDetailResponse>(API_ROUTES.borrowings.list, body, options),
+      get: (borrowingId, options) =>
+        http.get<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}`,
+          options,
+        ),
+      approve: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/approve`,
+          body,
+          options,
+        ),
+      reject: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/reject`,
+          body,
+          options,
+        ),
+      cancel: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/cancel`,
+          body,
+          options,
+        ),
+      markReady: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/mark-ready`,
+          body,
+          options,
+        ),
+      confirmReceive: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/confirm-receive`,
+          body,
+          options,
+        ),
+      requestExtension: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/request-extension`,
+          body,
+          options,
+        ),
+      approveExtension: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/approve-extension`,
+          body,
+          options,
+        ),
+      requestReturn: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/request-return`,
+          body,
+          options,
+        ),
+      confirmReturn: (borrowingId, body, options) =>
+        http.post<BorrowingDetailResponse>(
+          `${API_ROUTES.borrowings.list}/${encodeURIComponent(borrowingId)}/confirm-return`,
+          body,
+          options,
+        ),
+      runLifecycle: (query, options) =>
+        http.post<BorrowingLifecycleJobResponse>(
+          API_ROUTES.borrowings.runLifecycle,
+          undefined,
+          { ...options, query: { ...options?.query, ...query } },
+        ),
+    },
+    dashboard: {
+      office: (query, options) =>
+        http.get<OfficeDashboardResponse>(API_ROUTES.dashboard.office, {
+          ...options,
+          query: { ...options?.query, ...query },
+        }),
+      company: (options) => http.get<CompanyDashboardResponse>(API_ROUTES.dashboard.company, options),
+    },
+    reports: {
+      preview: (reportType, query, options) =>
+        http.get<ReportPreviewResponse>(
+          `${API_ROUTES.reports}/${encodeURIComponent(reportType)}`,
+          { ...options, query: { ...options?.query, ...query, format: "json" } },
+        ),
     },
   };
 }

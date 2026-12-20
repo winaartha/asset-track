@@ -360,3 +360,75 @@ export const subscriptionStatusBadge = {
 
 export type SubscriptionTierKey = keyof typeof subscriptionTierBadge;
 export type SubscriptionStatusKey = keyof typeof subscriptionStatusBadge;
+
+/** Borrowing workflow status badges (module 08; style guide section 03). */
+export const borrowingStatusBadge = {
+  pending_approval: {
+    label: "Pending Approval",
+    color: palette.warning,
+    bg: palette.warningBg,
+    border: "#FCD34D",
+  },
+  approved: {
+    label: "Approved",
+    color: palette.primary,
+    bg: palette.primarySoft,
+    border: "#BFDBFE",
+  },
+  ready_for_handover: {
+    label: "Ready for Handover",
+    color: palette.info,
+    bg: palette.infoBg,
+    border: "#7DD3FC",
+  },
+  borrowed: {
+    label: "Borrowed",
+    color: palette.info,
+    bg: palette.infoBg,
+    border: "#7DD3FC",
+  },
+  partially_returned: {
+    label: "Partially Returned",
+    color: palette.purple,
+    bg: palette.purpleBg,
+    border: "#C4B5FD",
+  },
+  return_requested: {
+    label: "Return Requested",
+    color: palette.warning,
+    bg: palette.warningBg,
+    border: "#FCD34D",
+  },
+  overdue: {
+    label: "Overdue",
+    color: palette.danger,
+    bg: palette.dangerBg,
+    border: "#FCA5A5",
+  },
+  completed: {
+    label: "Completed",
+    color: palette.success,
+    bg: palette.successBg,
+    border: "#86EFAC",
+  },
+  rejected: {
+    label: "Rejected",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+  expired: {
+    label: "Expired",
+    color: palette.neutral,
+    bg: palette.neutralBg,
+    border: "#CBD5E1",
+  },
+} as const satisfies Record<string, BadgeToken>;
+
+export type BorrowingStatusKey = keyof typeof borrowingStatusBadge;

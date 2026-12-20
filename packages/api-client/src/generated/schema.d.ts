@@ -790,8 +790,267 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ringkasan nilai perolehan, akumulasi penyusutan, dan nilai buku aset */
+        /**
+         * Ringkasan nilai perolehan, akumulasi penyusutan, dan nilai buku aset
+         * @description Total perusahaan dan rincian per kantor pemilik (`home_office_id`) dihitung dari seluruh aset aktif (tidak diarsipkan) dalam cakupan pengguna. `office_admin`/`inventory_manager` otomatis dibatasi ke kantornya. Daftar `assets` dipaginasi dengan `limit`/`offset`; `total_assets` adalah jumlah seluruh aset dalam cakupan.
+         */
         get: operations["get_depreciation_summary_api_v1_depreciation_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar permintaan peminjaman antarkantor */
+        get: operations["list_borrowings_api_v1_borrowings_get"];
+        put?: never;
+        /** Ajukan permintaan peminjaman multi-aset antarkantor */
+        post: operations["create_borrowing_api_v1_borrowings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/run-lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Jalankan evaluasi expired, overdue, dan pengingat jatuh tempo */
+        post: operations["run_borrowing_lifecycle_api_v1_borrowings_run_lifecycle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail permintaan peminjaman beserta item dan riwayat perpanjangan */
+        get: operations["get_borrowing_api_v1_borrowings__borrowing_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui peminjaman dengan penguncian aset atomik dan auto-reject kompetitor */
+        post: operations["approve_borrowing_api_v1_borrowings__borrowing_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tolak permintaan peminjaman */
+        post: operations["reject_borrowing_api_v1_borrowings__borrowing_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batalkan permintaan peminjaman sebelum serah terima */
+        post: operations["cancel_borrowing_api_v1_borrowings__borrowing_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/mark-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tandai aset siap diserahkan oleh kantor asal */
+        post: operations["mark_borrowing_ready_api_v1_borrowings__borrowing_id__mark_ready_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/confirm-receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Konfirmasi penerimaan fisik aset oleh kantor peminjam */
+        post: operations["confirm_borrowing_receive_api_v1_borrowings__borrowing_id__confirm_receive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/request-extension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan perpanjangan tanggal pengembalian */
+        post: operations["request_borrowing_extension_api_v1_borrowings__borrowing_id__request_extension_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/approve-extension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setujui atau tolak perpanjangan oleh kantor asal */
+        post: operations["approve_borrowing_extension_api_v1_borrowings__borrowing_id__approve_extension_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/request-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajukan pengembalian penuh atau sebagian per item */
+        post: operations["request_borrowing_return_api_v1_borrowings__borrowing_id__request_return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/borrowings/{borrowing_id}/confirm-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Konfirmasi pengembalian & inspeksi kondisi aktual tiap item */
+        post: operations["confirm_borrowing_return_api_v1_borrowings__borrowing_id__confirm_return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrik Office Dashboard untuk satu kantor */
+        get: operations["get_office_dashboard_api_v1_dashboard_office_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/company": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metrik Company Dashboard lintas seluruh kantor dan nilai penyusutan */
+        get: operations["get_company_dashboard_api_v1_dashboard_company_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview 10 jenis laporan (JSON) atau ekspor CSV/PDF (Paid Tier) */
+        get: operations["get_report_api_v1_reports__report_type__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1239,6 +1498,399 @@ export interface components {
             file: string;
         };
         /**
+         * BorrowingApproveRequest
+         * @description Optional approval notes.
+         */
+        BorrowingApproveRequest: {
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * BorrowingCreateRequest
+         * @description Payload to submit a multi-asset inter-office borrowing request.
+         */
+        BorrowingCreateRequest: {
+            /**
+             * Source Office Id
+             * Format: uuid
+             */
+            source_office_id: string;
+            /**
+             * Target Office Id
+             * Format: uuid
+             */
+            target_office_id: string;
+            /** Asset Ids */
+            asset_ids: string[];
+            /**
+             * Requested Start Date
+             * Format: date
+             */
+            requested_start_date: string;
+            /**
+             * Expected Return Date
+             * Format: date
+             */
+            expected_return_date: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * BorrowingDetailResponse
+         * @description Full borrowing transaction including line items and extension history.
+         */
+        BorrowingDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Request Code */
+            request_code: string;
+            /**
+             * Source Office Id
+             * Format: uuid
+             */
+            source_office_id: string;
+            /** Source Office Name */
+            source_office_name: string;
+            /**
+             * Target Office Id
+             * Format: uuid
+             */
+            target_office_id: string;
+            /** Target Office Name */
+            target_office_name: string;
+            /** Requested By User Id */
+            requested_by_user_id?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
+            status: components["schemas"]["BorrowingRequestStatus"];
+            /**
+             * Requested Start Date
+             * Format: date
+             */
+            requested_start_date: string;
+            /**
+             * Expected Return Date
+             * Format: date
+             */
+            expected_return_date: string;
+            /** Item Count */
+            item_count: number;
+            /** Active Item Count */
+            active_item_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Reason */
+            reason: string;
+            /** Handover Notes */
+            handover_notes?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /** Approved By User Id */
+            approved_by_user_id?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Ready At */
+            ready_at?: string | null;
+            /** Received By User Id */
+            received_by_user_id?: string | null;
+            /** Received By Name */
+            received_by_name?: string | null;
+            /** Received At */
+            received_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Items */
+            items: components["schemas"]["BorrowingItemResponse"][];
+            /** Extensions */
+            extensions: components["schemas"]["BorrowingExtensionResponse"][];
+        };
+        /**
+         * BorrowingExtensionCreateRequest
+         * @description Request to extend expected return date on an active loan.
+         */
+        BorrowingExtensionCreateRequest: {
+            /**
+             * New Expected Return Date
+             * Format: date
+             */
+            new_expected_return_date: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * BorrowingExtensionDecisionRequest
+         * @description Approve or reject a pending due-date extension request.
+         */
+        BorrowingExtensionDecisionRequest: {
+            /** Extension Id */
+            extension_id?: string | null;
+            /**
+             * Approve
+             * @default true
+             */
+            approve: boolean;
+            /** Review Notes */
+            review_notes?: string | null;
+        };
+        /**
+         * BorrowingExtensionResponse
+         * @description Due-date extension request history entry.
+         */
+        BorrowingExtensionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Borrowing Request Id
+             * Format: uuid
+             */
+            borrowing_request_id: string;
+            /** Requested By User Id */
+            requested_by_user_id?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id?: string | null;
+            /** Reviewed By Name */
+            reviewed_by_name?: string | null;
+            /**
+             * Previous Expected Return Date
+             * Format: date
+             */
+            previous_expected_return_date: string;
+            /**
+             * Requested Expected Return Date
+             * Format: date
+             */
+            requested_expected_return_date: string;
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["BorrowingExtensionStatus"];
+            /** Review Notes */
+            review_notes?: string | null;
+            /** Reviewed At */
+            reviewed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * BorrowingExtensionStatus
+         * @description Review status for borrowing due-date extension requests.
+         * @enum {string}
+         */
+        BorrowingExtensionStatus: "pending" | "approved" | "rejected";
+        /**
+         * BorrowingHandoverRequest
+         * @description Optional notes when marking approved items ready for handover.
+         */
+        BorrowingHandoverRequest: {
+            /** Handover Notes */
+            handover_notes?: string | null;
+        };
+        /**
+         * BorrowingItemResponse
+         * @description One asset line item inside a borrowing request.
+         */
+        BorrowingItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Asset Id
+             * Format: uuid
+             */
+            asset_id: string;
+            /** Asset Code */
+            asset_code: string;
+            /** Asset Name */
+            asset_name: string;
+            asset_condition: components["schemas"]["AssetCondition"];
+            asset_operational_status: components["schemas"]["AssetOperationalStatus"];
+            status: components["schemas"]["BorrowingItemStatus"];
+            /** Return Requested At */
+            return_requested_at?: string | null;
+            /** Returned At */
+            returned_at?: string | null;
+            return_condition?: components["schemas"]["BorrowingReturnCondition"] | null;
+            /** Return Notes */
+            return_notes?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+        };
+        /**
+         * BorrowingItemStatus
+         * @description Per-asset line item lifecycle status for ``borrowing_items``.
+         * @enum {string}
+         */
+        BorrowingItemStatus: "pending" | "approved" | "ready_for_handover" | "borrowed" | "return_requested" | "returned_good" | "returned_damaged" | "lost" | "rejected" | "cancelled" | "expired";
+        /**
+         * BorrowingLifecycleJobResponse
+         * @description Summary returned by the borrowing expiration/overdue evaluator.
+         */
+        BorrowingLifecycleJobResponse: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Expired Count */
+            expired_count: number;
+            /** Overdue Count */
+            overdue_count: number;
+            /** Reminded Count */
+            reminded_count: number;
+        };
+        /**
+         * BorrowingReasonRequest
+         * @description Reason provided when rejecting or cancelling a borrowing request.
+         */
+        BorrowingReasonRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * BorrowingReceiveRequest
+         * @description Optional notes/scanned asset IDs when confirming physical receipt.
+         */
+        BorrowingReceiveRequest: {
+            /** Notes */
+            notes?: string | null;
+            /** Scanned Asset Ids */
+            scanned_asset_ids?: string[] | null;
+        };
+        /**
+         * BorrowingRequestStatus
+         * @description Header lifecycle status for ``borrowing_requests`` (module 08).
+         * @enum {string}
+         */
+        BorrowingRequestStatus: "pending_approval" | "approved" | "ready_for_handover" | "borrowed" | "partially_returned" | "overdue" | "return_requested" | "completed" | "rejected" | "cancelled" | "expired";
+        /**
+         * BorrowingReturnCondition
+         * @description Physical inspection outcome recorded on item return.
+         * @enum {string}
+         */
+        BorrowingReturnCondition: "good" | "damaged" | "lost";
+        /**
+         * BorrowingReturnConfirmRequest
+         * @description Confirm physical return and inspect one or more items.
+         */
+        BorrowingReturnConfirmRequest: {
+            /** Items */
+            items: components["schemas"]["BorrowingReturnInspectionItem"][];
+        };
+        /**
+         * BorrowingReturnInspectionItem
+         * @description Actual physical inspection outcome for one returned item.
+         */
+        BorrowingReturnInspectionItem: {
+            /**
+             * Borrowing Item Id
+             * Format: uuid
+             */
+            borrowing_item_id: string;
+            condition: components["schemas"]["BorrowingReturnCondition"];
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * BorrowingReturnRequest
+         * @description Initiate full or partial return for selected items.
+         */
+        BorrowingReturnRequest: {
+            /** Item Ids */
+            item_ids: string[];
+            /** Notes */
+            notes?: string | null;
+        };
+        /**
+         * BorrowingSummaryResponse
+         * @description Compact borrowing header returned by list/filter endpoints.
+         */
+        BorrowingSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Request Code */
+            request_code: string;
+            /**
+             * Source Office Id
+             * Format: uuid
+             */
+            source_office_id: string;
+            /** Source Office Name */
+            source_office_name: string;
+            /**
+             * Target Office Id
+             * Format: uuid
+             */
+            target_office_id: string;
+            /** Target Office Name */
+            target_office_name: string;
+            /** Requested By User Id */
+            requested_by_user_id?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
+            status: components["schemas"]["BorrowingRequestStatus"];
+            /**
+             * Requested Start Date
+             * Format: date
+             */
+            requested_start_date: string;
+            /**
+             * Expected Return Date
+             * Format: date
+             */
+            expected_return_date: string;
+            /** Item Count */
+            item_count: number;
+            /** Active Item Count */
+            active_item_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * ChangePasswordRequest
          * @description Authenticated password change (Profile & Settings, task 3.4).
          */
@@ -1278,6 +1930,67 @@ export interface components {
             currency: string;
             /** Status */
             status: string;
+        };
+        /**
+         * CompanyDashboardResponse
+         * @description Company-wide executive dashboard across all offices.
+         */
+        CompanyDashboardResponse: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Total Offices */
+            total_offices: number;
+            /** Total Assets */
+            total_assets: number;
+            /** Status Counts */
+            status_counts: components["schemas"]["DashboardCountBucket"][];
+            /** Condition Counts */
+            condition_counts: components["schemas"]["DashboardCountBucket"][];
+            /** Pending Approvals */
+            pending_approvals: number;
+            /** Overdue Borrowings */
+            overdue_borrowings: number;
+            /** Active Borrowings */
+            active_borrowings: number;
+            /** Total Acquisition Cost */
+            total_acquisition_cost: string;
+            /** Total Accumulated Depreciation */
+            total_accumulated_depreciation: string;
+            /** Total Book Value */
+            total_book_value: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Offices */
+            offices: components["schemas"]["CompanyOfficeAssetBreakdown"][];
+            quota: components["schemas"]["DashboardQuotaSummary"];
+        };
+        /**
+         * CompanyOfficeAssetBreakdown
+         * @description Per-office asset and borrowing metrics inside Company Dashboard.
+         */
+        CompanyOfficeAssetBreakdown: {
+            /**
+             * Office Id
+             * Format: uuid
+             */
+            office_id: string;
+            /** Office Name */
+            office_name: string;
+            /** Office Code */
+            office_code: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Borrowed Out Count */
+            borrowed_out_count: number;
+            /** Borrowed In Count */
+            borrowed_in_count: number;
+            /** Total Book Value */
+            total_book_value: string;
         };
         /** CompanyResponse */
         CompanyResponse: {
@@ -1320,6 +2033,48 @@ export interface components {
             phone?: string | null;
             /** Address */
             address?: string | null;
+        };
+        /**
+         * DashboardCountBucket
+         * @description Named count bucket used for asset status/condition breakdowns.
+         */
+        DashboardCountBucket: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * DashboardQuotaSummary
+         * @description Subscription quota meter displayed on the Company Dashboard.
+         */
+        DashboardQuotaSummary: {
+            /** Plan Code */
+            plan_code: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Soft Locked */
+            soft_locked: boolean;
+            /** Offices Used */
+            offices_used: number;
+            /** Offices Limit */
+            offices_limit: number | null;
+            /** Offices Unlimited */
+            offices_unlimited: boolean;
+            /** Assets Used */
+            assets_used: number;
+            /** Assets Limit */
+            assets_limit: number | null;
+            /** Assets Unlimited */
+            assets_unlimited: boolean;
+            /** Users Used */
+            users_used: number;
+            /** Users Limit */
+            users_limit: number | null;
+            /** Users Unlimited */
+            users_unlimited: boolean;
         };
         /**
          * DepreciationSummaryResponse
@@ -1643,6 +2398,43 @@ export interface components {
             city?: string | null;
         };
         /**
+         * OfficeDashboardResponse
+         * @description Single-office operational & book-value dashboard summary.
+         */
+        OfficeDashboardResponse: {
+            /**
+             * Office Id
+             * Format: uuid
+             */
+            office_id: string;
+            /** Office Name */
+            office_name: string;
+            /** Office Code */
+            office_code: string;
+            /** Total Assets */
+            total_assets: number;
+            /** Status Counts */
+            status_counts: components["schemas"]["DashboardCountBucket"][];
+            /** Condition Counts */
+            condition_counts: components["schemas"]["DashboardCountBucket"][];
+            /** Pending Incoming Borrowings */
+            pending_incoming_borrowings: number;
+            /** Pending Outgoing Borrowings */
+            pending_outgoing_borrowings: number;
+            /** Pending Return Requests */
+            pending_return_requests: number;
+            /** Overdue Borrowings */
+            overdue_borrowings: number;
+            /** Active Borrowed In */
+            active_borrowed_in: number;
+            /** Active Borrowed Out */
+            active_borrowed_out: number;
+            /** Total Book Value */
+            total_book_value: string;
+            /** Recent Activities */
+            recent_activities: components["schemas"]["AssetActivityLogResponse"][];
+        };
+        /**
          * OfficeDepreciationSummary
          * @description Aggregated acquisition cost and book value for one office.
          */
@@ -1755,6 +2547,17 @@ export interface components {
         PaginatedResponse_AssetSummaryResponse_: {
             /** Items */
             items: components["schemas"]["AssetSummaryResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** PaginatedResponse[BorrowingSummaryResponse] */
+        PaginatedResponse_BorrowingSummaryResponse_: {
+            /** Items */
+            items: components["schemas"]["BorrowingSummaryResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -1924,6 +2727,74 @@ export interface components {
             message: string;
             user: components["schemas"]["UserProfile"];
         };
+        /**
+         * ReportColumn
+         * @description Column metadata for both mobile preview tables and exports.
+         */
+        ReportColumn: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "right";
+        };
+        /**
+         * ReportFormat
+         * @description Output formats supported by ``GET /api/v1/reports/{report_type}``.
+         * @enum {string}
+         */
+        ReportFormat: "json" | "csv" | "pdf";
+        /**
+         * ReportPreviewResponse
+         * @description Paginated JSON preview response for any of the 10 report types.
+         */
+        ReportPreviewResponse: {
+            report_type: components["schemas"]["ReportType"];
+            /** Title */
+            title: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Columns */
+            columns: components["schemas"]["ReportColumn"][];
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Summary */
+            summary: components["schemas"]["ReportSummaryMetric"][];
+            /** Disclaimer */
+            disclaimer?: string | null;
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /**
+         * ReportSummaryMetric
+         * @description Key-value summary statistic shown above a report preview.
+         */
+        ReportSummaryMetric: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ReportType
+         * @description The 10 supported operational & financial report types.
+         * @enum {string}
+         */
+        ReportType: "all_assets" | "assets_by_office" | "asset_conditions" | "borrowing_history" | "return_history" | "physical_movements" | "lost_or_damaged" | "activity_logs" | "depreciation" | "book_value";
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** Token */
@@ -3690,7 +4561,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description QR payload aset */
+                /** @description QR payload aset `assettrack://assets/<uuid>` (mentah atau URL-encoded). Payload tidak dikenal, aset terarsip, atau milik perusahaan lain → 404. */
                 payload: string;
             };
             cookie?: never;
@@ -3927,8 +4798,14 @@ export interface operations {
     get_depreciation_summary_api_v1_depreciation_summary_get: {
         parameters: {
             query?: {
+                /** @description Batasi ke satu kantor pemilik aset (home office). */
                 office_id?: string | null;
+                /** @description Tanggal evaluasi (YYYY-MM-DD). Default: hari ini (UTC). */
                 as_of_date?: string | null;
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -3943,6 +4820,554 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepreciationSummaryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_borrowings_api_v1_borrowings_get: {
+        parameters: {
+            query?: {
+                direction?: "incoming" | "outgoing" | "all";
+                status?: components["schemas"]["BorrowingRequestStatus"] | null;
+                office_id?: string | null;
+                q?: string | null;
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedResponse_BorrowingSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_borrowing_api_v1_borrowings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_borrowing_lifecycle_api_v1_borrowings_run_lifecycle_post: {
+        parameters: {
+            query?: {
+                as_of_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingLifecycleJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_borrowing_api_v1_borrowings__borrowing_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_borrowing_api_v1_borrowings__borrowing_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BorrowingApproveRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_borrowing_api_v1_borrowings__borrowing_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_borrowing_api_v1_borrowings__borrowing_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_borrowing_ready_api_v1_borrowings__borrowing_id__mark_ready_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BorrowingHandoverRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_borrowing_receive_api_v1_borrowings__borrowing_id__confirm_receive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BorrowingReceiveRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_borrowing_extension_api_v1_borrowings__borrowing_id__request_extension_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingExtensionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_borrowing_extension_api_v1_borrowings__borrowing_id__approve_extension_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingExtensionDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_borrowing_return_api_v1_borrowings__borrowing_id__request_return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_borrowing_return_api_v1_borrowings__borrowing_id__confirm_return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                borrowing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BorrowingReturnConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BorrowingDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_office_dashboard_api_v1_dashboard_office_get: {
+        parameters: {
+            query?: {
+                /** @description Wajib atau opsional untuk level perusahaan; diabaikan/divalidasi untuk level kantor. */
+                office_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDashboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_dashboard_api_v1_dashboard_company_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDashboardResponse"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_reports__report_type__get: {
+        parameters: {
+            query?: {
+                format?: components["schemas"]["ReportFormat"];
+                office_id?: string | null;
+                category_id?: string | null;
+                condition?: components["schemas"]["AssetCondition"] | null;
+                operational_status?: components["schemas"]["AssetOperationalStatus"] | null;
+                borrowing_status?: components["schemas"]["BorrowingRequestStatus"] | null;
+                return_condition?: components["schemas"]["BorrowingReturnCondition"] | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                as_of_date?: string | null;
+                /** @description Page size (1-100). */
+                limit?: number;
+                /** @description Number of items to skip. */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                report_type: components["schemas"]["ReportType"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON preview atau stream file CSV (`text/csv`) / PDF (`application/pdf`) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPreviewResponse"];
+                    "text/csv": string;
+                    "application/pdf": string;
                 };
             };
             /** @description Validation Error */

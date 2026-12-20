@@ -1,0 +1,258 @@
+"""Contract-first router skeleton for ``/api/v1/borrowings/*`` (module 08)."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Body, Depends, Query, status
+
+from app.core.dependencies import TenantSession, require_roles
+from app.core.errors import AppError
+from app.core.pagination import PaginatedResponse, PaginationParams, pagination_params
+from app.db.models import BorrowingRequestStatus, User, UserRole
+from app.modules.borrowings.schemas import (
+    BorrowingApproveRequest,
+    BorrowingCreateRequest,
+    BorrowingDetailResponse,
+    BorrowingDirection,
+    BorrowingExtensionCreateRequest,
+    BorrowingExtensionDecisionRequest,
+    BorrowingHandoverRequest,
+    BorrowingLifecycleJobResponse,
+    BorrowingReasonRequest,
+    BorrowingReceiveRequest,
+    BorrowingReturnConfirmRequest,
+    BorrowingReturnRequest,
+    BorrowingSummaryResponse,
+)
+
+router = APIRouter(prefix="/borrowings", tags=["borrowings"])
+
+BorrowingMember = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.COMPANY_OWNER,
+            UserRole.COMPANY_ADMIN,
+            UserRole.OFFICE_ADMIN,
+            UserRole.INVENTORY_MANAGER,
+        )
+    ),
+]
+
+BorrowingApprover = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.COMPANY_OWNER,
+            UserRole.COMPANY_ADMIN,
+            UserRole.OFFICE_ADMIN,
+        )
+    ),
+]
+
+BorrowingLifecycleAdmin = Annotated[
+    User,
+    Depends(
+        require_roles(
+            UserRole.COMPANY_OWNER,
+            UserRole.COMPANY_ADMIN,
+        )
+    ),
+]
+
+
+def _not_implemented() -> AppError:
+    return AppError(
+        "Endpoint peminjaman antarkantor belum diimplementasikan.",
+        status_code=501,
+        code="NOT_IMPLEMENTED",
+    )
+
+
+@router.get(
+    "",
+    response_model=PaginatedResponse[BorrowingSummaryResponse],
+    summary="Daftar permintaan peminjaman antarkantor",
+)
+async def list_borrowings(
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _pagination: Annotated[PaginationParams, Depends(pagination_params)],
+    direction: BorrowingDirection = Query(default="all"),
+    status_filter: BorrowingRequestStatus | None = Query(default=None, alias="status"),
+    office_id: UUID | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=120),
+) -> PaginatedResponse[BorrowingSummaryResponse]:
+    raise _not_implemented()
+
+
+@router.post(
+    "",
+    response_model=BorrowingDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Ajukan permintaan peminjaman multi-aset antarkantor",
+)
+async def create_borrowing(
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: BorrowingCreateRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/run-lifecycle",
+    response_model=BorrowingLifecycleJobResponse,
+    summary="Jalankan evaluasi expired, overdue, dan pengingat jatuh tempo",
+)
+async def run_borrowing_lifecycle(
+    _actor: BorrowingLifecycleAdmin,
+    _session: TenantSession,
+    as_of_date: date | None = Query(default=None),
+) -> BorrowingLifecycleJobResponse:
+    raise _not_implemented()
+
+
+@router.get(
+    "/{borrowing_id}",
+    response_model=BorrowingDetailResponse,
+    summary="Detail permintaan peminjaman beserta item dan riwayat perpanjangan",
+)
+async def get_borrowing(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/approve",
+    response_model=BorrowingDetailResponse,
+    summary="Setujui peminjaman dengan penguncian aset atomik dan auto-reject kompetitor",
+)
+async def approve_borrowing(
+    borrowing_id: UUID,
+    _actor: BorrowingApprover,
+    _session: TenantSession,
+    _payload: Annotated[BorrowingApproveRequest | None, Body()] = None,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/reject",
+    response_model=BorrowingDetailResponse,
+    summary="Tolak permintaan peminjaman",
+)
+async def reject_borrowing(
+    borrowing_id: UUID,
+    _actor: BorrowingApprover,
+    _session: TenantSession,
+    _payload: BorrowingReasonRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/cancel",
+    response_model=BorrowingDetailResponse,
+    summary="Batalkan permintaan peminjaman sebelum serah terima",
+)
+async def cancel_borrowing(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: BorrowingReasonRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/mark-ready",
+    response_model=BorrowingDetailResponse,
+    summary="Tandai aset siap diserahkan oleh kantor asal",
+)
+async def mark_borrowing_ready(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: Annotated[BorrowingHandoverRequest | None, Body()] = None,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/confirm-receive",
+    response_model=BorrowingDetailResponse,
+    summary="Konfirmasi penerimaan fisik aset oleh kantor peminjam",
+)
+async def confirm_borrowing_receive(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: Annotated[BorrowingReceiveRequest | None, Body()] = None,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/request-extension",
+    response_model=BorrowingDetailResponse,
+    summary="Ajukan perpanjangan tanggal pengembalian",
+)
+async def request_borrowing_extension(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: BorrowingExtensionCreateRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/approve-extension",
+    response_model=BorrowingDetailResponse,
+    summary="Setujui atau tolak perpanjangan oleh kantor asal",
+)
+async def approve_borrowing_extension(
+    borrowing_id: UUID,
+    _actor: BorrowingApprover,
+    _session: TenantSession,
+    _payload: BorrowingExtensionDecisionRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/request-return",
+    response_model=BorrowingDetailResponse,
+    summary="Ajukan pengembalian penuh atau sebagian per item",
+)
+async def request_borrowing_return(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: BorrowingReturnRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+@router.post(
+    "/{borrowing_id}/confirm-return",
+    response_model=BorrowingDetailResponse,
+    summary="Konfirmasi pengembalian & inspeksi kondisi aktual tiap item",
+)
+async def confirm_borrowing_return(
+    borrowing_id: UUID,
+    _actor: BorrowingMember,
+    _session: TenantSession,
+    _payload: BorrowingReturnConfirmRequest,
+) -> BorrowingDetailResponse:
+    raise _not_implemented()
+
+
+__all__ = ["router"]
