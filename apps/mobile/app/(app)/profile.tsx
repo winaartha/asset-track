@@ -20,9 +20,14 @@ import { toast } from "@/store/toast";
 import { radii, spacing, typography } from "@/theme/tokens";
 
 const THEME_OPTIONS: readonly ChoiceOption<ThemeMode>[] = [
-  { value: "light", label: "Light", description: "Selalu terang" },
-  { value: "dark", label: "Dark", description: "Selalu gelap" },
-  { value: "system", label: "System", description: "Ikuti perangkat" },
+  { value: "light", label: "Light", description: "Selalu terang", icon: "sunny-outline" },
+  { value: "dark", label: "Dark", description: "Selalu gelap", icon: "moon-outline" },
+  {
+    value: "system",
+    label: "System",
+    description: "Ikuti perangkat",
+    icon: "phone-portrait-outline",
+  },
 ];
 
 function InfoRow({ label, value }: { label: string; value: string }) {

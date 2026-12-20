@@ -1,21 +1,24 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { NotificationBadge } from "@/components/notifications/notification-badge";
 import { useTheme } from "@/hooks/use-theme";
 import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
 import { useSession } from "@/store/auth";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import { fontFamilies, radii, spacing } from "@/theme/tokens";
 
-type TabMeta = { label: string; icon: string };
+type IconName = ComponentProps<typeof Ionicons>["name"];
+type TabMeta = { label: string; icon: IconName };
 
 /** Slot labels/icons from `docs/design/style-guide.html` section 08. */
 const TAB_META: Record<string, TabMeta> = {
-  home: { label: "Home", icon: "🏠" },
-  assets: { label: "Aset", icon: "📦" },
-  borrowings: { label: "Pinjam", icon: "↔" },
-  more: { label: "Menu", icon: "☰" },
+  home: { label: "Home", icon: "home-outline" },
+  assets: { label: "Aset", icon: "cube-outline" },
+  borrowings: { label: "Pinjam", icon: "swap-horizontal-outline" },
+  more: { label: "Menu", icon: "menu-outline" },
 };
 
 /**
@@ -36,7 +39,7 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
     const route = findRoute(name);
     if (!route) return null;
 
-    const meta = TAB_META[name] ?? { label: name, icon: "•" };
+    const meta = TAB_META[name] ?? { label: name, icon: "ellipse-outline" };
     const selected = route.key === activeKey;
     const showBadge = name === "more" && unread > 0;
 
@@ -51,14 +54,16 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
         }
         style={({ pressed }) => [styles.item, { opacity: pressed ? 0.7 : 1 }]}
       >
-        <View style={styles.iconWrap}>
-          <Text
-            style={[styles.icon, { color: selected ? colors.primary : colors.textMuted }]}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            {meta.icon}
-          </Text>
+        <View
+          style={styles.iconWrap}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Ionicons
+            name={meta.icon}
+            size={22}
+            color={selected ? colors.primary : colors.textMuted}
+          />
           {showBadge ? (
             <NotificationBadge count={unread} style={styles.tabBadge} />
           ) : null}
@@ -109,7 +114,7 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             },
           ]}
         >
-          <Text style={[styles.fabText, { color: colors.onPrimary }]}>QR</Text>
+          <Ionicons name="barcode-outline" size={26} color={colors.onPrimary} />
         </View>
         <Text style={[styles.label, { color: colors.textSecondary }]}>Scan</Text>
       </Pressable>
@@ -139,14 +144,9 @@ const styles = StyleSheet.create({
   scanItem: {
     gap: 1,
   },
-  icon: {
-    fontSize: 19,
-    lineHeight: 22,
-    fontFamily: fontFamilies.body,
-  },
   iconWrap: {
-    width: 30,
-    height: 22,
+    width: 32,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -172,10 +172,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
-  },
-  fabText: {
-    ...typography.caption,
-    fontSize: 13,
-    letterSpacing: 0.4,
   },
 });
