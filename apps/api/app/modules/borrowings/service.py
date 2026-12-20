@@ -24,16 +24,19 @@ from app.db.models import (
     AssetCondition,
     AssetOperationalStatus,
     BorrowingExtension,
+    BorrowingExtensionStatus,
     BorrowingItem,
     BorrowingItemStatus,
     BorrowingRequest,
     BorrowingRequestStatus,
+    BorrowingReturnCondition,
     Office,
     User,
 )
 from app.modules.assets.activity_log import record_activity
 from app.modules.borrowings.entitlements import ensure_can_create_borrowing
 from app.modules.borrowings.notifications import (
+    company_admins,
     notify_users,
     office_admins,
     office_members,
@@ -44,13 +47,19 @@ from app.modules.borrowings.schemas import (
     BorrowingCreateRequest,
     BorrowingDetailResponse,
     BorrowingDirection,
+    BorrowingExtensionCreateRequest,
+    BorrowingExtensionDecisionRequest,
     BorrowingExtensionResponse,
     BorrowingHandoverRequest,
     BorrowingItemResponse,
     BorrowingReasonRequest,
     BorrowingReceiveRequest,
+    BorrowingReturnConfirmRequest,
+    BorrowingReturnRequest,
     BorrowingSummaryResponse,
 )
+from app.modules.depreciation.calculator import today_utc
+from app.modules.depreciation.lifecycle import sync_depreciation_stop
 
 #: Item statuses that reserve/allocate an asset (matches partial unique index).
 ACTIVE_ITEM_STATUSES: tuple[BorrowingItemStatus, ...] = (
@@ -1320,19 +1329,516 @@ async def confirm_borrowing_receive(
     return await build_detail(session, request)
 
 
+async def request_borrowing_extension(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingExtensionCreateRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Request a later ``expected_return_date`` on an active loan (task 2.5)."""
+    company_id = _company_id(actor)
+    reason = payload.reason.strip()
+    if not reason:
+        raise ValidationFailedError("Alasan perpanjangan wajib diisi.", code="INVALID_REASON")
+
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.target_office_id, actor)
+    extendable = {
+        BorrowingRequestStatus.BORROWED,
+        BorrowingRequestStatus.OVERDUE,
+        BorrowingRequestStatus.PARTIALLY_RETURNED,
+    }
+    if request.status not in extendable:
+        raise ConflictError(
+            "Perpanjangan hanya dapat diajukan untuk peminjaman yang sedang aktif.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+    if payload.new_expected_return_date <= request.expected_return_date:
+        raise ValidationFailedError(
+            "Tanggal pengembalian baru harus lebih lambat dari tanggal kembali saat ini.",
+            code="INVALID_EXTENSION_DATE",
+        )
+
+    existing_pending = await session.scalar(
+        select(BorrowingExtension.id).where(
+            BorrowingExtension.company_id == company_id,
+            BorrowingExtension.borrowing_request_id == request.id,
+            BorrowingExtension.status == BorrowingExtensionStatus.PENDING,
+        )
+    )
+    if existing_pending is not None:
+        raise ConflictError(
+            "Masih ada pengajuan perpanjangan yang menunggu persetujuan.",
+            code="EXTENSION_ALREADY_PENDING",
+        )
+
+    now = datetime.now(UTC)
+    extension = BorrowingExtension(
+        id=uuid.uuid4(),
+        company_id=company_id,
+        borrowing_request_id=request.id,
+        requested_by_user_id=actor.id,
+        previous_expected_return_date=request.expected_return_date,
+        requested_expected_return_date=payload.new_expected_return_date,
+        reason=reason,
+        status=BorrowingExtensionStatus.PENDING,
+        created_at=now,
+    )
+    session.add(extension)
+    request.updated_at = now
+    await session.flush()
+
+    recipients = await office_admins(
+        session, company_id=company_id, office_id=request.source_office_id
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_extension_requested",
+        title=f"Pengajuan perpanjangan ({request.request_code})",
+        body=(
+            f"Peminjam mengajukan perpanjangan {request.request_code} hingga "
+            f"{payload.new_expected_return_date.isoformat()}."
+        ),
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def approve_borrowing_extension(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingExtensionDecisionRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Approve or reject a pending due-date extension by source office (task 2.5)."""
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.source_office_id, actor)
+
+    stmt = select(BorrowingExtension).where(
+        BorrowingExtension.company_id == company_id,
+        BorrowingExtension.borrowing_request_id == request.id,
+    )
+    if payload.extension_id is not None:
+        stmt = stmt.where(BorrowingExtension.id == payload.extension_id)
+    else:
+        stmt = stmt.where(BorrowingExtension.status == BorrowingExtensionStatus.PENDING).order_by(
+            BorrowingExtension.created_at.desc()
+        )
+    extension = await session.scalar(stmt.with_for_update())
+    if extension is None:
+        raise NotFoundError(
+            "Pengajuan perpanjangan tidak ditemukan.",
+            code="EXTENSION_NOT_FOUND",
+        )
+    if extension.status != BorrowingExtensionStatus.PENDING:
+        raise ConflictError(
+            "Pengajuan perpanjangan ini sudah diproses sebelumnya.",
+            code="EXTENSION_NOT_PENDING",
+        )
+
+    now = datetime.now(UTC)
+    notes = payload.review_notes.strip() if payload.review_notes else None
+    extension.reviewed_by_user_id = actor.id
+    extension.reviewed_at = now
+    extension.review_notes = notes
+
+    if payload.approve:
+        extension.status = BorrowingExtensionStatus.APPROVED
+        request.expected_return_date = extension.requested_expected_return_date
+        items = list(
+            (
+                await session.scalars(
+                    select(BorrowingItem).where(
+                        BorrowingItem.company_id == company_id,
+                        BorrowingItem.borrowing_request_id == request.id,
+                    )
+                )
+            ).all()
+        )
+        recompute_request_status(request, items, now=now)
+        event_type = "borrowing_extension_approved"
+        title = f"Perpanjangan disetujui ({request.request_code})"
+        body = (
+            f"Tanggal kembali {request.request_code} diperpanjang hingga "
+            f"{request.expected_return_date.isoformat()}."
+        )
+    else:
+        extension.status = BorrowingExtensionStatus.REJECTED
+        request.updated_at = now
+        event_type = "borrowing_extension_rejected"
+        title = f"Perpanjangan ditolak ({request.request_code})"
+        body = f"Pengajuan perpanjangan {request.request_code} ditolak oleh kantor asal."
+
+    await session.flush()
+    recipients = await user_by_id(
+        session, company_id=company_id, user_id=extension.requested_by_user_id
+    )
+    recipients.extend(
+        await office_admins(session, company_id=company_id, office_id=request.target_office_id)
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type=event_type,
+        title=title,
+        body=body,
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def request_borrowing_return(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingReturnRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Initiate full or partial return per item (allowed even during Soft Lock)."""
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.target_office_id, actor)
+    returnable_header = {
+        BorrowingRequestStatus.BORROWED,
+        BorrowingRequestStatus.OVERDUE,
+        BorrowingRequestStatus.PARTIALLY_RETURNED,
+        BorrowingRequestStatus.RETURN_REQUESTED,
+    }
+    if request.status not in returnable_header:
+        raise ConflictError(
+            "Pengembalian hanya dapat diajukan pada peminjaman aktif.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    items_by_id = {item.id: item for item in items}
+    unique_ids = list(dict.fromkeys(payload.item_ids))
+    missing = [str(iid) for iid in unique_ids if iid not in items_by_id]
+    if missing:
+        raise NotFoundError(
+            "Item peminjaman tidak ditemukan.",
+            code="BORROWING_ITEM_NOT_FOUND",
+            details={"item_ids": missing},
+        )
+
+    selected = [items_by_id[iid] for iid in unique_ids]
+    for item in selected:
+        if item.status != BorrowingItemStatus.BORROWED:
+            raise ConflictError(
+                "Hanya item berstatus dipinjam yang dapat diajukan pengembaliannya.",
+                code="INVALID_BORROWING_TRANSITION",
+                details={"item_id": str(item.id), "item_status": item.status.value},
+            )
+
+    assets_by_id = {
+        asset.id: asset
+        for asset in (
+            await session.scalars(
+                select(Asset).where(Asset.id.in_([item.asset_id for item in selected]))
+            )
+        ).all()
+    }
+    now = datetime.now(UTC)
+    notes = payload.notes.strip() if payload.notes else None
+    for item in selected:
+        item.status = BorrowingItemStatus.RETURN_REQUESTED
+        item.return_requested_at = now
+        item.return_requested_by_user_id = actor.id
+        if notes is not None:
+            item.return_notes = notes
+        item.updated_at = now
+        asset = assets_by_id.get(item.asset_id)
+        if asset is not None:
+            record_activity(
+                session,
+                asset=asset,
+                actor=actor,
+                action="BORROWING_RETURN_REQUESTED",
+                description=(
+                    f"Pengembalian diajukan untuk {request.request_code}."
+                    + (f" Catatan: {notes}" if notes else "")
+                ),
+                new_values={"borrowing_request_id": str(request.id)},
+            )
+
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    recipients = await office_admins(
+        session, company_id=company_id, office_id=request.source_office_id
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=recipients,
+        event_type="borrowing_return_requested",
+        title=f"Pengembalian aset diajukan ({request.request_code})",
+        body=(
+            f"Kantor peminjam mengajukan pengembalian {len(selected)} aset "
+            f"pada {request.request_code}."
+        ),
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
+async def confirm_borrowing_return(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingReturnConfirmRequest,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Confirm physical return with per-item condition inspection (task 2.5)."""
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.source_office_id, actor)
+    confirmable_header = {
+        BorrowingRequestStatus.BORROWED,
+        BorrowingRequestStatus.OVERDUE,
+        BorrowingRequestStatus.PARTIALLY_RETURNED,
+        BorrowingRequestStatus.RETURN_REQUESTED,
+    }
+    if request.status not in confirmable_header:
+        raise ConflictError(
+            "Konfirmasi pengembalian hanya dapat dilakukan pada peminjaman aktif.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    items_by_id = {item.id: item for item in items}
+
+    seen_ids: set[UUID] = set()
+    for insp in payload.items:
+        if insp.borrowing_item_id in seen_ids:
+            raise ValidationFailedError(
+                "Item inspeksi tidak boleh duplikat.", code="DUPLICATE_ITEM_IDS"
+            )
+        seen_ids.add(insp.borrowing_item_id)
+        item = items_by_id.get(insp.borrowing_item_id)
+        if item is None:
+            raise NotFoundError(
+                "Item peminjaman tidak ditemukan.",
+                code="BORROWING_ITEM_NOT_FOUND",
+                details={"item_id": str(insp.borrowing_item_id)},
+            )
+        if item.status not in {
+            BorrowingItemStatus.RETURN_REQUESTED,
+            BorrowingItemStatus.BORROWED,
+        }:
+            raise ConflictError(
+                "Item ini tidak sedang dalam proses pengembalian atau dipinjam.",
+                code="INVALID_BORROWING_TRANSITION",
+                details={"item_id": str(item.id), "item_status": item.status.value},
+            )
+
+    ordered_asset_ids = sorted(
+        {items_by_id[insp.borrowing_item_id].asset_id for insp in payload.items}
+    )
+    locked_assets = list(
+        (
+            await session.scalars(
+                select(Asset)
+                .where(Asset.company_id == company_id, Asset.id.in_(ordered_asset_ids))
+                .order_by(Asset.id.asc())
+                .with_for_update()
+            )
+        ).all()
+    )
+    assets_by_id = {asset.id: asset for asset in locked_assets}
+
+    now = datetime.now(UTC)
+    on_date = today_utc()
+    lost_assets: list[Asset] = []
+
+    for insp in payload.items:
+        item = items_by_id[insp.borrowing_item_id]
+        asset = assets_by_id[item.asset_id]
+        notes = insp.notes.strip() if insp.notes else None
+        old_values = {
+            "condition": asset.condition.value,
+            "operational_status": asset.operational_status.value,
+            "current_office_id": str(asset.current_office_id),
+            "depreciation_stopped_at": (
+                asset.depreciation_stopped_at.isoformat() if asset.depreciation_stopped_at else None
+            ),
+        }
+
+        item.returned_at = now
+        item.return_confirmed_by_user_id = actor.id
+        item.return_condition = insp.condition
+        if notes is not None:
+            item.return_notes = notes
+        item.updated_at = now
+
+        if insp.condition == BorrowingReturnCondition.GOOD:
+            item.status = BorrowingItemStatus.RETURNED_GOOD
+            asset.condition = AssetCondition.GOOD
+            asset.operational_status = AssetOperationalStatus.AVAILABLE
+            asset.current_office_id = request.source_office_id
+            action = "BORROWING_RETURNED"
+            desc = f"Aset dikembalikan dalam kondisi baik ({request.request_code})."
+        elif insp.condition == BorrowingReturnCondition.DAMAGED:
+            item.status = BorrowingItemStatus.RETURNED_DAMAGED
+            asset.condition = AssetCondition.DAMAGED
+            asset.operational_status = AssetOperationalStatus.UNDER_MAINTENANCE
+            asset.current_office_id = request.source_office_id
+            action = "BORROWING_RETURNED"
+            desc = f"Aset dikembalikan dalam kondisi rusak ({request.request_code})."
+        else:  # LOST
+            previous_status = asset.operational_status
+            item.status = BorrowingItemStatus.LOST
+            asset.operational_status = AssetOperationalStatus.LOST
+            sync_depreciation_stop(asset, previous_status=previous_status, on_date=on_date)
+            lost_assets.append(asset)
+            action = "BORROWING_ASSET_LOST"
+            desc = f"Aset dilaporkan hilang saat peminjaman ({request.request_code})."
+
+        asset.updated_at = now
+        if notes:
+            desc = f"{desc} Catatan: {notes}"
+        record_activity(
+            session,
+            asset=asset,
+            actor=actor,
+            action=action,
+            description=desc,
+            old_values=old_values,
+            new_values={
+                "condition": asset.condition.value,
+                "operational_status": asset.operational_status.value,
+                "current_office_id": str(asset.current_office_id),
+                "depreciation_stopped_at": (
+                    asset.depreciation_stopped_at.isoformat()
+                    if asset.depreciation_stopped_at
+                    else None
+                ),
+                "borrowing_request_id": str(request.id),
+            },
+        )
+
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    borrower_recipients = await user_by_id(
+        session, company_id=company_id, user_id=request.requested_by_user_id
+    )
+    borrower_recipients.extend(
+        await office_admins(session, company_id=company_id, office_id=request.target_office_id)
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=borrower_recipients,
+        event_type="borrowing_returned",
+        title=f"Pengembalian dikonfirmasi ({request.request_code})",
+        body=(
+            f"Kantor asal mengonfirmasi pengembalian {len(payload.items)} aset "
+            f"pada {request.request_code}."
+        ),
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+
+    if lost_assets:
+        lost_codes = ", ".join(asset.asset_code for asset in lost_assets)
+        alert_recipients = await office_admins(
+            session, company_id=company_id, office_id=request.source_office_id
+        )
+        alert_recipients.extend(await company_admins(session, company_id=company_id))
+        await notify_users(
+            session,
+            company_id=company_id,
+            users=alert_recipients,
+            event_type="borrowing_asset_lost",
+            title=f"Aset hilang saat peminjaman ({request.request_code})",
+            body=(
+                f"Aset {lost_codes} pada peminjaman {request.request_code} dilaporkan hilang "
+                "dan penyusutannya dihentikan."
+            ),
+            reference_id=request.id,
+            email=email,
+            background_tasks=background_tasks,
+        )
+
+    await session.flush()
+    return await build_detail(session, request)
+
+
 __all__ = [
     "ACTIVE_ITEM_STATUSES",
     "PENDING_WAIT_DAYS",
     "TERMINAL_ITEM_STATUSES",
     "TERMINAL_RETURN_STATUSES",
     "approve_borrowing",
+    "approve_borrowing_extension",
     "build_detail",
     "cancel_borrowing",
     "confirm_borrowing_receive",
+    "confirm_borrowing_return",
     "create_borrowing",
     "get_borrowing",
     "list_borrowings",
     "mark_borrowing_ready",
     "recompute_request_status",
     "reject_borrowing",
+    "request_borrowing_extension",
+    "request_borrowing_return",
 ]
