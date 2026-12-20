@@ -11,8 +11,8 @@
 ## 2. Mobile Depreciation Views (`apps/mobile`)
 
 - [ ] 2.1 Bangun Depreciation Card pada layar Asset Detail mengikuti `docs/design/style-guide.html` Bagian 06 (label `Straight-Line` mono, angka Rupiah `tabular-nums` untuk nilai buku saat ini, harga perolehan, akumulasi penyusutan, umur ekonomis, nilai residu, dan garis batas + catatan disclaimer resmi)
-- [ ] 2.2 Bangun layar Depreciation Overview di Menu/More (ringkasan total nilai perolehan, total akumulasi penyusutan, dan total nilai buku per aset/kantor dengan `tabular-nums`, banner disclaimer, serta `LoadingState`/`EmptyState`/`ErrorState` dari `@/components/ui`)
+- [x] 2.2 Bangun layar Depreciation Overview di Menu/More (ringkasan total nilai perolehan, total akumulasi penyusutan, dan total nilai buku per aset/kantor dengan `tabular-nums`, banner disclaimer, serta `LoadingState`/`EmptyState`/`ErrorState` dari `@/components/ui`)
 
 ## 3. Verification & Testing
 
-- [ ] 3.1 Tulis unit test pytest komprehensif untuk `AC-05`: kasus referensi Rp15.000.000 / residu Rp1.000.000 / 5 tahun, hari ke-0, hari ke-180, melewati 5 tahun, `is_depreciable=false`, `retired`/`lost`, dan retroactive edit
+- [x] 3.1 Tulis unit test pytest komprehensif untuk `AC-05`: kasus referensi Rp15.000.000 / residu Rp1.000.000 / 5 tahun, hari ke-0, hari ke-180, melewati 5 tahun, `is_depreciable=false`, `retired`/`lost`, dan retroactive edit

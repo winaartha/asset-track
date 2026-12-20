@@ -5,6 +5,7 @@ import {
   canManageCompany,
   canManageOffices,
   canManageSubscription,
+  canViewDepreciation,
   canViewNotifications,
   canViewReports,
 } from "../src/lib/menu-access.ts";
@@ -47,4 +48,12 @@ test("notifications are available to every tenant role", () => {
   assert.equal(canViewNotifications("office_admin"), true);
   assert.equal(canViewNotifications("inventory_manager"), true);
   assert.equal(canViewNotifications("super_admin"), false);
+});
+
+test("depreciation overview matches the API viewer roles", () => {
+  assert.equal(canViewDepreciation("company_owner"), true);
+  assert.equal(canViewDepreciation("company_admin"), true);
+  assert.equal(canViewDepreciation("office_admin"), true);
+  assert.equal(canViewDepreciation("inventory_manager"), true);
+  assert.equal(canViewDepreciation("super_admin"), false);
 });
