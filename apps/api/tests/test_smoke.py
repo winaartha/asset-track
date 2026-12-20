@@ -64,3 +64,22 @@ def test_process_env_overrides_defaults(monkeypatch) -> None:
         assert Settings().app_name == "Overridden API"
     finally:
         get_settings.cache_clear()
+
+
+def test_dev_cors_allows_local_origins(monkeypatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("CORS_ALLOW_ORIGINS", raising=False)
+    get_settings.cache_clear()
+    try:
+        client = TestClient(create_app())
+        resp = client.options(
+            "/api/v1/health",
+            headers={
+                "Origin": "http://localhost:8081",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == "*"
+    finally:
+        get_settings.cache_clear()
