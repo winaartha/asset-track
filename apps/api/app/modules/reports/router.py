@@ -20,6 +20,7 @@ from app.db.models import (
     UserRole,
 )
 from app.modules.reports.schemas import ReportFormat, ReportPreviewResponse, ReportType
+from app.modules.reports.service import ReportFilterParams, ReportQueryService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -42,8 +43,7 @@ ReportViewer = Annotated[
     responses={
         200: {
             "description": (
-                "JSON preview atau stream file CSV (`text/csv`) / "
-                "PDF (`application/pdf`)"
+                "JSON preview atau stream file CSV (`text/csv`) / PDF (`application/pdf`)"
             ),
             "content": {
                 "application/json": {},
@@ -55,9 +55,9 @@ ReportViewer = Annotated[
 )
 async def get_report(
     report_type: ReportType,
-    _actor: ReportViewer,
-    _session: TenantSession,
-    _pagination: Annotated[PaginationParams, Depends(pagination_params)],
+    actor: ReportViewer,
+    session: TenantSession,
+    pagination: Annotated[PaginationParams, Depends(pagination_params)],
     format: ReportFormat = Query(default=ReportFormat.JSON),
     office_id: UUID | None = Query(default=None),
     category_id: UUID | None = Query(default=None),
@@ -69,11 +69,28 @@ async def get_report(
     date_to: date | None = Query(default=None),
     as_of_date: date | None = Query(default=None),
 ) -> ReportPreviewResponse:
-    raise AppError(
-        "Endpoint laporan dan ekspor belum diimplementasikan.",
-        status_code=501,
-        code="NOT_IMPLEMENTED",
+    if format != ReportFormat.JSON:
+        raise AppError(
+            "Ekspor CSV/PDF belum diimplementasikan.",
+            status_code=501,
+            code="NOT_IMPLEMENTED",
+        )
+    data = await ReportQueryService(session).generate(
+        actor=actor,
+        report_type=report_type,
+        filters=ReportFilterParams(
+            office_id=office_id,
+            category_id=category_id,
+            condition=condition,
+            operational_status=operational_status,
+            borrowing_status=borrowing_status,
+            return_condition=return_condition,
+            date_from=date_from,
+            date_to=date_to,
+            as_of_date=as_of_date,
+        ),
     )
+    return data.to_preview(limit=pagination.limit, offset=pagination.offset)
 
 
 __all__ = ["router"]
