@@ -1,5 +1,5 @@
 /**
- * Asset registry API calls (module 06, tasks 3.1–3.2).
+ * Asset registry API calls (module 06, tasks 3.1–3.2 and 3.4).
  *
  * Screens deal with `ApiError`; this module keeps the generated DTOs and the
  * paginated envelope out of the UI code.
@@ -24,6 +24,14 @@ export function listAssets(query: AssetListQuery): Promise<PaginatedAssetSummary
 
 export function getAsset(assetId: string): Promise<AssetDetailResponse> {
   return api.assets.get(assetId);
+}
+
+/**
+ * `GET /api/v1/assets/by-qr/{payload}` for a scanned label (module 06, task 3.4).
+ * The client URL-encodes the payload; the API answers `404` outside the tenant.
+ */
+export function getAssetByQr(payload: string): Promise<AssetDetailResponse> {
+  return api.assets.byQr(payload);
 }
 
 export function createAsset(

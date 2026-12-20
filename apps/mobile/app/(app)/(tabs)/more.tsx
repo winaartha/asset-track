@@ -11,6 +11,7 @@ import {
   canManageCompany,
   canManageOffices,
   canManageSubscription,
+  canViewDepreciation,
   canViewReports,
 } from "@/lib/menu-access";
 import { canManageUsers } from "@/lib/user-management";
@@ -26,7 +27,13 @@ type MenuRowProps = {
   badge?: number;
 };
 
-function MenuRow({ icon, title, description, onPress, badge = 0 }: MenuRowProps) {
+function MenuRow({
+  icon,
+  title,
+  description,
+  onPress,
+  badge = 0,
+}: MenuRowProps) {
   const { colors } = useTheme();
   const hasBadge = badge > 0;
 
@@ -48,8 +55,12 @@ function MenuRow({ icon, title, description, onPress, badge = 0 }: MenuRowProps)
         <Text style={{ fontSize: 18 }}>{icon}</Text>
       </View>
       <View style={styles.menuCopy}>
-        <Text style={[typography.body, { color: colors.textPrimary }]}>{title}</Text>
-        <Text style={[typography.bodySm, { color: colors.textSecondary }]}>{description}</Text>
+        <Text style={[typography.body, { color: colors.textPrimary }]}>
+          {title}
+        </Text>
+        <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+          {description}
+        </Text>
       </View>
       {hasBadge ? <NotificationBadge count={badge} /> : null}
       <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
@@ -65,8 +76,11 @@ function MenuRow({ icon, title, description, onPress, badge = 0 }: MenuRowProps)
 export default function MoreScreen() {
   const session = useSession();
   const { colors } = useTheme();
+
   const me = useMe(session?.user.id);
-  const unread = unreadCountValue(useUnreadCount(session?.user.id, session?.companyId));
+  const unread = unreadCountValue(
+    useUnreadCount(session?.user.id, session?.companyId),
+  );
 
   if (!session) return null;
 
@@ -111,7 +125,9 @@ export default function MoreScreen() {
       </Pressable>
 
       <View style={styles.section}>
-        <Text style={[typography.h3, { color: colors.textPrimary }]}>Organisasi</Text>
+        <Text style={[typography.h3, { color: colors.textPrimary }]}>
+          Organisasi
+        </Text>
 
         {canManage ? (
           <MenuRow
@@ -148,7 +164,9 @@ export default function MoreScreen() {
       </View>
 
       <View style={styles.section}>
-        <Text style={[typography.h3, { color: colors.textPrimary }]}>Operasional</Text>
+        <Text style={[typography.h3, { color: colors.textPrimary }]}>
+          Operasional
+        </Text>
 
         <MenuRow
           icon="📦"
@@ -163,6 +181,15 @@ export default function MoreScreen() {
           description="Permintaan pinjam dan pengembalian."
           onPress={() => router.navigate("/(app)/(tabs)/borrowings")}
         />
+
+        {canViewDepreciation(session.role) ? (
+          <MenuRow
+            icon="📉"
+            title="Ringkasan Penyusutan"
+            description="Nilai perolehan, akumulasi, dan nilai buku aset."
+            onPress={() => router.push("/(app)/depreciation")}
+          />
+        ) : null}
 
         {canViewReports(session.role) ? (
           <MenuRow

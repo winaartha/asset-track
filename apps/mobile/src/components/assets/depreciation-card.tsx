@@ -1,10 +1,10 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import { useTheme } from "@/hooks/use-theme";
 import type { AssetDepreciationResponse } from "@/lib/api";
-import { depreciationSummary } from "@/lib/asset-detail";
+import { depreciationCardModel } from "@/lib/depreciation-format";
 import {
+  fontFamilies,
   radii,
   spacing,
   tabularNums,
@@ -13,166 +13,192 @@ import {
 
 type Props = {
   /**
-   * Embedded depreciation snapshot from `AssetDetailResponse.depreciation`
-   * (module 06, task 3.3; shared with module 07 Dev 3).
+   * `depreciation` block of `GET /api/v1/assets/{id}`; the API owns every number.
    */
   depreciation: AssetDepreciationResponse;
-  style?: StyleProp<ViewStyle>;
+  /**
+   * Optional `operational_status`, so a frozen card can name `Retired` / `Lost`.
+   */
+  operationalStatus?: string | null;
 };
 
-/**
- * Reusable DepreciationCard: straight-line snapshot embedded on Asset Detail.
- * Pure formatting lives in `depreciationSummary()` so the card stays declarative
- * and the slot is ready for module 07's depreciation screens.
- */
-export function DepreciationCard({ depreciation, style }: Props) {
+type MetricRowProps = {
+  label: string;
+  value: string;
+};
+
+function MetricRow({ label, value }: MetricRowProps) {
   const { colors } = useTheme();
-  const summary = depreciationSummary(depreciation);
+
+  return (
+    <View style={styles.metricRow}>
+      <Text
+        style={[
+          typography.bodySm,
+          styles.metricLabel,
+          { color: colors.textSecondary },
+        ]}
+      >
+        {label}
+      </Text>
+      <Text
+        numberOfLines={1}
+        style={[styles.metricValue, tabularNums, { color: colors.textPrimary }]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Depreciation Card for Asset Detail (module 07, task 2.1; style guide
+ * Bagian 06): `Straight-Line` label in JetBrains Mono, tabular Rupiah figures,
+ * the frozen / non-depreciable state, and the official non-accounting
+ * disclaimer below a dashed divider.
+ *
+ * Usage on the Asset Detail screen (module 06, task 3.3):
+ * `<DepreciationCard depreciation={asset.depreciation} operationalStatus={asset.operational_status} />`
+ */
+export function DepreciationCard({
+  depreciation,
+  operationalStatus = null,
+}: Props) {
+  const { colors } = useTheme();
+  const model = depreciationCardModel(depreciation, operationalStatus);
+  const isFrozen = model.state === "frozen";
 
   return (
     <View
       accessible
-      accessibilityLabel={`Penyusutan aset. Metode ${summary.methodLabel}. Nilai buku saat ini ${summary.bookValue}.`}
+      accessibilityLabel={model.accessibilityLabel}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-        style,
+        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
       ]}
     >
-      <View style={styles.header}>
-        <Text style={[typography.h3, { color: colors.textPrimary }]}>
-          Penyusutan
+      <View style={styles.headRow}>
+        <Text style={[typography.bodySm, { color: colors.textMuted }]}>
+          Nilai Buku Saat Ini
         </Text>
+        <Text style={[typography.mono, { color: colors.secondary }]}>
+          {model.methodLabel}
+        </Text>
+      </View>
+
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={[styles.bookValue, tabularNums, { color: colors.textPrimary }]}
+      >
+        {model.bookValue}
+      </Text>
+      <Text
+        style={[typography.caption, tabularNums, { color: colors.textMuted }]}
+      >
+        Per {model.asOfDate}
+      </Text>
+
+      {model.stateNote ? (
         <View
           style={[
-            styles.methodPill,
-            {
-              backgroundColor: colors.primarySoft,
-              borderColor: colors.primaryBorder,
-            },
+            styles.stateNote,
+            isFrozen
+              ? {
+                  backgroundColor: colors.warningBg,
+                  borderColor: colors.warningBorder,
+                }
+              : {
+                  backgroundColor: colors.neutralBg,
+                  borderColor: colors.neutralBorder,
+                },
           ]}
         >
-          <Text style={[typography.caption, { color: colors.primary }]}>
-            {summary.methodLabel}
+          <Text
+            style={[
+              typography.bodySm,
+              { color: isFrozen ? colors.warning : colors.textSecondary },
+            ]}
+          >
+            {model.stateNote}
           </Text>
         </View>
-      </View>
-
-      {!summary.isDepreciable ? (
-        <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Aset ini tidak disusutkan. Nilai buku mengikuti harga perolehan bila
-          tersedia.
-        </Text>
       ) : null}
 
-      <View style={styles.rows}>
-        {summary.rows.map((row) => (
-          <View key={row.label} style={styles.row}>
-            <Text
-              style={[typography.bodySm, { color: colors.textSecondary }]}
-            >
-              {row.label}
-            </Text>
-            <Text
-              style={[
-                typography.bodySm,
-                row.tabular && tabularNums,
-                styles.rowValue,
-                { color: colors.textPrimary },
-              ]}
-            >
-              {row.value}
-            </Text>
-          </View>
-        ))}
+      <View style={styles.metrics}>
+        <MetricRow label="Harga Perolehan" value={model.acquisitionCost} />
+        <MetricRow label="Akumulasi Penyusutan" value={model.accumulated} />
+        <MetricRow label="Nilai Residu" value={model.residualValue} />
+        <MetricRow label="Umur Ekonomis" value={model.usefulLife} />
+        <MetricRow label="Mulai Disusutkan" value={model.startDate} />
       </View>
 
-      <View
-        style={[
-          styles.bookValueBox,
-          {
-            backgroundColor: colors.surfaceAlt,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <View style={styles.bookValueCopy}>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>
-            Nilai Buku Saat Ini
-          </Text>
-          {summary.asOfLabel ? (
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              {summary.asOfLabel}
-            </Text>
-          ) : null}
-        </View>
-        <Text
-          style={[
-            typography.h2,
-            tabularNums,
-            { color: colors.primary },
-          ]}
-        >
-          {summary.bookValue}
-        </Text>
-      </View>
-
-      {summary.stopNote ? (
-        <FormMessage tone="info" message={summary.stopNote} />
-      ) : null}
-
-      {summary.disclaimer ? (
-        <Text style={[typography.caption, { color: colors.textMuted }]}>
-          {summary.disclaimer}
-        </Text>
-      ) : null}
+      {/* Full dashed border on a zero-height view: Android ignores a dashed single side. */}
+      <View style={[styles.divider, { borderColor: colors.borderStrong }]} />
+      <Text style={[styles.disclaimer, { color: colors.textMuted }]}>
+        * {model.disclaimer}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.md,
-    padding: spacing.lg,
+    gap: spacing.xs,
     borderRadius: radii.md,
     borderWidth: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  methodPill: {
-    borderRadius: radii.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  rows: {
-    gap: spacing.sm,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.md,
-  },
-  rowValue: {
-    flexShrink: 0,
-    textAlign: "right",
-  },
-  bookValueBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.md,
     padding: spacing.md,
+  },
+  headRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  bookValue: {
+    fontSize: 21,
+    lineHeight: 28,
+    fontWeight: "800",
+    fontFamily: fontFamilies.displayExtra,
+  },
+  stateNote: {
+    marginTop: spacing.xs,
     borderRadius: radii.sm,
     borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 2,
   },
-  bookValueCopy: {
-    flex: 1,
-    gap: 2,
+  metrics: {
+    gap: spacing.xs + 2,
+    marginTop: spacing.sm,
+  },
+  metricRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  metricLabel: {
+    flexShrink: 1,
+  },
+  metricValue: {
+    flexShrink: 0,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
+  },
+  divider: {
+    height: 0,
+    marginTop: spacing.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderStyle: "dashed",
+    borderRadius: 1,
+  },
+  disclaimer: {
+    paddingTop: spacing.xs,
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: fontFamilies.body,
   },
 });

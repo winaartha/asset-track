@@ -23,6 +23,14 @@
       "expo-secure-store",
       "expo-sharing",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "AssetTrack membutuhkan akses kamera untuk memindai label QR aset.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "AssetTrack membutuhkan akses foto untuk mengunggah gambar aset.",

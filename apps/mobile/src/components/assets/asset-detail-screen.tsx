@@ -421,7 +421,7 @@ function AssetDetailContent({
                 Penyusutan
               </Text>
             </View>
-            <DepreciationCard depreciation={detail.depreciation} />
+            <DepreciationCard depreciation={detail.depreciation} operationalStatus={detail.operational_status} />
 
             <AssetPhotoGallery
               companyId={companyId}

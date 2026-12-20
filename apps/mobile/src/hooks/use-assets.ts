@@ -14,6 +14,7 @@ import {
   deleteAssetPhoto,
   getAsset,
   listAssetActivityLogs,
+  getAssetByQr,
   listAssets,
   updateAsset,
   uploadAssetPhoto,
@@ -220,5 +221,23 @@ export function useAssetCategories(companyId: string | null) {
     queryFn: listAssetCategories,
     enabled: Boolean(companyId),
     staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Resolve a scanned QR label to the asset detail (module 06, task 3.4).
+ *
+ * A mutation, not a query: every scan is a one-off action that must not be
+ * cached or retried by key. A hit seeds the detail cache so Asset Detail opens
+ * without a second request.
+ */
+export function useAssetQrLookup(companyId: string | null) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: getAssetByQr,
+    onSuccess: (asset) => {
+      queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
+    },
   });
 }
