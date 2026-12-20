@@ -279,11 +279,20 @@ async def confirm_borrowing_receive(
 )
 async def request_borrowing_extension(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: BorrowingExtensionCreateRequest,
+    actor: BorrowingMember,
+    session: TenantSession,
+    payload: BorrowingExtensionCreateRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.request_borrowing_extension(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -293,11 +302,20 @@ async def request_borrowing_extension(
 )
 async def approve_borrowing_extension(
     borrowing_id: UUID,
-    _actor: BorrowingApprover,
-    _session: TenantSession,
-    _payload: BorrowingExtensionDecisionRequest,
+    actor: BorrowingApprover,
+    session: TenantSession,
+    payload: BorrowingExtensionDecisionRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.approve_borrowing_extension(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -307,11 +325,20 @@ async def approve_borrowing_extension(
 )
 async def request_borrowing_return(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: BorrowingReturnRequest,
+    actor: BorrowingMember,
+    session: TenantSession,
+    payload: BorrowingReturnRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.request_borrowing_return(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -321,11 +348,20 @@ async def request_borrowing_return(
 )
 async def confirm_borrowing_return(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _payload: BorrowingReturnConfirmRequest,
+    actor: BorrowingMember,
+    session: TenantSession,
+    payload: BorrowingReturnConfirmRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.confirm_borrowing_return(
+        session,
+        actor=actor,
+        borrowing_id=borrowing_id,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 __all__ = ["router"]
