@@ -12,6 +12,7 @@ from app.core.dependencies import TenantSession, require_roles
 from app.core.errors import AppError
 from app.core.pagination import PaginatedResponse, PaginationParams, pagination_params
 from app.db.models import BorrowingRequestStatus, User, UserRole
+from app.modules.borrowings.entitlements import ensure_can_create_borrowing
 from app.modules.borrowings.schemas import (
     BorrowingApproveRequest,
     BorrowingCreateRequest,
@@ -96,10 +97,12 @@ async def list_borrowings(
     summary="Ajukan permintaan peminjaman multi-aset antarkantor",
 )
 async def create_borrowing(
-    _actor: BorrowingMember,
-    _session: TenantSession,
+    actor: BorrowingMember,
+    session: TenantSession,
     _payload: BorrowingCreateRequest,
 ) -> BorrowingDetailResponse:
+    assert actor.company_id is not None
+    await ensure_can_create_borrowing(session, actor.company_id)
     raise _not_implemented()
 
 

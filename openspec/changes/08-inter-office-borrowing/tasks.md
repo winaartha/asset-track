@@ -11,7 +11,7 @@
 
 ## 2. Backend Borrowing Engine (`apps/api`) — `[Part A · Wave 3 · Dev 1]`
 
-- [ ] 2.1 Implementasi `EntitlementGuard` untuk memblokir pembuatan permintaan baru pada Free Tier atau kondisi Soft Lock
+- [x] 2.1 Implementasi `EntitlementGuard` untuk memblokir pembuatan permintaan baru pada Free Tier atau kondisi Soft Lock
 - [ ] 2.2 Implementasi endpoint pengajuan multi-aset (`POST /api/v1/borrowings`) dan listing incoming/outgoing dengan pagination
 - [ ] 2.3 Implementasi endpoint `approve` dengan `SELECT ... FOR UPDATE` terurut (`ORDER BY asset_id`), penguncian item, serta auto-reject request kompetitor
 - [ ] 2.4 Implementasi endpoint `reject`, `cancel`, `mark-ready`, dan `confirm-receive` (pindah `current_office_id` & `operational_status = borrowed`)
