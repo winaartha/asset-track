@@ -125,6 +125,11 @@ function BorrowingListScreen({ session }: { session: Session }) {
     router.push("/(app)/subscription");
   };
 
+  const openCreateBorrowing = () => {
+    if (lock.locked) return;
+    router.push("/(app)/borrowings/new");
+  };
+
   const emptyCopy = borrowingEmptyCopy(tab, hasSearch);
 
   const emptyState = list.isPending ? (
@@ -146,10 +151,14 @@ function BorrowingListScreen({ session }: { session: Session }) {
           ? "Reset Pencarian"
           : lock.locked
             ? "Lihat Langganan"
-            : undefined
+            : "+ Ajukan Peminjaman"
       }
       onAction={
-        hasSearch ? resetSearch : lock.locked ? openSubscription : undefined
+        hasSearch
+          ? resetSearch
+          : lock.locked
+            ? openSubscription
+            : openCreateBorrowing
       }
     />
   );
@@ -213,6 +222,13 @@ function BorrowingListScreen({ session }: { session: Session }) {
             {summary}
           </Text>
         </View>
+        <Button
+          label="+ Ajukan"
+          size="sm"
+          disabled={lock.locked}
+          onPress={openCreateBorrowing}
+          accessibilityHint="Membuka formulir pengajuan peminjaman baru"
+        />
       </View>
 
       {lock.locked ? (
