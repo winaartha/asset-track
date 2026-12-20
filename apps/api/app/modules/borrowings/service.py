@@ -33,8 +33,13 @@ from app.db.models import (
 )
 from app.modules.assets.activity_log import record_activity
 from app.modules.borrowings.entitlements import ensure_can_create_borrowing
-from app.modules.borrowings.notifications import notify_users, office_admins
+from app.modules.borrowings.notifications import (
+    notify_users,
+    office_admins,
+    user_by_id,
+)
 from app.modules.borrowings.schemas import (
+    BorrowingApproveRequest,
     BorrowingCreateRequest,
     BorrowingDetailResponse,
     BorrowingDirection,
@@ -62,7 +67,81 @@ TERMINAL_ITEM_STATUSES: frozenset[BorrowingItemStatus] = frozenset(
     }
 )
 
+TERMINAL_RETURN_STATUSES: frozenset[BorrowingItemStatus] = frozenset(
+    {
+        BorrowingItemStatus.RETURNED_GOOD,
+        BorrowingItemStatus.RETURNED_DAMAGED,
+        BorrowingItemStatus.LOST,
+    }
+)
+
 PENDING_WAIT_DAYS = 7
+
+
+def recompute_request_status(
+    request: BorrowingRequest,
+    items: list[BorrowingItem],
+    *,
+    now: datetime,
+) -> BorrowingRequestStatus:
+    """Derive ``borrowing_requests.status`` from the aggregate of its items."""
+    if not items:
+        return request.status
+    statuses = {item.status for item in items}
+
+    if statuses == {BorrowingItemStatus.REJECTED}:
+        request.status = BorrowingRequestStatus.REJECTED
+    elif statuses == {BorrowingItemStatus.CANCELLED}:
+        request.status = BorrowingRequestStatus.CANCELLED
+    elif statuses == {BorrowingItemStatus.EXPIRED}:
+        request.status = BorrowingRequestStatus.EXPIRED
+    elif BorrowingItemStatus.PENDING in statuses:
+        request.status = BorrowingRequestStatus.PENDING_APPROVAL
+    elif statuses.issubset(TERMINAL_ITEM_STATUSES):
+        request.status = BorrowingRequestStatus.COMPLETED
+        if request.completed_at is None:
+            request.completed_at = now
+    else:
+        non_dropped = [
+            item
+            for item in items
+            if item.status
+            not in {
+                BorrowingItemStatus.REJECTED,
+                BorrowingItemStatus.CANCELLED,
+                BorrowingItemStatus.EXPIRED,
+            }
+        ]
+        non_dropped_statuses = {item.status for item in non_dropped}
+        if non_dropped_statuses == {BorrowingItemStatus.APPROVED}:
+            request.status = BorrowingRequestStatus.APPROVED
+        elif non_dropped_statuses == {BorrowingItemStatus.READY_FOR_HANDOVER}:
+            request.status = BorrowingRequestStatus.READY_FOR_HANDOVER
+        else:
+            active_loan = [
+                item
+                for item in non_dropped
+                if item.status
+                in {BorrowingItemStatus.BORROWED, BorrowingItemStatus.RETURN_REQUESTED}
+            ]
+            finished = [item for item in non_dropped if item.status in TERMINAL_RETURN_STATUSES]
+            if active_loan:
+                if (
+                    all(item.status == BorrowingItemStatus.RETURN_REQUESTED for item in active_loan)
+                    and not finished
+                ):
+                    request.status = BorrowingRequestStatus.RETURN_REQUESTED
+                elif finished:
+                    request.status = BorrowingRequestStatus.PARTIALLY_RETURNED
+                elif (
+                    request.status == BorrowingRequestStatus.OVERDUE
+                    and request.expected_return_date < now.date()
+                ):
+                    request.status = BorrowingRequestStatus.OVERDUE
+                else:
+                    request.status = BorrowingRequestStatus.BORROWED
+    request.updated_at = now
+    return request.status
 
 
 def _company_id(actor: User) -> UUID:
@@ -611,12 +690,243 @@ async def get_borrowing(
     return await build_detail(session, request)
 
 
+async def approve_borrowing(
+    session: AsyncSession,
+    *,
+    actor: User,
+    borrowing_id: UUID,
+    payload: BorrowingApproveRequest | None = None,
+    email: EmailAdapter | None = None,
+    background_tasks: BackgroundTasks | None = None,
+) -> BorrowingDetailResponse:
+    """Approve a pending borrowing with ordered ``SELECT ... FOR UPDATE`` locking (task 2.3).
+
+    Locks ``assets`` in ascending ``id`` order to prevent deadlocks, ensures no
+    other active allocation exists for any asset, promotes the request's pending
+    items to ``approved`` (leaving ``assets.operational_status`` untouched until
+    physical receipt), and automatically rejects competing ``pending`` items on
+    other requests with conflict notifications.
+    """
+    company_id = _company_id(actor)
+    request = await _load_borrowing(
+        session, company_id=company_id, borrowing_id=borrowing_id, for_update=True
+    )
+    assert_office_access(request.source_office_id, actor)
+
+    if request.status != BorrowingRequestStatus.PENDING_APPROVAL:
+        raise ConflictError(
+            "Hanya permintaan berstatus menunggu persetujuan yang dapat disetujui.",
+            code="INVALID_BORROWING_TRANSITION",
+            details={"current_status": request.status.value},
+        )
+
+    items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id == request.id,
+                )
+                .with_for_update()
+            )
+        ).all()
+    )
+    pending_items = [item for item in items if item.status == BorrowingItemStatus.PENDING]
+    if not pending_items:
+        raise ConflictError(
+            "Tidak ada item berstatus pending pada permintaan ini.",
+            code="INVALID_BORROWING_TRANSITION",
+        )
+
+    ordered_asset_ids = sorted({item.asset_id for item in pending_items})
+    locked_assets = list(
+        (
+            await session.scalars(
+                select(Asset)
+                .where(
+                    Asset.company_id == company_id,
+                    Asset.id.in_(ordered_asset_ids),
+                )
+                .order_by(Asset.id.asc())
+                .with_for_update()
+            )
+        ).all()
+    )
+    assets_by_id = {asset.id: asset for asset in locked_assets}
+    for aid in ordered_asset_ids:
+        asset = assets_by_id.get(aid)
+        if asset is None or asset.archived_at is not None:
+            raise ConflictError(
+                "Aset tidak lagi tersedia untuk disetujui.",
+                code="ASSET_NOT_BORROWABLE",
+                details={"asset_id": str(aid)},
+            )
+        if (
+            asset.home_office_id != request.source_office_id
+            or asset.current_office_id != request.source_office_id
+            or asset.operational_status != AssetOperationalStatus.AVAILABLE
+            or asset.condition != AssetCondition.GOOD
+        ):
+            raise ConflictError(
+                f"Aset {asset.asset_code} tidak lagi tersedia dalam kondisi baik.",
+                code="ASSET_NOT_BORROWABLE",
+                details={"asset_id": str(asset.id)},
+            )
+
+    conflicting_active = list(
+        (
+            await session.scalars(
+                select(BorrowingItem.asset_id).where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.asset_id.in_(ordered_asset_ids),
+                    BorrowingItem.status.in_(ACTIVE_ITEM_STATUSES),
+                )
+            )
+        ).all()
+    )
+    if conflicting_active:
+        raise ConflictError(
+            "Satu atau lebih aset sudah dialokasikan ke permintaan lain.",
+            code="ASSET_ALREADY_ALLOCATED",
+            details={"asset_ids": [str(aid) for aid in conflicting_active]},
+        )
+
+    now = datetime.now(UTC)
+    notes = payload.notes.strip() if payload and payload.notes else None
+    for item in pending_items:
+        item.status = BorrowingItemStatus.APPROVED
+        item.updated_at = now
+        asset = assets_by_id[item.asset_id]
+        record_activity(
+            session,
+            asset=asset,
+            actor=actor,
+            action="BORROWING_APPROVED",
+            description=(
+                f"Peminjaman {request.request_code} disetujui."
+                + (f" Catatan: {notes}" if notes else "")
+            ),
+            new_values={
+                "borrowing_request_id": str(request.id),
+                "request_code": request.request_code,
+            },
+        )
+
+    request.approved_by_user_id = actor.id
+    request.approved_at = now
+    recompute_request_status(request, items, now=now)
+    await session.flush()
+
+    # Auto-reject competing pending items on other requests for the same assets.
+    competing_items = list(
+        (
+            await session.scalars(
+                select(BorrowingItem)
+                .where(
+                    BorrowingItem.company_id == company_id,
+                    BorrowingItem.borrowing_request_id != request.id,
+                    BorrowingItem.asset_id.in_(ordered_asset_ids),
+                    BorrowingItem.status == BorrowingItemStatus.PENDING,
+                )
+                .order_by(BorrowingItem.borrowing_request_id.asc(), BorrowingItem.id.asc())
+                .with_for_update()
+            )
+        ).all()
+    )
+
+    affected_request_ids = sorted({item.borrowing_request_id for item in competing_items})
+    conflict_reason = f"Aset telah disetujui untuk permintaan {request.request_code}."
+    for comp_item in competing_items:
+        comp_item.status = BorrowingItemStatus.REJECTED
+        comp_item.rejection_reason = conflict_reason
+        comp_item.updated_at = now
+
+    if affected_request_ids:
+        await session.flush()
+        competing_requests = list(
+            (
+                await session.scalars(
+                    select(BorrowingRequest)
+                    .where(
+                        BorrowingRequest.company_id == company_id,
+                        BorrowingRequest.id.in_(affected_request_ids),
+                    )
+                    .order_by(BorrowingRequest.id.asc())
+                    .with_for_update()
+                )
+            ).all()
+        )
+        for comp_req in competing_requests:
+            comp_req_items = list(
+                (
+                    await session.scalars(
+                        select(BorrowingItem).where(
+                            BorrowingItem.company_id == company_id,
+                            BorrowingItem.borrowing_request_id == comp_req.id,
+                        )
+                    )
+                ).all()
+            )
+            new_status = recompute_request_status(comp_req, comp_req_items, now=now)
+            if new_status == BorrowingRequestStatus.REJECTED:
+                comp_req.rejection_reason = (
+                    f"Seluruh aset pada permintaan ini telah dialokasikan ke "
+                    f"{request.request_code}."
+                )
+            recipients = await user_by_id(
+                session, company_id=company_id, user_id=comp_req.requested_by_user_id
+            )
+            recipients.extend(
+                await office_admins(
+                    session, company_id=company_id, office_id=comp_req.target_office_id
+                )
+            )
+            await notify_users(
+                session,
+                company_id=company_id,
+                users=recipients,
+                event_type="borrowing_conflict_rejected",
+                title=f"Konflik peminjaman ({comp_req.request_code})",
+                body=(
+                    f"Sebagian atau seluruh aset pada {comp_req.request_code} ditolak otomatis "
+                    f"karena telah disetujui untuk {request.request_code}."
+                ),
+                reference_id=comp_req.id,
+                email=email,
+                background_tasks=background_tasks,
+            )
+
+    approver_recipients = await user_by_id(
+        session, company_id=company_id, user_id=request.requested_by_user_id
+    )
+    approver_recipients.extend(
+        await office_admins(session, company_id=company_id, office_id=request.target_office_id)
+    )
+    await notify_users(
+        session,
+        company_id=company_id,
+        users=approver_recipients,
+        event_type="borrowing_approved",
+        title=f"Peminjaman disetujui ({request.request_code})",
+        body=f"Permintaan peminjaman {request.request_code} telah disetujui oleh kantor asal.",
+        reference_id=request.id,
+        email=email,
+        background_tasks=background_tasks,
+    )
+    await session.flush()
+    return await build_detail(session, request)
+
+
 __all__ = [
     "ACTIVE_ITEM_STATUSES",
     "PENDING_WAIT_DAYS",
     "TERMINAL_ITEM_STATUSES",
+    "TERMINAL_RETURN_STATUSES",
+    "approve_borrowing",
     "build_detail",
     "create_borrowing",
     "get_borrowing",
     "list_borrowings",
+    "recompute_request_status",
 ]
