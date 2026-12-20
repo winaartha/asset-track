@@ -6,13 +6,14 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, status
 
 from app.core.dependencies import TenantSession, require_roles
+from app.core.email import EmailAdapter, get_email_adapter
 from app.core.errors import AppError
 from app.core.pagination import PaginatedResponse, PaginationParams, pagination_params
 from app.db.models import BorrowingRequestStatus, User, UserRole
-from app.modules.borrowings.entitlements import ensure_can_create_borrowing
+from app.modules.borrowings import service
 from app.modules.borrowings.schemas import (
     BorrowingApproveRequest,
     BorrowingCreateRequest,
@@ -65,6 +66,9 @@ BorrowingLifecycleAdmin = Annotated[
 ]
 
 
+EmailDep = Annotated[EmailAdapter, Depends(get_email_adapter)]
+
+
 def _not_implemented() -> AppError:
     return AppError(
         "Endpoint peminjaman antarkantor belum diimplementasikan.",
@@ -79,15 +83,30 @@ def _not_implemented() -> AppError:
     summary="Daftar permintaan peminjaman antarkantor",
 )
 async def list_borrowings(
-    _actor: BorrowingMember,
-    _session: TenantSession,
-    _pagination: Annotated[PaginationParams, Depends(pagination_params)],
+    actor: BorrowingMember,
+    session: TenantSession,
+    pagination: Annotated[PaginationParams, Depends(pagination_params)],
     direction: BorrowingDirection = Query(default="all"),
     status_filter: BorrowingRequestStatus | None = Query(default=None, alias="status"),
     office_id: UUID | None = Query(default=None),
     q: str | None = Query(default=None, max_length=120),
 ) -> PaginatedResponse[BorrowingSummaryResponse]:
-    raise _not_implemented()
+    items, total = await service.list_borrowings(
+        session,
+        actor=actor,
+        limit=pagination.limit,
+        offset=pagination.offset,
+        direction=direction,
+        status_filter=status_filter,
+        office_id=office_id,
+        q=q,
+    )
+    return PaginatedResponse[BorrowingSummaryResponse](
+        items=items,
+        total=total,
+        limit=pagination.limit,
+        offset=pagination.offset,
+    )
 
 
 @router.post(
@@ -99,11 +118,17 @@ async def list_borrowings(
 async def create_borrowing(
     actor: BorrowingMember,
     session: TenantSession,
-    _payload: BorrowingCreateRequest,
+    payload: BorrowingCreateRequest,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
 ) -> BorrowingDetailResponse:
-    assert actor.company_id is not None
-    await ensure_can_create_borrowing(session, actor.company_id)
-    raise _not_implemented()
+    return await service.create_borrowing(
+        session,
+        actor=actor,
+        payload=payload,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.post(
@@ -126,10 +151,10 @@ async def run_borrowing_lifecycle(
 )
 async def get_borrowing(
     borrowing_id: UUID,
-    _actor: BorrowingMember,
-    _session: TenantSession,
+    actor: BorrowingMember,
+    session: TenantSession,
 ) -> BorrowingDetailResponse:
-    raise _not_implemented()
+    return await service.get_borrowing(session, actor=actor, borrowing_id=borrowing_id)
 
 
 @router.post(

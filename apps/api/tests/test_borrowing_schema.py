@@ -170,7 +170,6 @@ async def test_wave3_contract_skeletons_return_501(app_harness: AppHarness) -> N
     headers = bearer(login_body)
 
     for path in (
-        "/api/v1/borrowings",
         "/api/v1/dashboard/office",
         "/api/v1/dashboard/company",
         "/api/v1/reports/all_assets",
