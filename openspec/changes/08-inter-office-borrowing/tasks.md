@@ -16,7 +16,7 @@
 - [x] 2.3 Implementasi endpoint `approve` dengan `SELECT ... FOR UPDATE` terurut (`ORDER BY asset_id`), penguncian item, serta auto-reject request kompetitor
 - [x] 2.4 Implementasi endpoint `reject`, `cancel`, `mark-ready`, dan `confirm-receive` (pindah `current_office_id` & `operational_status = borrowed`)
 - [x] 2.5 Implementasi endpoint `request-extension`, `approve-extension`, `request-return` (penuh/sebagian), dan `confirm-return` (inspeksi `good`/`damaged`/`lost` + integrasi `depreciation_stopped_at`)
-- [ ] 2.6 Implementasi scheduled job + dev trigger untuk menandai `expired`, `overdue`, dan mengirim notifikasi pengingat
+- [x] 2.6 Implementasi scheduled job + dev trigger untuk menandai `expired`, `overdue`, dan mengirim notifikasi pengingat
 
 ## 3. Mobile Borrowing Screens (`apps/mobile`) — `[Part B · Wave 3 · Dev 3]`
 

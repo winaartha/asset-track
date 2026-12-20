@@ -8,12 +8,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, status
 
+from app.core.config import get_settings
 from app.core.dependencies import TenantSession, require_roles
 from app.core.email import EmailAdapter, get_email_adapter
-from app.core.errors import AppError
+from app.core.errors import ForbiddenError
 from app.core.pagination import PaginatedResponse, PaginationParams, pagination_params
 from app.db.models import BorrowingRequestStatus, User, UserRole
-from app.modules.borrowings import service
+from app.modules.borrowings import lifecycle, service
 from app.modules.borrowings.schemas import (
     BorrowingApproveRequest,
     BorrowingCreateRequest,
@@ -67,14 +68,6 @@ BorrowingLifecycleAdmin = Annotated[
 
 
 EmailDep = Annotated[EmailAdapter, Depends(get_email_adapter)]
-
-
-def _not_implemented() -> AppError:
-    return AppError(
-        "Endpoint peminjaman antarkantor belum diimplementasikan.",
-        status_code=501,
-        code="NOT_IMPLEMENTED",
-    )
 
 
 @router.get(
@@ -137,11 +130,24 @@ async def create_borrowing(
     summary="Jalankan evaluasi expired, overdue, dan pengingat jatuh tempo",
 )
 async def run_borrowing_lifecycle(
-    _actor: BorrowingLifecycleAdmin,
-    _session: TenantSession,
+    actor: BorrowingLifecycleAdmin,
+    session: TenantSession,
+    background_tasks: BackgroundTasks,
+    email: EmailDep,
     as_of_date: date | None = Query(default=None),
 ) -> BorrowingLifecycleJobResponse:
-    raise _not_implemented()
+    if get_settings().environment.lower() == "production":
+        raise ForbiddenError(
+            "Endpoint trigger lifecycle peminjaman tidak aktif di lingkungan production.",
+            code="LIFECYCLE_TRIGGER_DISABLED",
+        )
+    return await lifecycle.run_borrowing_lifecycle(
+        session,
+        as_of_date=as_of_date,
+        company_id=actor.company_id,
+        email=email,
+        background_tasks=background_tasks,
+    )
 
 
 @router.get(
