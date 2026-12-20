@@ -11,10 +11,7 @@ type Props = {
   dot?: boolean;
 };
 
-/**
- * Compact pill for the separate condition and operational-status badges
- * (style guide Bagian 06, "dual-badge terpisah").
- */
+/** Pill for the condition and status badges, which always stay separate. */
 export function AssetBadge({ label, color, bg, border, dot = false }: Props) {
   return (
     <View

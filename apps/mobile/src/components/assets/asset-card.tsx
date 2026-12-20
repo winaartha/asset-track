@@ -12,6 +12,7 @@ import {
 } from "@/lib/asset-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -26,11 +27,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/**
- * Asset List card (style guide Bagian 06): thumbnail, name, JetBrains Mono
- * code/category, tabular book value, separate condition + status badges, and
- * the ownership vs physical-location line.
- */
+/** Asset List card. Ownership and physical location are shown as separate fields. */
 export function AssetCard({ asset, onPress }: Props) {
   const { colors } = useTheme();
   const condition = conditionBadge(asset.condition);
@@ -160,7 +157,7 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   thumbGlyph: {
-    fontSize: 22,
+    fontSize: fontSizes.h1,
   },
   body: {
     flex: 1,
@@ -178,14 +175,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: 14.5,
+    fontSize: fontSizes.label,
     lineHeight: 20,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,
   },
   bookValue: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,
@@ -199,7 +196,7 @@ const styles = StyleSheet.create({
   },
   ownership: {
     marginTop: 2,
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     lineHeight: 17,
     fontWeight: "500",
     fontFamily: fontFamilies.bodyMedium,

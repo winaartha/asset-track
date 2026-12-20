@@ -11,6 +11,7 @@ import {
 } from "@/lib/borrowing-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -22,10 +23,7 @@ type Props = {
   onPress?: () => void;
 };
 
-/**
- * Borrowing List card (module 08, task 3.1): request code, status badge,
- * source → target office route, asset count, and tabular date range.
- */
+/** Borrowing List card. */
 export function BorrowingCard({ borrowing, onPress }: Props) {
   const { colors } = useTheme();
   const badge = borrowingStatusToken(borrowing.status);
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   route: {
-    fontSize: 15,
+    fontSize: fontSizes.body,
     lineHeight: 21,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,

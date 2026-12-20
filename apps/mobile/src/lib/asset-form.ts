@@ -25,6 +25,8 @@ export type AssetStatusValue = (typeof ASSET_STATUS_KEYS)[number];
 
 export const ASSET_PHOTO_MAX_COUNT = 5;
 export const ASSET_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const GALLERY_PERMISSION_DENIED_MESSAGE =
+  "Izin galeri diperlukan untuk memilih foto aset. Aktifkan izin foto di pengaturan perangkat.";
 export const ASSET_PHOTO_ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "image/png",

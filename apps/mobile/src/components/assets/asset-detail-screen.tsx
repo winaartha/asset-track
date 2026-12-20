@@ -74,15 +74,7 @@ function detailErrorText(error: unknown, fallback: string): string {
   return getErrorMessage(error, fallback);
 }
 
-/**
- * Asset Detail screen (module 06, task 3.3), opened from the Asset List,
- * `assettrack://assets/<uuid>`, or the QR scanner flow (task 3.4).
- *
- * Shows the photo gallery, ownership vs current physical location, separate
- * condition/status badges, embedded depreciation, QR preview + save/share,
- * append-only activity history, and `ConfirmDialog` guards for archiving and
- * terminal `retired`/`lost` status changes.
- */
+/** Asset Detail. Archiving and `retired`/`lost` changes are confirmed in `ConfirmDialog`. */
 export function AssetDetailScreen({ assetId }: { assetId?: string }) {
   const session = useSession();
 

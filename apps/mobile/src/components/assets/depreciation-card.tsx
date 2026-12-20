@@ -5,6 +5,7 @@ import type { AssetDepreciationResponse } from "@/lib/api";
 import { depreciationCardModel } from "@/lib/depreciation-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -51,15 +52,7 @@ function MetricRow({ label, value }: MetricRowProps) {
   );
 }
 
-/**
- * Depreciation Card for Asset Detail (module 07, task 2.1; style guide
- * Bagian 06): `Straight-Line` label in JetBrains Mono, tabular Rupiah figures,
- * the frozen / non-depreciable state, and the official non-accounting
- * disclaimer below a dashed divider.
- *
- * Usage on the Asset Detail screen (module 06, task 3.3):
- * `<DepreciationCard depreciation={asset.depreciation} operationalStatus={asset.operational_status} />`
- */
+/** Depreciation card for Asset Detail, with the official non-accounting disclaimer. */
 export function DepreciationCard({
   depreciation,
   operationalStatus = null,
@@ -156,7 +149,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   bookValue: {
-    fontSize: 21,
+    fontSize: fontSizes.xlPlus,
     lineHeight: 28,
     fontWeight: "800",
     fontFamily: fontFamilies.displayExtra,
@@ -183,7 +176,7 @@ const styles = StyleSheet.create({
   },
   metricValue: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     lineHeight: 18,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
@@ -197,7 +190,7 @@ const styles = StyleSheet.create({
   },
   disclaimer: {
     paddingTop: spacing.xs,
-    fontSize: 11,
+    fontSize: fontSizes.xs,
     lineHeight: 16,
     fontFamily: fontFamilies.body,
   },

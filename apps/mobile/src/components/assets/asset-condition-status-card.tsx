@@ -32,13 +32,7 @@ type Props = {
   }) => void;
 };
 
-/**
- * Quick condition/status editor on Asset Detail (module 06, task 3.3).
- *
- * Shares the form's matrix, borrowed-return lock, and terminal-status role
- * rules. Terminal transitions are only requested upward; the screen wraps them
- * in `ConfirmDialog` before mutating.
- */
+/** Quick condition/status editor. The parent confirms terminal transitions before mutating. */
 export function AssetConditionStatusCard({
   detail,
   role,
@@ -149,7 +143,7 @@ export function AssetConditionStatusCard({
       {statusLocked ? (
         <FormMessage
           tone="info"
-          message="Aset berstatus terminal hanya dapat diubah kondisi atau statusnya oleh Office Admin, Company Admin, atau Company Owner. Atribut lain tetap dapat diperbarui lewat Edit Aset."
+          message="Kondisi dan status aset Retired/Lost hanya bisa diubah Office Admin, Company Admin, atau Company Owner. Data lain tetap bisa diubah lewat Edit Aset."
         />
       ) : !canManageTerminalStatus(role) ? (
         <Text style={[typography.caption, { color: colors.textMuted }]}>

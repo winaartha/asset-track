@@ -21,6 +21,7 @@ import type { BorrowingItemResponse } from "@/lib/api";
 import { parseAssetQrPayload } from "@/lib/qr-scan";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -35,13 +36,7 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Confirm Receive modal with integrated module-06 QR scanner option.
- *
- * Uses the same `expo-camera` + `parseAssetQrPayload` logic as `scan.tsx` to
- * verify physical assets on handover, while still allowing confirmation with
- * optional notes when QR labels are not scanned.
- */
+/** Confirm Receive modal. QR scanning reuses `parseAssetQrPayload`; confirming without a scan is allowed. */
 export function BorrowingQrReceiveModal({
   visible,
   items,
@@ -360,7 +355,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   itemName: {
-    fontSize: 13.5,
+    fontSize: fontSizes.bodySmPlus,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

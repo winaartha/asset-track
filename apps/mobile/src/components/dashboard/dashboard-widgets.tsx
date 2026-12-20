@@ -18,6 +18,7 @@ import {
 import { tierBadge } from "@/lib/subscription-format";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -33,7 +34,7 @@ export type KpiCardItem = {
   hint?: string;
 };
 
-/** 2-column KPI grid using `tabularNums` (style guide Bagian 08). */
+/** 2-column KPI grid. */
 export function DashboardKpiGrid({ items }: { items: readonly KpiCardItem[] }) {
   const { colors } = useTheme();
 
@@ -72,7 +73,7 @@ export function DashboardKpiGrid({ items }: { items: readonly KpiCardItem[] }) {
   );
 }
 
-/** Pending borrowing / approval card with status badge & CTA (style guide Bagian 08). */
+/** Pending borrowing / approval card. */
 export function PendingBorrowingCard({
   model,
   onReview,
@@ -363,7 +364,7 @@ export function OfficeDistributionCard({
   );
 }
 
-/** Subscription Quota Meter Card (reusing `QuotaMeter` from module 04). */
+/** Subscription quota card (reuses `QuotaMeter`). */
 export function DashboardQuotaCard({
   quota,
   canManagePlan,
@@ -412,7 +413,7 @@ export function DashboardQuotaCard({
           ]}
         >
           <Text style={[typography.caption, { color: colors.danger }]}>
-            Soft Lock aktif — pemakaian melebihi batas paket. Data lama tetap
+            Soft Lock aktif: pemakaian melebihi batas paket. Data lama tetap
             dapat dibaca.
           </Text>
         </View>
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   kpiValue: {
-    fontSize: 22,
+    fontSize: fontSizes.h1,
     lineHeight: 28,
     fontWeight: "800",
     fontFamily: fontFamilies.displayExtra,

@@ -26,12 +26,7 @@ type Props = {
   onRetry: () => void;
 };
 
-/**
- * Append-only Asset Activity History section (module 06, task 3.3).
- *
- * Uses the paginated `GET /assets/{id}/activity-logs` endpoint (newest first)
- * and exposes a load-more control so pages append without mutating cached rows.
- */
+/** Append-only activity history; new pages append without mutating cached rows. */
 export function AssetActivityHistory({
   logs,
   total,

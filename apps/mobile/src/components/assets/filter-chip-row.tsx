@@ -9,6 +9,7 @@ import {
 import { useTheme } from "@/hooks/use-theme";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -27,12 +28,7 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/**
- * Horizontally scrollable single-choice filter chips for one asset filter
- * dimension. Keeps the four filter rows compact on phones while preserving a
- * 44px touch target and non-colour selected state (border + fill + radio
- * semantics).
- */
+/** Scrollable single-choice filter chips; selection uses border, fill, and radio semantics. */
 export function FilterChipRow<T extends string>({
   label,
   options,
@@ -95,7 +91,7 @@ const styles = StyleSheet.create({
   },
   label: {
     width: 62,
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     lineHeight: 16,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,

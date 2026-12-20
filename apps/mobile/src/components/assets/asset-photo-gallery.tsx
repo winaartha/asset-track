@@ -17,6 +17,7 @@ import type { AssetPhotoResponse } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import {
   ASSET_PHOTO_MAX_COUNT,
+  GALLERY_PERMISSION_DENIED_MESSAGE,
   assetPhotoErrorText,
   photoFileName,
   validatePickedPhoto,
@@ -54,13 +55,7 @@ function photoActionError(error: unknown, fallback: string): string {
   return getErrorMessage(error, fallback);
 }
 
-/**
- * Asset Detail photo gallery (module 06, task 3.3).
- *
- * Uploads and deletes act immediately (unlike the edit form's staged saves),
- * validate the same 5-photo / 5 MB / JPEG-PNG-WebP contract client-side, and
- * lock all actions once the asset is soft-archived.
- */
+/** Detail gallery: uploads and deletes apply immediately and lock once the asset is archived. */
 export function AssetPhotoGallery({
   companyId,
   assetId,
@@ -190,9 +185,7 @@ export function AssetPhotoGallery({
       const permission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setPhotoError(
-          "Izin galeri diperlukan untuk memilih foto aset. Aktifkan izin penyimpanan/foto di pengaturan perangkat.",
-        );
+        setPhotoError(GALLERY_PERMISSION_DENIED_MESSAGE);
         return;
       }
 

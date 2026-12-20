@@ -23,6 +23,7 @@ import {
 } from "@/lib/borrowing-detail";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -504,11 +505,7 @@ type ReturnInspectionModalProps = {
   onClose: () => void;
 };
 
-/**
- * Return Condition Inspection modal (`good` / `damaged` / `lost`) for items in
- * `return_requested`. Parent triggers a destructive `ConfirmDialog` whenever
- * any item is marked `damaged` or `lost`.
- */
+/** Return inspection modal. The parent confirms `damaged`/`lost` in a destructive ConfirmDialog. */
 export function ReturnInspectionModal({
   visible,
   items,
@@ -749,7 +746,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkmark: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "700",
   },
   rowCopy: {
@@ -758,7 +755,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rowTitle: {
-    fontSize: 14,
+    fontSize: fontSizes.md,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

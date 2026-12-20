@@ -6,6 +6,7 @@ import type { ReportColumn, ReportSummaryMetric } from "@/lib/api";
 import { formatReportCellValue } from "@/lib/report-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -23,10 +24,7 @@ type Props = {
   onLoadMore: () => void;
 };
 
-/**
- * Renders report summary KPIs, official depreciation disclaimer (if applicable),
- * and structured row cards with `tabularNums` on right-aligned numeric columns.
- */
+/** Report preview: KPIs, the depreciation disclaimer when relevant, and row cards. */
 export function ReportPreviewSection({
   summary,
   columns,
@@ -201,7 +199,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   summaryValue: {
-    fontSize: 17,
+    fontSize: fontSizes.header,
     lineHeight: 22,
     fontWeight: "700",
     fontFamily: fontFamilies.display,
