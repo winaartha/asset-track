@@ -7,9 +7,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 
 from app.core.dependencies import TenantSession, require_roles
-from app.core.errors import AppError
+from app.core.entitlements import EntitlementService
 from app.core.pagination import PaginationParams, pagination_params
 from app.db.models import (
     AssetCondition,
@@ -19,6 +20,7 @@ from app.db.models import (
     User,
     UserRole,
 )
+from app.modules.reports.export import export_filename, render_csv, render_pdf
 from app.modules.reports.schemas import ReportFormat, ReportPreviewResponse, ReportType
 from app.modules.reports.service import ReportFilterParams, ReportQueryService
 
@@ -68,13 +70,11 @@ async def get_report(
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
     as_of_date: date | None = Query(default=None),
-) -> ReportPreviewResponse:
+) -> ReportPreviewResponse | Response:
     if format != ReportFormat.JSON:
-        raise AppError(
-            "Ekspor CSV/PDF belum diimplementasikan.",
-            status_code=501,
-            code="NOT_IMPLEMENTED",
-        )
+        assert actor.company_id is not None
+        await EntitlementService(session).ensure_feature(actor.company_id, "export_reports")
+
     data = await ReportQueryService(session).generate(
         actor=actor,
         report_type=report_type,
@@ -90,6 +90,20 @@ async def get_report(
             as_of_date=as_of_date,
         ),
     )
+    if format == ReportFormat.CSV:
+        filename = export_filename(data, "csv")
+        return Response(
+            content=render_csv(data),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    if format == ReportFormat.PDF:
+        filename = export_filename(data, "pdf")
+        return Response(
+            content=render_pdf(data),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     return data.to_preview(limit=pagination.limit, offset=pagination.offset)
 
 
