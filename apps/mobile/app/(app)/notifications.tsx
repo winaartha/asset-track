@@ -42,7 +42,6 @@ export default function NotificationsScreen() {
   const session = useSession();
   const { colors } = useTheme();
   const [filter, setFilter] = useState<NotificationFilter>("all");
-  const [actionError, setActionError] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
 
   const list = useNotificationList(session?.user.id, session?.companyId, filter);
@@ -58,11 +57,9 @@ export default function NotificationsScreen() {
   if (!session) return null;
 
   const handleMarkRead = (notification: NotificationResponse) => {
-    setActionError(null);
     setMarkingId(notification.id);
     markRead.mutate(notification.id, {
       onSettled: () => setMarkingId(null),
-      onError: (error) => setActionError(getErrorMessage(error)),
     });
   };
 
@@ -79,10 +76,7 @@ export default function NotificationsScreen() {
   };
 
   const handleMarkAll = () => {
-    setActionError(null);
-    markAll.mutate(undefined, {
-      onError: (error) => setActionError(getErrorMessage(error)),
-    });
+    markAll.mutate();
   };
 
   const empty = notifications.length === 0;
@@ -107,16 +101,6 @@ export default function NotificationsScreen() {
           />
         ) : null}
       </View>
-
-      {actionError ? (
-        <Text
-          accessibilityRole="alert"
-          accessibilityLiveRegion="assertive"
-          style={[styles.actionError, { color: colors.danger }]}
-        >
-          {actionError}
-        </Text>
-      ) : null}
 
       {list.isPending ? (
         <View style={styles.state}>
@@ -208,11 +192,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  actionError: {
-    ...typography.bodySm,
-    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
   list: {

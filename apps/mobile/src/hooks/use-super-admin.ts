@@ -94,6 +94,12 @@ export function useUpdateCompanyStatus() {
       companyId: string;
       body: SuperAdminCompanyStatusRequest;
     }) => updateCompanyStatus(companyId, body),
+    meta: {
+      toast: {
+        success: "Status perusahaan berhasil diperbarui.",
+        error: "Status perusahaan gagal diperbarui.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: superAdminRootKey });
     },
@@ -107,6 +113,12 @@ export function useOverrideSubscription(companyId: string | undefined) {
   return useMutation({
     mutationFn: (body: SuperAdminSubscriptionOverrideRequest) =>
       overrideSubscription(companyId ?? "", body),
+    meta: {
+      toast: {
+        success: "Langganan perusahaan berhasil diperbarui.",
+        error: "Perubahan langganan gagal disimpan.",
+      },
+    },
     onSuccess: (detail) => {
       if (companyId) queryClient.setQueryData(superAdminCompanyKey(companyId), detail);
       void queryClient.invalidateQueries({ queryKey: superAdminRootKey });
@@ -121,6 +133,12 @@ export function useSimulateBilling(companyId: string | undefined) {
   return useMutation({
     mutationFn: (body: SuperAdminBillingSimulationRequest) =>
       simulateBilling(companyId ?? "", body),
+    meta: {
+      toast: {
+        success: "Simulasi billing berhasil dijalankan.",
+        error: "Simulasi billing gagal dijalankan.",
+      },
+    },
     onSuccess: (detail) => {
       if (companyId) queryClient.setQueryData(superAdminCompanyKey(companyId), detail);
       void queryClient.invalidateQueries({ queryKey: superAdminRootKey });
@@ -144,6 +162,12 @@ export function useUpdatePlan() {
   return useMutation({
     mutationFn: ({ planId, body }: { planId: string; body: SuperAdminPlanUpdateRequest }) =>
       updatePlan(planId, body),
+    meta: {
+      toast: {
+        success: "Konfigurasi paket berhasil diperbarui.",
+        error: "Konfigurasi paket gagal disimpan.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: superAdminPlansKey() });
     },

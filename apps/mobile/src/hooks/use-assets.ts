@@ -106,6 +106,9 @@ export function useCreateAsset() {
 
   return useMutation({
     mutationFn: createAsset,
+    // The form orchestrates photo uploads after create and shows one toast
+    // once the whole save flow completes.
+    meta: { toast: false },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
@@ -119,6 +122,8 @@ export function useUpdateAsset(companyId: string | null, assetId: string | null)
 
   return useMutation({
     mutationFn: (body: AssetUpdateRequest) => updateAsset(assetId as string, body),
+    // Callers show context-specific feedback (form save vs detail status).
+    meta: { toast: false },
     onSuccess: (asset) => {
       queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
@@ -158,6 +163,12 @@ export function useArchiveAsset(
 
   return useMutation({
     mutationFn: () => archiveAsset(assetId as string),
+    meta: {
+      toast: {
+        success: "Aset berhasil diarsipkan.",
+        error: "Aset gagal diarsipkan.",
+      },
+    },
     onSuccess: (asset) => {
       queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
@@ -176,6 +187,8 @@ export function useUploadAssetPhoto(
   return useMutation({
     mutationFn: (photo: AssetPhotoUpload) =>
       uploadAssetPhoto(assetId as string, photo),
+    // The gallery batches uploads and reports one toast for the outcome.
+    meta: { toast: false },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: assetDetailKey(companyId, assetId),
@@ -195,6 +208,8 @@ export function useDeleteAssetPhoto(
   return useMutation({
     mutationFn: (photoId: string) =>
       deleteAssetPhoto(assetId as string, photoId),
+    // The gallery reports mapped photo errors/success through the toast store.
+    meta: { toast: false },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: assetDetailKey(companyId, assetId),
@@ -236,6 +251,8 @@ export function useAssetQrLookup(companyId: string | null) {
 
   return useMutation({
     mutationFn: getAssetByQr,
+    // Scanner shows its own inline result/error states; suppress global toast.
+    meta: { toast: false },
     onSuccess: (asset) => {
       queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
     },

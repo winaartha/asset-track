@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import { PasswordField } from "@/components/auth/password-field";
 import { Button, ConfirmDialog, ErrorState, LoadingState } from "@/components/ui";
 import { RoleBadge } from "@/components/users/role-badge";
@@ -17,6 +16,7 @@ import { roleLabel } from "@/lib/user-management";
 import { changePasswordSchema, type ChangePasswordFormValues } from "@/lib/validation/auth";
 import { authStore, useSession } from "@/store/auth";
 import { useThemeStore, type ThemeMode } from "@/store/theme-store";
+import { toast } from "@/store/toast";
 import { radii, spacing, typography } from "@/theme/tokens";
 
 const THEME_OPTIONS: readonly ChoiceOption<ThemeMode>[] = [
@@ -58,24 +58,23 @@ export default function ProfileScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-    setSaved(false);
-
     try {
       await changePassword({
         current_password: values.current_password,
         new_password: values.password,
       });
       reset({ current_password: "", password: "", confirm_password: "" });
-      setSaved(true);
+      toast.success(
+        "Kata sandi berhasil diperbarui. Sesi ini tetap aktif; perangkat lain telah dikeluarkan.",
+      );
     } catch (error) {
-      setFormError(getErrorMessage(error, "Kata sandi gagal diubah. Silakan coba lagi."));
+      toast.error(
+        getErrorMessage(error, "Kata sandi gagal diubah. Silakan coba lagi."),
+      );
     }
   });
 
@@ -215,14 +214,6 @@ export default function ProfileScreen() {
             />
           )}
         />
-
-        {formError ? <FormMessage message={formError} /> : null}
-        {saved ? (
-          <FormMessage
-            tone="success"
-            message="Kata sandi berhasil diperbarui. Sesi ini tetap aktif; perangkat lain telah dikeluarkan."
-          />
-        ) : null}
 
         <Button
           label="Simpan Kata Sandi"

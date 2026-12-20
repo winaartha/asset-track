@@ -9,7 +9,6 @@ import {
 } from "react-native";
 
 import { AssetBadge } from "@/components/assets/asset-badge";
-import { FormMessage } from "@/components/auth/form-message";
 import {
   ExtensionModal,
   HandoverModal,
@@ -45,7 +44,6 @@ import type {
 } from "@/lib/api";
 import { conditionBadge, operationalStatusBadge } from "@/lib/asset-format";
 import {
-  borrowingActionErrorText,
   borrowingAvailableActions,
   borrowingItemStatusToken,
   borrowingTimeline,
@@ -118,8 +116,6 @@ function BorrowingDetailView({
   const approveExtensionMutation = useApproveBorrowingExtension(companyId, borrowingId);
   const requestReturnMutation = useRequestBorrowingReturn(companyId, borrowingId);
   const confirmReturnMutation = useConfirmBorrowingReturn(companyId, borrowingId);
-
-  const [actionError, setActionError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [reasonModalMode, setReasonModalMode] = useState<"reject" | "cancel" | null>(null);
   const [handoverModalOpen, setHandoverModalOpen] = useState(false);
@@ -196,21 +192,15 @@ function BorrowingDetailView({
     requestReturnMutation.isPending ||
     confirmReturnMutation.isPending;
 
-  const handleMutationError = (error: unknown) => {
-    setActionError(borrowingActionErrorText(error));
-  };
-
   const executeConfirm = () => {
     if (!confirmState) return;
-    setActionError(null);
 
     switch (confirmState.kind) {
       case "approve":
         approveMutation.mutate(undefined, {
           onSuccess: () => setConfirmState(null),
-          onError: (err) => {
+          onError: () => {
             setConfirmState(null);
-            handleMutationError(err);
           },
         });
         break;
@@ -219,9 +209,8 @@ function BorrowingDetailView({
           { reason: confirmState.reason },
           {
             onSuccess: () => setConfirmState(null),
-            onError: (err) => {
+            onError: () => {
               setConfirmState(null);
-              handleMutationError(err);
             },
           },
         );
@@ -231,9 +220,8 @@ function BorrowingDetailView({
           { reason: confirmState.reason },
           {
             onSuccess: () => setConfirmState(null),
-            onError: (err) => {
+            onError: () => {
               setConfirmState(null);
-              handleMutationError(err);
             },
           },
         );
@@ -246,9 +234,8 @@ function BorrowingDetailView({
           },
           {
             onSuccess: () => setConfirmState(null),
-            onError: (err) => {
+            onError: () => {
               setConfirmState(null);
-              handleMutationError(err);
             },
           },
         );
@@ -261,9 +248,8 @@ function BorrowingDetailView({
               setConfirmState(null);
               setInspectionModalOpen(false);
             },
-            onError: (err) => {
+            onError: () => {
               setConfirmState(null);
-              handleMutationError(err);
             },
           },
         );
@@ -293,7 +279,6 @@ function BorrowingDetailView({
           <RefreshControl
             refreshing={detailQuery.isRefetching}
             onRefresh={() => {
-              setActionError(null);
               void detailQuery.refetch();
             }}
             tintColor={colors.primary}
@@ -368,8 +353,6 @@ function BorrowingDetailView({
           </View>
         </View>
 
-        {actionError ? <FormMessage message={actionError} /> : null}
-
         {hasAnyAction ? (
           <View
             style={[
@@ -387,7 +370,6 @@ function BorrowingDetailView({
                   label="Setujui Peminjaman"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setConfirmState({ kind: "approve" });
                   }}
                   fullWidth
@@ -399,7 +381,6 @@ function BorrowingDetailView({
                   label="Tandai Siap Diserahkan"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setHandoverModalOpen(true);
                   }}
                   fullWidth
@@ -411,7 +392,6 @@ function BorrowingDetailView({
                   label="Konfirmasi Penerimaan (QR)"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setReceiveModalOpen(true);
                   }}
                   fullWidth
@@ -423,7 +403,6 @@ function BorrowingDetailView({
                   label={`Inspeksi Pengembalian (${actions.inspectableItems.length})`}
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setInspectionModalOpen(true);
                   }}
                   fullWidth
@@ -436,7 +415,6 @@ function BorrowingDetailView({
                   variant={actions.canConfirmReturn ? "outline" : "primary"}
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setPartialReturnModalOpen(true);
                   }}
                   fullWidth
@@ -449,7 +427,6 @@ function BorrowingDetailView({
                   variant="outline"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setExtensionModalOpen(true);
                   }}
                   fullWidth
@@ -465,7 +442,6 @@ function BorrowingDetailView({
                       size="sm"
                       disabled={anyMutating}
                       onPress={() => {
-                        setActionError(null);
                         setConfirmState({
                           kind: "review_extension",
                           extensionId: actions.pendingExtension!.id,
@@ -482,7 +458,6 @@ function BorrowingDetailView({
                       size="sm"
                       disabled={anyMutating}
                       onPress={() => {
-                        setActionError(null);
                         setConfirmState({
                           kind: "review_extension",
                           extensionId: actions.pendingExtension!.id,
@@ -501,7 +476,6 @@ function BorrowingDetailView({
                   variant="danger"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setReasonModalMode("reject");
                   }}
                   fullWidth
@@ -514,7 +488,6 @@ function BorrowingDetailView({
                   variant="danger"
                   disabled={anyMutating}
                   onPress={() => {
-                    setActionError(null);
                     setReasonModalMode("cancel");
                   }}
                   fullWidth
@@ -659,14 +632,12 @@ function BorrowingDetailView({
         visible={handoverModalOpen}
         loading={markReadyMutation.isPending}
         onSubmit={(notes) => {
-          setActionError(null);
           markReadyMutation.mutate(
             { handover_notes: notes },
             {
               onSuccess: () => setHandoverModalOpen(false),
-              onError: (err) => {
+              onError: () => {
                 setHandoverModalOpen(false);
-                handleMutationError(err);
               },
             },
           );
@@ -679,12 +650,10 @@ function BorrowingDetailView({
         items={detail.items}
         loading={confirmReceiveMutation.isPending}
         onConfirm={(payload) => {
-          setActionError(null);
           confirmReceiveMutation.mutate(payload, {
             onSuccess: () => setReceiveModalOpen(false),
-            onError: (err) => {
+            onError: () => {
               setReceiveModalOpen(false);
-              handleMutationError(err);
             },
           });
         }}
@@ -696,12 +665,10 @@ function BorrowingDetailView({
         currentExpectedReturnDate={detail.expected_return_date}
         loading={requestExtensionMutation.isPending}
         onSubmit={(payload) => {
-          setActionError(null);
           requestExtensionMutation.mutate(payload, {
             onSuccess: () => setExtensionModalOpen(false),
-            onError: (err) => {
+            onError: () => {
               setExtensionModalOpen(false);
-              handleMutationError(err);
             },
           });
         }}
@@ -713,12 +680,10 @@ function BorrowingDetailView({
         items={actions.returnableItems}
         loading={requestReturnMutation.isPending}
         onSubmit={(payload) => {
-          setActionError(null);
           requestReturnMutation.mutate(payload, {
             onSuccess: () => setPartialReturnModalOpen(false),
-            onError: (err) => {
+            onError: () => {
               setPartialReturnModalOpen(false);
-              handleMutationError(err);
             },
           });
         }}
@@ -730,7 +695,6 @@ function BorrowingDetailView({
         items={actions.inspectableItems}
         loading={confirmReturnMutation.isPending}
         onSubmit={(inspections) => {
-          setActionError(null);
           if (hasDamagedOrLostInspection(inspections)) {
             setConfirmState({
               kind: "confirm_return_damaged_lost",
@@ -742,9 +706,8 @@ function BorrowingDetailView({
             { items: inspections },
             {
               onSuccess: () => setInspectionModalOpen(false),
-              onError: (err) => {
+              onError: () => {
                 setInspectionModalOpen(false);
-                handleMutationError(err);
               },
             },
           );

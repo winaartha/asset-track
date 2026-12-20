@@ -6,7 +6,6 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
@@ -17,6 +16,7 @@ import {
   acceptInvitationSchema,
   type AcceptInvitationFormValues,
 } from "@/lib/validation/users";
+import { toast } from "@/store/toast";
 import { spacing, typography } from "@/theme/tokens";
 
 function firstParam(value: string | string[] | undefined): string {
@@ -49,7 +49,6 @@ export default function AcceptInvitationScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => {
@@ -57,8 +56,6 @@ export default function AcceptInvitationScreen() {
   }, [linkedToken, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-
     try {
       const response = await acceptInvitation({
         token: values.token.trim(),
@@ -69,8 +66,9 @@ export default function AcceptInvitationScreen() {
         title: "Akun Aktif",
         message: `${response.message} Masuk memakai email ${response.user.email}.`,
       });
+      toast.success("Undangan berhasil diterima. Akun kamu sudah aktif.");
     } catch (error) {
-      setFormError(
+      toast.error(
         getErrorMessage(
           error,
           "Undangan tidak dapat diterima. Periksa kembali token atau minta undangan baru.",
@@ -178,8 +176,6 @@ export default function AcceptInvitationScreen() {
           />
         )}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       <Text style={[typography.caption, { color: colors.textMuted }]}>
         Undangan hanya berlaku sekali dan memiliki masa kedaluwarsa. Jika token sudah tidak

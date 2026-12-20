@@ -43,6 +43,7 @@ import { getErrorMessage } from "@/lib/error-message";
 import type { Session } from "@/lib/session";
 import { formatDate } from "@/lib/subscription-format";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import {
   fontFamilies,
   minTouchTarget,
@@ -188,15 +189,11 @@ function AssetDetailContent({
   const [activeTab, setActiveTab] = useState<DetailTab>("info");
 
   const [statusSubmitting, setStatusSubmitting] = useState(false);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
   const [pendingStatusUpdate, setPendingStatusUpdate] =
     useState<StatusUpdateRequest | null>(null);
 
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
-  const [archiveSuccess, setArchiveSuccess] = useState<string | null>(null);
 
   const activityQuery = useAssetActivityLogs(
     companyId,
@@ -218,14 +215,12 @@ function AssetDetailContent({
   const applyStatusUpdate = async (request: StatusUpdateRequest) => {
     if (statusSubmitting) return;
     setStatusSubmitting(true);
-    setStatusError(null);
-    setStatusSuccess(null);
 
     try {
       await updateMutation.mutateAsync(request.body);
-      setStatusSuccess("Kondisi dan status aset berhasil diperbarui.");
+      toast.success("Kondisi dan status aset berhasil diperbarui.");
     } catch (error) {
-      setStatusError(
+      toast.error(
         detailErrorText(error, "Kondisi dan status aset gagal diperbarui."),
       );
     } finally {
@@ -235,8 +230,6 @@ function AssetDetailContent({
 
   const requestStatusUpdate = (request: StatusUpdateRequest) => {
     if (mutationBusy || archiving) return;
-    setStatusError(null);
-    setStatusSuccess(null);
 
     if (
       needsTerminalStatusConfirmation(
@@ -261,16 +254,13 @@ function AssetDetailContent({
   const confirmArchive = async () => {
     if (archiving) return;
     setArchiving(true);
-    setArchiveError(null);
-    setArchiveSuccess(null);
 
     try {
       await archiveMutation.mutateAsync();
       setArchiveOpen(false);
-      setArchiveSuccess("Aset berhasil diarsipkan.");
-    } catch (error) {
+    } catch {
+      // The global mutation toast reports the archive failure.
       setArchiveOpen(false);
-      setArchiveError(detailErrorText(error, "Aset gagal diarsipkan."));
     } finally {
       setArchiving(false);
     }
@@ -376,8 +366,6 @@ function AssetDetailContent({
                     variant="danger"
                     onPress={() => {
                       if (!eligibility.allowed || actionsBusy) return;
-                      setArchiveError(null);
-                      setArchiveSuccess(null);
                       setArchiveOpen(true);
                     }}
                     disabled={!eligibility.allowed || actionsBusy}
@@ -388,12 +376,6 @@ function AssetDetailContent({
 
               {archiveBlockReason && !archived ? (
                 <FormMessage tone="info" message={archiveBlockReason} />
-              ) : null}
-              {archiveError ? (
-                <FormMessage message={archiveError} />
-              ) : null}
-              {archiveSuccess ? (
-                <FormMessage tone="success" message={archiveSuccess} />
               ) : null}
 
               <Text style={[typography.caption, { color: colors.textMuted }]}>
@@ -408,8 +390,6 @@ function AssetDetailContent({
                 detail={detail}
                 role={role}
                 busy={mutationBusy || archiving}
-                feedbackError={statusError}
-                feedbackSuccess={statusSuccess}
                 onRequestUpdate={requestStatusUpdate}
               />
             ) : null}

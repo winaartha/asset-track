@@ -6,12 +6,12 @@ import { StyleSheet, View } from "react-native";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, ErrorState, LoadingState, TextField } from "@/components/ui";
 import { requestEmailVerification } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { verifyEmailSchema, type VerifyEmailFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 
 type Status = "idle" | "verifying" | "success" | "error";
 
@@ -48,9 +48,12 @@ export default function VerifyEmailScreen() {
       const response = await requestEmailVerification(token);
       setSuccessMessage(response.message);
       setStatus("success");
+      toast.success(response.message || "Email berhasil diverifikasi.");
     } catch (error) {
-      setServerError(getErrorMessage(error, "Verifikasi email gagal. Coba lagi."));
+      const message = getErrorMessage(error, "Verifikasi email gagal. Coba lagi.");
+      setServerError(message);
       setStatus("error");
+      toast.error(message);
     }
   }
 
@@ -137,8 +140,6 @@ export default function VerifyEmailScreen() {
           />
         )}
       />
-
-      {serverError ? <FormMessage message={serverError} /> : null}
 
       <Button
         label="Verifikasi Email"

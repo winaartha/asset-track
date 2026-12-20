@@ -77,6 +77,9 @@ export function useInvoiceList(companyId: string | null, enabled: boolean) {
 export function useCheckout() {
   return useMutation({
     mutationFn: (body: CheckoutRequest) => startCheckout(body),
+    // A successful checkout immediately opens the simulator; the simulated
+    // payment result is what gets a global toast.
+    meta: { toast: { success: false, error: "Checkout gagal dibuat." } },
   });
 }
 
@@ -86,6 +89,11 @@ export function useSimulateCallback() {
 
   return useMutation({
     mutationFn: (body: SimulateCallbackRequest) => simulateCallback(body),
+    // `applied` can be false (already processed); the screen chooses the tone
+    // after closing the simulator modal.
+    meta: {
+      toast: { success: false, error: "Simulasi pembayaran gagal diproses." },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
       // Billing events also land in the inbox (module 03 dispatcher).
@@ -100,6 +108,13 @@ export function useScheduleDowngrade() {
 
   return useMutation({
     mutationFn: (body: DowngradeRequest) => scheduleDowngrade(body),
+    meta: {
+      toast: {
+        success:
+          "Downgrade paket berhasil dijadwalkan pada akhir periode berjalan.",
+        error: "Downgrade paket gagal dijadwalkan.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
     },
@@ -112,6 +127,13 @@ export function useCancelSubscription() {
 
   return useMutation({
     mutationFn: () => cancelSubscription(),
+    meta: {
+      toast: {
+        success:
+          "Perpanjangan langganan dibatalkan. Paket tetap aktif sampai akhir periode berjalan.",
+        error: "Pembatalan langganan gagal diproses.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
     },

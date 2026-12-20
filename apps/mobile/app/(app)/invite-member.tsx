@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import {
   Button,
   EntitlementLockBanner,
@@ -35,6 +34,7 @@ import {
   type InviteMemberFormValues,
 } from "@/lib/validation/users";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
 
 type InviteResult = {
@@ -92,7 +92,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   const [offices, setOffices] = useState<OfficeSummary[]>([]);
   const [officesLoading, setOfficesLoading] = useState(true);
   const [officesError, setOfficesError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [quota, setQuota] = useState<QuotaDetails | null>(null);
   const [result, setResult] = useState<InviteResult | null>(null);
 
@@ -129,7 +128,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   }));
 
   const selectRole = (value: Role) => {
-    setFormError(null);
     setQuota(null);
     setValue("role", value, { shouldValidate: true });
     setValue(
@@ -140,7 +138,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     setQuota(null);
 
     try {
@@ -158,11 +155,12 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
         role: response.invitation.role,
         officeName: office?.name ?? response.invitation.office_name ?? null,
       });
+      toast.success(`Undangan berhasil dikirim ke ${response.invitation.email}.`);
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "USER_QUOTA_EXCEEDED") {
         setQuota(readQuotaDetails(cause.details));
       }
-      setFormError(getErrorMessage(cause, "Undangan gagal dikirim."));
+      toast.error(getErrorMessage(cause, "Undangan gagal dikirim."));
     }
   });
 
@@ -176,7 +174,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
             role: defaultInviteRole(actorRole) ?? "inventory_manager",
             office_id: firstActiveOffice,
           });
-          setFormError(null);
           setQuota(null);
           setResult(null);
         }}
@@ -274,8 +271,6 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
             Role level perusahaan berlaku untuk semua kantor.
           </Text>
         )}
-
-        {formError ? <FormMessage message={formError} /> : null}
 
         <Button
           label="Kirim Undangan"

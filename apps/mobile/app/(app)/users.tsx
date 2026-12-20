@@ -36,6 +36,7 @@ import {
   updateMemberStatus,
 } from "@/lib/user-service";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { spacing, typography } from "@/theme/tokens";
 
 const PAGE_SIZE = 20;
@@ -92,7 +93,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [roleTarget, setRoleTarget] = useState<UserSummary | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [quota, setQuota] = useState<QuotaDetails | null>(null);
 
   const load = useCallback(
@@ -199,28 +199,37 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     if (!pending) return;
 
     setActionBusy(true);
-    setActionError(null);
+    const action = pending;
 
     try {
       const updated =
-        pending.kind === "role"
-          ? await updateMemberRole(pending.member.id, {
-              role: pending.role,
-              office_id: pending.officeId,
+        action.kind === "role"
+          ? await updateMemberRole(action.member.id, {
+              role: action.role,
+              office_id: action.officeId,
             })
-          : await updateMemberStatus(pending.member.id, {
-              is_active: !pending.member.is_active,
+          : await updateMemberStatus(action.member.id, {
+              is_active: !action.member.is_active,
             });
 
       setMembers((current) =>
         current.map((member) => (member.id === updated.id ? updated : member)),
       );
       setQuota(null);
+      if (action.kind === "role") {
+        toast.success(`Role ${action.member.name} berhasil diperbarui.`);
+      } else {
+        toast.success(
+          action.member.is_active
+            ? `${action.member.name} berhasil dinonaktifkan.`
+            : `${action.member.name} berhasil diaktifkan.`,
+        );
+      }
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "USER_QUOTA_EXCEEDED") {
         setQuota(readQuotaDetails(cause.details));
       }
-      setActionError(getErrorMessage(cause));
+      toast.error(getErrorMessage(cause, "Perubahan anggota gagal disimpan."));
     } finally {
       setActionBusy(false);
       setPending(null);
@@ -228,7 +237,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   };
 
   const openRoleModal = (member: UserSummary) => {
-    setActionError(null);
     setRoleTarget(member);
   };
 
@@ -238,7 +246,7 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     setRoleTarget(null);
 
     if (member.role === role && member.office_id === officeId) {
-      setActionError("Role dan kantor anggota tidak berubah.");
+      toast.info("Role dan kantor anggota tidak berubah.");
       return;
     }
 
@@ -331,8 +339,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           onChange={applyStatusFilter}
         />
 
-        {actionError ? <FormMessage message={actionError} /> : null}
-
         {loading ? (
           <LoadingState rows={4} label="Memuat daftar anggota" />
         ) : error && members.length === 0 ? (
@@ -365,7 +371,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
                 busy={actionBusy}
                 onChangeRole={openRoleModal}
                 onToggleStatus={(target) => {
-                  setActionError(null);
                   setPending({ kind: "status", member: target });
                 }}
               />

@@ -146,6 +146,12 @@ export function useCreateBorrowing() {
 
   return useMutation({
     mutationFn: createBorrowing,
+    meta: {
+      toast: {
+        success: "Permintaan peminjaman berhasil diajukan.",
+        error: "Permintaan peminjaman gagal diajukan.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: borrowingsRootKey });
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
@@ -157,11 +163,13 @@ function useBorrowingWorkflowMutation<TArgs>(
   companyId: string | null,
   borrowingId: string | null,
   mutationFn: (id: string, args: TArgs) => Promise<BorrowingDetailResponse>,
+  messages: { success: string; error: string },
 ) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (args: TArgs) => mutationFn(borrowingId as string, args),
+    meta: { toast: messages },
     onSuccess: (detail) => {
       queryClient.setQueryData(borrowingDetailKey(companyId, detail.id), detail);
       void queryClient.invalidateQueries({ queryKey: borrowingsRootKey });
@@ -178,6 +186,10 @@ export function useApproveBorrowing(
     companyId,
     borrowingId,
     approveBorrowing,
+    {
+      success: "Permintaan peminjaman berhasil disetujui.",
+      error: "Permintaan peminjaman gagal disetujui.",
+    },
   );
 }
 
@@ -189,6 +201,10 @@ export function useRejectBorrowing(
     companyId,
     borrowingId,
     rejectBorrowing,
+    {
+      success: "Permintaan peminjaman berhasil ditolak.",
+      error: "Permintaan peminjaman gagal ditolak.",
+    },
   );
 }
 
@@ -200,6 +216,10 @@ export function useCancelBorrowing(
     companyId,
     borrowingId,
     cancelBorrowing,
+    {
+      success: "Permintaan peminjaman berhasil dibatalkan.",
+      error: "Permintaan peminjaman gagal dibatalkan.",
+    },
   );
 }
 
@@ -211,6 +231,10 @@ export function useMarkBorrowingReady(
     companyId,
     borrowingId,
     markBorrowingReady,
+    {
+      success: "Peminjaman ditandai siap diserahkan.",
+      error: "Status siap diserahkan gagal diperbarui.",
+    },
   );
 }
 
@@ -222,6 +246,10 @@ export function useConfirmBorrowingReceive(
     companyId,
     borrowingId,
     confirmBorrowingReceive,
+    {
+      success: "Penerimaan aset berhasil dikonfirmasi.",
+      error: "Penerimaan aset gagal dikonfirmasi.",
+    },
   );
 }
 
@@ -233,6 +261,10 @@ export function useRequestBorrowingExtension(
     companyId,
     borrowingId,
     requestBorrowingExtension,
+    {
+      success: "Permintaan perpanjangan berhasil diajukan.",
+      error: "Permintaan perpanjangan gagal diajukan.",
+    },
   );
 }
 
@@ -244,6 +276,10 @@ export function useApproveBorrowingExtension(
     companyId,
     borrowingId,
     approveBorrowingExtension,
+    {
+      success: "Perpanjangan peminjaman berhasil diperbarui.",
+      error: "Keputusan perpanjangan gagal disimpan.",
+    },
   );
 }
 
@@ -255,6 +291,10 @@ export function useRequestBorrowingReturn(
     companyId,
     borrowingId,
     requestBorrowingReturn,
+    {
+      success: "Permintaan pengembalian berhasil diajukan.",
+      error: "Permintaan pengembalian gagal diajukan.",
+    },
   );
 }
 
@@ -266,5 +306,9 @@ export function useConfirmBorrowingReturn(
     companyId,
     borrowingId,
     confirmBorrowingReturn,
+    {
+      success: "Pengembalian aset berhasil dikonfirmasi.",
+      error: "Pengembalian aset gagal dikonfirmasi.",
+    },
   );
 }

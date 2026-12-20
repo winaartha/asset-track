@@ -3,7 +3,9 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { AppProviders } from "@/providers/app-providers";
 import { useAuthStatus } from "@/store/auth";
@@ -19,9 +21,13 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
  */
 export default function RootLayout() {
   return (
-    <AppProviders>
-      <RootNavigator />
-    </AppProviders>
+    <SafeAreaProvider>
+      <AppProviders>
+        <ToastProvider>
+          <RootNavigator />
+        </ToastProvider>
+      </AppProviders>
+    </SafeAreaProvider>
   );
 }
 
@@ -50,6 +56,7 @@ function RootNavigator() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.textPrimary,
           contentStyle: { backgroundColor: colors.background },
+          animation: "fade",
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />

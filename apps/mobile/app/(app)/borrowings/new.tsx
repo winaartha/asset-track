@@ -17,7 +17,6 @@ import {
   FilterChipRow,
   type FilterChipOption,
 } from "@/components/assets/filter-chip-row";
-import { FormMessage } from "@/components/auth/form-message";
 import {
   Button,
   EmptyState,
@@ -218,13 +217,6 @@ function CreateBorrowingForm({ session }: { session: Session }) {
       },
     });
   });
-
-  const apiError = createMutation.isError
-    ? getErrorMessage(
-        createMutation.error,
-        "Pengajuan peminjaman gagal dikirim.",
-      )
-    : null;
 
   return (
     <KeyboardAvoidingView
@@ -435,8 +427,6 @@ function CreateBorrowingForm({ session }: { session: Session }) {
             )}
           />
         </View>
-
-        {apiError ? <FormMessage message={apiError} /> : null}
 
         <View style={styles.actions}>
           <Button

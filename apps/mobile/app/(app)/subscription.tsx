@@ -40,6 +40,7 @@ import {
   tierBadge,
 } from "@/lib/subscription-format";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 /** Roles allowed to read invoices (`GET /subscriptions/invoices`). */
@@ -78,8 +79,6 @@ function SubscriptionManagement({
   const canManage = canManageSubscription(role);
   const canReadInvoices = INVOICE_READERS.has(role);
 
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<PendingConfirm>(null);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [simulatorInvoice, setSimulatorInvoice] = useState<InvoiceResponse | null>(null);
@@ -98,13 +97,7 @@ function SubscriptionManagement({
   const plans = plansQuery.data ?? [];
   const invoices = invoicesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
-  const resetMessages = () => {
-    setActionError(null);
-    setSuccessMessage(null);
-  };
-
   const handleUpgrade = (plan: PlanResponse) => {
-    resetMessages();
     checkoutMutation.mutate(
       { plan_code: plan.code as "free" | "pro" | "enterprise" },
       {
@@ -113,30 +106,37 @@ function SubscriptionManagement({
           setSimulatorPlanName(plan.name);
           setSimulatorOpen(true);
         },
-        onError: (error) => setActionError(getErrorMessage(error, "Checkout gagal dibuat.")),
       },
     );
   };
 
   const handleSimulate = (outcome: "success" | "failed") => {
     if (!simulatorInvoice) return;
-    resetMessages();
     simulateMutation.mutate(
       { invoice_id: simulatorInvoice.id, outcome },
       {
         onSuccess: (result) => {
           setSimulatorOpen(false);
           setSimulatorInvoice(null);
-          setSuccessMessage(
-            result.applied
-              ? outcome === "success"
-                ? `Pembayaran paket ${simulatorPlanName} berhasil disimulasikan.`
-                : "Pembayaran gagal disimulasikan. Paket aktif tidak berubah."
-              : "Invoice ini sudah diproses sebelumnya.",
-          );
+          if (!result.applied) {
+            toast.info("Invoice ini sudah diproses sebelumnya.");
+            return;
+          }
+          if (outcome === "success") {
+            toast.success(
+              `Pembayaran paket ${simulatorPlanName} berhasil disimulasikan.`,
+            );
+          } else {
+            toast.info(
+              "Pembayaran gagal disimulasikan. Paket aktif tidak berubah.",
+            );
+          }
         },
-        onError: (error) =>
-          setActionError(getErrorMessage(error, "Simulasi pembayaran gagal diproses.")),
+        onError: () => {
+          // Close the native modal so the global error toast is visible.
+          setSimulatorOpen(false);
+          setSimulatorInvoice(null);
+        },
       },
     );
   };
@@ -149,15 +149,10 @@ function SubscriptionManagement({
 
   const handleConfirm = () => {
     if (!confirm) return;
-    resetMessages();
 
     if (confirm.kind === "cancel") {
       cancelMutation.mutate(undefined, {
-        onSuccess: () => {
-          setConfirm(null);
-          setSuccessMessage("Perpanjangan dibatalkan. Paket tetap aktif sampai akhir periode.");
-        },
-        onError: (error) => setActionError(getErrorMessage(error, "Pembatalan gagal diproses.")),
+        onSettled: () => setConfirm(null),
       });
       return;
     }
@@ -165,13 +160,7 @@ function SubscriptionManagement({
     downgradeMutation.mutate(
       { plan_code: confirm.planCode as "free" | "pro" | "enterprise" },
       {
-        onSuccess: () => {
-          setConfirm(null);
-          setSuccessMessage(
-            `Downgrade ke ${confirm.planName} dijadwalkan pada akhir periode berjalan.`,
-          );
-        },
-        onError: (error) => setActionError(getErrorMessage(error, "Downgrade gagal dijadwalkan.")),
+        onSettled: () => setConfirm(null),
       },
     );
   };
@@ -272,9 +261,6 @@ function SubscriptionManagement({
             message="Perusahaan melebihi kuota paket aktif. Semua data lama tetap dapat dibaca, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai pemakaian kembali di bawah kuota."
           />
         ) : null}
-
-        {actionError ? <Message tone="danger">{actionError}</Message> : null}
-        {successMessage ? <Message tone="success">{successMessage}</Message> : null}
 
         <View style={styles.section}>
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Pemakaian Kuota</Text>
@@ -414,7 +400,6 @@ function SubscriptionManagement({
           invoice={simulatorInvoice}
           planName={simulatorPlanName}
           loading={simulateMutation.isPending}
-          error={actionError}
           onSimulateSuccess={() => handleSimulate("success")}
           onSimulateFailure={() => handleSimulate("failed")}
           onClose={closeSimulator}
@@ -449,24 +434,6 @@ function SubscriptionManagement({
       </View>
       {content}
     </ScrollView>
-  );
-}
-
-function Message({ tone, children }: { tone: "danger" | "success"; children: string }) {
-  const { colors } = useTheme();
-  const tones =
-    tone === "danger"
-      ? { fg: colors.danger, bg: colors.dangerBg, border: colors.dangerBorder }
-      : { fg: colors.success, bg: colors.successBg, border: colors.successBorder };
-
-  return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[styles.message, { backgroundColor: tones.bg, borderColor: tones.border }]}
-    >
-      <Text style={[typography.bodySm, { color: tones.fg }]}>{children}</Text>
-    </View>
   );
 }
 
@@ -624,11 +591,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.md,
-  },
-  message: {
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    padding: spacing.md,
   },
   planCard: {
     gap: spacing.sm,

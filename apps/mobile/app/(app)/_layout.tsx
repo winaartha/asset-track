@@ -34,6 +34,7 @@ export default function AppLayout() {
         headerTitleStyle: { fontFamily: fontFamilies.display, fontSize: 17 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
+        animation: "slide_from_right",
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -45,7 +46,11 @@ export default function AppLayout() {
       <Stack.Screen name="profile" options={{ title: "Profile & Settings" }} />
       <Stack.Screen
         name="scan"
-        options={{ title: "Scan QR", presentation: "modal" }}
+        options={{
+          title: "Scan QR",
+          presentation: "modal",
+          animation: "slide_from_bottom",
+        }}
       />
       <Stack.Screen name="company" options={{ title: "Profil Perusahaan" }} />
       <Stack.Screen name="offices" options={{ title: "Kantor Cabang" }} />
