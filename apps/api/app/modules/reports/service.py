@@ -24,13 +24,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import OFFICE_SCOPED_ROLES, assert_office_access
 from app.core.entitlements import EntitlementService
-from app.core.errors import AppError, ForbiddenError
+from app.core.errors import ForbiddenError
 from app.db.models import (
     Asset,
     AssetActivityLog,
     AssetCategory,
     AssetCondition,
     AssetOperationalStatus,
+    BorrowingItem,
+    BorrowingRequest,
     BorrowingRequestStatus,
     BorrowingReturnCondition,
     Company,
@@ -337,10 +339,34 @@ class ReportQueryService:
                 now=now,
             )
 
-        raise AppError(
-            f"Laporan '{report_type.value}' belum diimplementasikan (Phase 2).",
-            status_code=501,
-            code="NOT_IMPLEMENTED",
+        if report_type == ReportType.BORROWING_HISTORY:
+            return await self._borrowing_history(
+                company_id=company_id,
+                company_name=company_name,
+                effective_office_id=effective_office_id,
+                filters=filters,
+                office_names=office_names,
+                filter_summary=filter_summary,
+                now=now,
+            )
+        if report_type == ReportType.RETURN_HISTORY:
+            return await self._return_history(
+                company_id=company_id,
+                company_name=company_name,
+                effective_office_id=effective_office_id,
+                filters=filters,
+                office_names=office_names,
+                filter_summary=filter_summary,
+                now=now,
+            )
+        return await self._physical_movements(
+            company_id=company_id,
+            company_name=company_name,
+            effective_office_id=effective_office_id,
+            filters=filters,
+            office_names=office_names,
+            filter_summary=filter_summary,
+            now=now,
         )
 
     async def _all_assets(
@@ -526,6 +552,29 @@ class ReportQueryService:
             if a.condition in {AssetCondition.DAMAGED, AssetCondition.UNDER_REPAIR}
             or a.operational_status == AssetOperationalStatus.LOST
         ]
+        affected_ids = [a.id for a in affected]
+        incident_by_asset: dict[UUID, str] = {}
+        if affected_ids:
+            inc_rows = (
+                await self._session.execute(
+                    select(BorrowingItem.asset_id, BorrowingRequest.request_code)
+                    .join(
+                        BorrowingRequest,
+                        BorrowingRequest.id == BorrowingItem.borrowing_request_id,
+                    )
+                    .where(
+                        BorrowingItem.company_id == company_id,
+                        BorrowingItem.asset_id.in_(affected_ids),
+                        BorrowingItem.return_condition.in_(
+                            (BorrowingReturnCondition.DAMAGED, BorrowingReturnCondition.LOST)
+                        ),
+                    )
+                    .order_by(BorrowingItem.returned_at.desc())
+                )
+            ).all()
+            for asset_id, req_code in inc_rows:
+                incident_by_asset.setdefault(asset_id, f"Insiden Peminjaman ({req_code})")
+
         columns = [
             ReportColumn(key="asset_code", label="Kode Aset"),
             ReportColumn(key="asset_name", label="Nama Aset"),
@@ -543,7 +592,7 @@ class ReportQueryService:
                 "home_office": office_names.get(a.home_office_id, ""),
                 "condition": a.condition.value,
                 "operational_status": a.operational_status.value,
-                "source": "Inventaris Aset",
+                "source": incident_by_asset.get(a.id, "Inventaris Aset"),
             }
             for a in affected
         ]
@@ -783,6 +832,305 @@ class ReportQueryService:
             summary=summary,
             filter_summary=filter_summary,
             disclaimer=DISCLAIMER,
+        )
+
+    async def _borrowing_history(
+        self,
+        *,
+        company_id: UUID,
+        company_name: str,
+        effective_office_id: UUID | None,
+        filters: ReportFilterParams,
+        office_names: dict[UUID, str],
+        filter_summary: str,
+        now: datetime,
+    ) -> ReportData:
+        conditions = [BorrowingRequest.company_id == company_id]
+        if effective_office_id is not None:
+            conditions.append(
+                or_(
+                    BorrowingRequest.source_office_id == effective_office_id,
+                    BorrowingRequest.target_office_id == effective_office_id,
+                )
+            )
+        if filters.borrowing_status is not None:
+            conditions.append(BorrowingRequest.status == filters.borrowing_status)
+        if filters.date_from is not None:
+            conditions.append(BorrowingRequest.requested_start_date >= filters.date_from)
+        if filters.date_to is not None:
+            conditions.append(BorrowingRequest.requested_start_date <= filters.date_to)
+
+        requests = list(
+            (
+                await self._session.scalars(
+                    select(BorrowingRequest)
+                    .where(*conditions)
+                    .order_by(BorrowingRequest.created_at.desc())
+                    .limit(2000)
+                )
+            ).all()
+        )
+        req_ids = [r.id for r in requests]
+        item_counts: Counter[UUID] = Counter()
+        if req_ids:
+            item_req_ids = (
+                await self._session.scalars(
+                    select(BorrowingItem.borrowing_request_id).where(
+                        BorrowingItem.company_id == company_id,
+                        BorrowingItem.borrowing_request_id.in_(req_ids),
+                    )
+                )
+            ).all()
+            item_counts.update(item_req_ids)
+
+        columns = [
+            ReportColumn(key="request_code", label="Kode"),
+            ReportColumn(key="source_office", label="Kantor Asal"),
+            ReportColumn(key="target_office", label="Kantor Peminjam"),
+            ReportColumn(key="requested_start_date", label="Tgl Mulai"),
+            ReportColumn(key="expected_return_date", label="Tgl Kembali"),
+            ReportColumn(key="item_count", label="Jumlah Aset", align="right"),
+            ReportColumn(key="status", label="Status"),
+        ]
+        rows = [
+            {
+                "request_code": r.request_code,
+                "source_office": office_names.get(r.source_office_id, ""),
+                "target_office": office_names.get(r.target_office_id, ""),
+                "requested_start_date": r.requested_start_date.isoformat(),
+                "expected_return_date": r.expected_return_date.isoformat(),
+                "item_count": item_counts.get(r.id, 0),
+                "status": r.status.value,
+            }
+            for r in requests
+        ]
+        completed = sum(1 for r in requests if r.status == BorrowingRequestStatus.COMPLETED)
+        overdue = sum(1 for r in requests if r.status == BorrowingRequestStatus.OVERDUE)
+        summary = [
+            ReportSummaryMetric(label="Total Transaksi", value=str(len(rows))),
+            ReportSummaryMetric(label="Selesai", value=str(completed)),
+            ReportSummaryMetric(label="Terlambat", value=str(overdue)),
+        ]
+        return ReportData(
+            report_type=ReportType.BORROWING_HISTORY,
+            title=REPORT_TITLES[ReportType.BORROWING_HISTORY],
+            company_name=company_name,
+            generated_at=now,
+            columns=columns,
+            rows=rows,
+            summary=summary,
+            filter_summary=filter_summary,
+        )
+
+    async def _return_history(
+        self,
+        *,
+        company_id: UUID,
+        company_name: str,
+        effective_office_id: UUID | None,
+        filters: ReportFilterParams,
+        office_names: dict[UUID, str],
+        filter_summary: str,
+        now: datetime,
+    ) -> ReportData:
+        conditions = [
+            BorrowingItem.company_id == company_id,
+            BorrowingItem.returned_at.is_not(None),
+        ]
+        if effective_office_id is not None:
+            conditions.append(
+                or_(
+                    BorrowingRequest.source_office_id == effective_office_id,
+                    BorrowingRequest.target_office_id == effective_office_id,
+                )
+            )
+        if filters.return_condition is not None:
+            conditions.append(BorrowingItem.return_condition == filters.return_condition)
+        if filters.date_from is not None:
+            conditions.append(
+                BorrowingItem.returned_at
+                >= datetime(
+                    filters.date_from.year,
+                    filters.date_from.month,
+                    filters.date_from.day,
+                    tzinfo=UTC,
+                )
+            )
+        if filters.date_to is not None:
+            conditions.append(
+                BorrowingItem.returned_at
+                <= datetime(
+                    filters.date_to.year,
+                    filters.date_to.month,
+                    filters.date_to.day,
+                    23,
+                    59,
+                    59,
+                    tzinfo=UTC,
+                )
+            )
+
+        item_rows = (
+            await self._session.execute(
+                select(BorrowingItem, BorrowingRequest, Asset)
+                .join(BorrowingRequest, BorrowingRequest.id == BorrowingItem.borrowing_request_id)
+                .join(Asset, Asset.id == BorrowingItem.asset_id)
+                .where(*conditions)
+                .order_by(BorrowingItem.returned_at.desc())
+                .limit(2000)
+            )
+        ).all()
+
+        columns = [
+            ReportColumn(key="request_code", label="Kode"),
+            ReportColumn(key="asset_code", label="Kode Aset"),
+            ReportColumn(key="asset_name", label="Nama Aset"),
+            ReportColumn(key="source_office", label="Kantor Asal"),
+            ReportColumn(key="target_office", label="Kantor Peminjam"),
+            ReportColumn(key="returned_at", label="Waktu Kembali"),
+            ReportColumn(key="return_condition", label="Kondisi Kembali"),
+            ReportColumn(key="return_notes", label="Catatan"),
+        ]
+        rows = [
+            {
+                "request_code": req.request_code,
+                "asset_code": asset.asset_code,
+                "asset_name": asset.asset_name,
+                "source_office": office_names.get(req.source_office_id, ""),
+                "target_office": office_names.get(req.target_office_id, ""),
+                "returned_at": item.returned_at.isoformat() if item.returned_at else "",
+                "return_condition": item.return_condition.value if item.return_condition else "",
+                "return_notes": item.return_notes or "",
+            }
+            for item, req, asset in item_rows
+        ]
+        cond_counts = Counter(item.return_condition for item, _req, _asset in item_rows)
+        summary = [
+            ReportSummaryMetric(label="Total Pengembalian", value=str(len(rows))),
+            ReportSummaryMetric(
+                label="Baik", value=str(cond_counts.get(BorrowingReturnCondition.GOOD, 0))
+            ),
+            ReportSummaryMetric(
+                label="Rusak", value=str(cond_counts.get(BorrowingReturnCondition.DAMAGED, 0))
+            ),
+            ReportSummaryMetric(
+                label="Hilang", value=str(cond_counts.get(BorrowingReturnCondition.LOST, 0))
+            ),
+        ]
+        return ReportData(
+            report_type=ReportType.RETURN_HISTORY,
+            title=REPORT_TITLES[ReportType.RETURN_HISTORY],
+            company_name=company_name,
+            generated_at=now,
+            columns=columns,
+            rows=rows,
+            summary=summary,
+            filter_summary=filter_summary,
+        )
+
+    async def _physical_movements(
+        self,
+        *,
+        company_id: UUID,
+        company_name: str,
+        effective_office_id: UUID | None,
+        filters: ReportFilterParams,
+        office_names: dict[UUID, str],
+        filter_summary: str,
+        now: datetime,
+    ) -> ReportData:
+        conditions = [
+            BorrowingItem.company_id == company_id,
+            BorrowingRequest.received_at.is_not(None),
+        ]
+        if effective_office_id is not None:
+            conditions.append(
+                or_(
+                    BorrowingRequest.source_office_id == effective_office_id,
+                    BorrowingRequest.target_office_id == effective_office_id,
+                )
+            )
+        if filters.category_id is not None:
+            conditions.append(Asset.category_id == filters.category_id)
+
+        item_rows = (
+            await self._session.execute(
+                select(BorrowingItem, BorrowingRequest, Asset)
+                .join(BorrowingRequest, BorrowingRequest.id == BorrowingItem.borrowing_request_id)
+                .join(Asset, Asset.id == BorrowingItem.asset_id)
+                .where(*conditions)
+                .order_by(BorrowingRequest.received_at.desc())
+                .limit(2000)
+            )
+        ).all()
+
+        movements: list[tuple[datetime, dict[str, Any]]] = []
+        for item, req, asset in item_rows:
+            if req.received_at is not None:
+                if (filters.date_from is None or req.received_at.date() >= filters.date_from) and (
+                    filters.date_to is None or req.received_at.date() <= filters.date_to
+                ):
+                    movements.append(
+                        (
+                            req.received_at,
+                            {
+                                "moved_at": req.received_at.isoformat(),
+                                "request_code": req.request_code,
+                                "asset_code": asset.asset_code,
+                                "asset_name": asset.asset_name,
+                                "from_office": office_names.get(req.source_office_id, ""),
+                                "to_office": office_names.get(req.target_office_id, ""),
+                                "movement_type": "Peminjaman Keluar",
+                            },
+                        )
+                    )
+            if (
+                item.returned_at is not None
+                and item.return_condition != BorrowingReturnCondition.LOST
+            ):
+                if (filters.date_from is None or item.returned_at.date() >= filters.date_from) and (
+                    filters.date_to is None or item.returned_at.date() <= filters.date_to
+                ):
+                    movements.append(
+                        (
+                            item.returned_at,
+                            {
+                                "moved_at": item.returned_at.isoformat(),
+                                "request_code": req.request_code,
+                                "asset_code": asset.asset_code,
+                                "asset_name": asset.asset_name,
+                                "from_office": office_names.get(req.target_office_id, ""),
+                                "to_office": office_names.get(req.source_office_id, ""),
+                                "movement_type": "Pengembalian Pinjaman",
+                            },
+                        )
+                    )
+
+        movements.sort(key=lambda pair: pair[0], reverse=True)
+        rows = [row for _ts, row in movements]
+        columns = [
+            ReportColumn(key="moved_at", label="Waktu Perpindahan"),
+            ReportColumn(key="request_code", label="Kode Peminjaman"),
+            ReportColumn(key="asset_code", label="Kode Aset"),
+            ReportColumn(key="asset_name", label="Nama Aset"),
+            ReportColumn(key="from_office", label="Dari Kantor"),
+            ReportColumn(key="to_office", label="Ke Kantor"),
+            ReportColumn(key="movement_type", label="Jenis Perpindahan"),
+        ]
+        summary = [ReportSummaryMetric(label="Total Perpindahan", value=str(len(rows)))]
+        return ReportData(
+            report_type=ReportType.PHYSICAL_MOVEMENTS,
+            title=REPORT_TITLES[ReportType.PHYSICAL_MOVEMENTS],
+            company_name=company_name,
+            generated_at=now,
+            columns=columns,
+            rows=rows,
+            summary=summary,
+            filter_summary=filter_summary,
+            disclaimer=(
+                "Catatan: Perpindahan lokasi fisik pada versi ini bersumber dari peminjaman "
+                "antarkantor; transfer kepemilikan permanen dijadwalkan pada Fase 2."
+            ),
         )
 
 
