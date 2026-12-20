@@ -193,15 +193,18 @@ Alur:
 
 - **Login** — `signInWithPassword()` menyimpan token lalu `(auth)/_layout.tsx`
   mengarahkan ke `(app)` atau `(super-admin)` berdasarkan role.
-- **Register** — mengirim nama, email, password, nama perusahaan, nama & kode
-  kantor pertama; berhasil mendaftar berarti diarahkan memverifikasi email.
-- **Verify Email** — token dari deep link (`?token=`) diverifikasi otomatis;
-  tanpa token, pengguna bisa menempel token manual. Gagal memverifikasi memakai
-  `ErrorState` dengan aksi coba lagi.
+- **Register** — mengirim nama, email, password + konfirmasi password, nama
+  perusahaan, nama & kode kantor pertama; berhasil mendaftar berarti diarahkan
+  memverifikasi email.
+- **Verify Email** — tautan di email memverifikasi akun langsung lewat halaman
+  API dan menawarkan deep link masuk; token dari deep link (`?token=`) tetap
+  diverifikasi otomatis, sedangkan tanpa token pengguna bisa menempel token
+  manual. Gagal memverifikasi memakai `ErrorState` dengan aksi coba lagi.
 - **Lupa Kata Sandi** — selalu menampilkan pesan generik agar tidak membocorkan
   apakah sebuah email terdaftar.
-- **Reset Kata Sandi** — token + kata sandi baru + konfirmasi; validasi
-  kecocokan dilakukan di klien sebelum memanggil API.
+- **Reset Kata Sandi** — tautan email membuka halaman API yang meneruskan token
+  ke deep link aplikasi; form meminta token + kata sandi baru + konfirmasi dan
+  validasi kecocokan dilakukan di klien sebelum memanggil API.
 - **Terima Undangan** — token dari deep link (`?token=`) atau tempel manual,
   nama, kata sandi, dan konfirmasi; sukses mengaktifkan akun lalu mengarahkan
   ke Login (endpoint undangan tidak menerbitkan token sesi).
@@ -443,7 +446,7 @@ Route group tidak tampil di URL, jadi pola tautannya:
 | `assettrack://login` | `(auth)/login` |
 | `assettrack://register` | `(auth)/register` |
 | `assettrack://verify-email?token=…` | `(auth)/verify-email` |
-| `assettrack://reset-password` | `(auth)/reset-password` |
+| `assettrack://reset-password?token=…` | `(auth)/reset-password` |
 | `assettrack://accept-invitation?token=…` | `(auth)/accept-invitation` |
 | `assettrack://home` | `(app)/(tabs)/home` |
 | `assettrack://assets` | `(app)/(tabs)/assets` |
@@ -505,6 +508,8 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   kantor untuk role office-scoped, dan validasi terima undangan.
 - `tests/change-password-validation.test.ts` — konfirmasi cocok, penolakan
   reuse kata sandi lama, dan kebijakan password global.
+- `tests/auth-validation.test.ts` — registrasi wajib konfirmasi kata sandi yang
+  sama, aturan password/kode kantor, dan validasi reset kata sandi.
 - `tests/menu-access.test.ts` — gating role untuk perusahaan, kantor, laporan,
   langganan, dan notifikasi.
 - `tests/notification-display.test.ts` — label/ikon tipe, badge `99+`, dan waktu

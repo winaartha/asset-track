@@ -27,31 +27,37 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
-export const registerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama lengkap wajib diisi.")
-    .max(120, "Nama lengkap maksimal 120 karakter."),
-  email: emailSchema,
-  password: passwordSchema,
-  company_name: z
-    .string()
-    .trim()
-    .min(1, "Nama perusahaan wajib diisi.")
-    .max(160, "Nama perusahaan maksimal 160 karakter."),
-  office_name: z
-    .string()
-    .trim()
-    .min(1, "Nama kantor wajib diisi.")
-    .max(120, "Nama kantor maksimal 120 karakter."),
-  office_code: z
-    .string()
-    .trim()
-    .min(2, "Kode kantor minimal 2 karakter.")
-    .max(32, "Kode kantor maksimal 32 karakter.")
-    .regex(/^[A-Za-z0-9_-]+$/, "Gunakan huruf, angka, garis bawah, atau tanda hubung."),
-});
+export const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nama lengkap wajib diisi.")
+      .max(120, "Nama lengkap maksimal 120 karakter."),
+    email: emailSchema,
+    password: passwordSchema,
+    confirm_password: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+    company_name: z
+      .string()
+      .trim()
+      .min(1, "Nama perusahaan wajib diisi.")
+      .max(160, "Nama perusahaan maksimal 160 karakter."),
+    office_name: z
+      .string()
+      .trim()
+      .min(1, "Nama kantor wajib diisi.")
+      .max(120, "Nama kantor maksimal 120 karakter."),
+    office_code: z
+      .string()
+      .trim()
+      .min(2, "Kode kantor minimal 2 karakter.")
+      .max(32, "Kode kantor maksimal 32 karakter.")
+      .regex(/^[A-Za-z0-9_-]+$/, "Gunakan huruf, angka, garis bawah, atau tanda hubung."),
+  })
+  .refine((values) => values.password === values.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak sama dengan kata sandi.",
+  });
 
 export const forgotPasswordSchema = z.object({
   email: emailSchema,

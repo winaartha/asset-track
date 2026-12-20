@@ -73,7 +73,9 @@ dijadwalkan sebagai *background task*.
 | `POST /auth/refresh` | Rotasi sekali pakai. Token lama ditandai `revoked_at`/`replaced_by_token_hash`; pemakaian ulang token yang sudah dirotasi/dicabut mengembalikan `401 REFRESH_TOKEN_REUSED` **dan** mencabut seluruh rantai keluarga token. |
 | `POST /auth/logout` | Mencabut seluruh keluarga refresh token terkait (idempoten, `204`). |
 | `POST /auth/verify-email` | Token sekali pakai dari tabel `auth_tokens`; sukses mengisi `is_email_verified`/`email_verified_at` dan menonaktifkan token verifikasi lain milik user. |
+| `GET /auth/verify-email?token=...` | Tautan klik dari email verifikasi. Memverifikasi token sekali pakai dan mengembalikan halaman HTML status (berhasil/kedaluwarsa) dengan tombol deep link `assettrack://login` / `assettrack://verify-email`. |
 | `POST /auth/forgot-password` | Selalu menjawab `202` dengan pesan generik (anti-enumerasi). Token reset hanya dibuat untuk akun aktif & terverifikasi. |
+| `GET /auth/reset-password?token=...` | Tautan klik dari email reset. Mengembalikan halaman HTML dengan tombol deep link `assettrack://reset-password?token=...` tanpa mengonsumsi token. |
 | `POST /auth/reset-password` | Memperbarui hash Argon2id, menandai token terpakai, dan mencabut seluruh refresh token aktif pengguna. |
 | `POST /auth/change-password` | Untuk pengguna yang sudah login (Bearer token). Memverifikasi `current_password`, menolak password yang sama (`422 PASSWORD_UNCHANGED`), lalu mencabut seluruh refresh token lain dan menerbitkan pasangan token baru agar perangkat ini tetap masuk. |
 | `GET /auth/me` | Profil user (`role`, `company_id`, `office_id`) + metadata perusahaan/kantor dari Access Token Bearer. |

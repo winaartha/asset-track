@@ -21,6 +21,7 @@ import re
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
@@ -36,6 +37,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from alembic import command
+from app.core.config import get_settings
 from app.core.database import get_bypass_rls_db, get_db_session
 from app.core.email import get_email_adapter
 from app.core.rate_limit import reset_rate_limits
@@ -230,6 +232,20 @@ async def _login(
     )
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def _email_link(email: FakeEmailAdapter, *, purpose: str) -> str:
+    subject = "Verifikasi" if purpose == "verification" else "Reset"
+    matches = [sent for sent in email.sent if subject in sent["subject"]]
+    assert matches, f"no '{subject}' email in {email.sent!r}"
+    link = re.search(r"https?://\S+", matches[-1]["text"])
+    assert link is not None, matches[-1]["text"]
+    return link.group(0)
+
+
+def _request_target(link: str) -> str:
+    parsed = urlsplit(link)
+    return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path
 
 
 async def _ready_user(
@@ -563,6 +579,105 @@ async def test_logout_revokes_the_whole_rotated_family(auth) -> None:
 # --------------------------------------------------------------------------- #
 # Email verification & password reset
 # --------------------------------------------------------------------------- #
+
+
+async def test_verification_email_link_verifies_account_and_replay_is_status_page(
+    auth,
+) -> None:
+    client, email, _maker = auth
+    payload = _registration()
+    await _register(client, payload)
+
+    sent = email.sent[-1]
+    link = _email_link(email, purpose="verification")
+    token = email.last_token(purpose="verification")
+    base = get_settings().app_base_url.rstrip("/")
+    assert link.startswith(f"{base}/api/v1/auth/verify-email?token=")
+    assert f"token={token}" in link
+    assert "POST " not in sent["text"]
+    assert f"Token: {token}" in sent["text"]
+    assert link in sent["html"]
+
+    verified_page = await client.get(_request_target(link))
+    assert verified_page.status_code == 200, verified_page.text
+    assert verified_page.headers["content-type"].startswith("text/html")
+    assert verified_page.headers["cache-control"] == "no-store"
+    assert "Email berhasil diverifikasi" in verified_page.text
+    assert 'href="assettrack://login"' in verified_page.text
+
+    # The GET link consumed the one-shot token, so the existing app endpoint
+    # immediately recognizes the account as verified.
+    login = await _login(client, email=payload["email"])
+    assert login["user"]["is_email_verified"] is True
+
+    replay = await client.get(_request_target(link))
+    assert replay.status_code == 400
+    assert replay.headers["content-type"].startswith("text/html")
+    assert "Tautan verifikasi tidak valid" in replay.text
+    assert f"assettrack://verify-email?token={token}" in replay.text
+    assert 'href="assettrack://login"' in replay.text
+
+
+async def test_verification_link_without_token_returns_html_error_page(auth) -> None:
+    client, _email, _maker = auth
+
+    response = await client.get(f"{AUTH}/verify-email")
+
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Tautan verifikasi tidak valid" in response.text
+    assert 'href="assettrack://verify-email"' in response.text
+
+
+async def test_password_reset_email_link_opens_app_page_without_consuming_token(
+    auth,
+) -> None:
+    client, email, _maker = auth
+    payload, _login_body = await _ready_user(client, email)
+
+    forgot = await client.post(
+        f"{AUTH}/forgot-password", json={"email": payload["email"]}
+    )
+    assert forgot.status_code == 202
+    sent = email.sent[-1]
+    assert sent["subject"] == "Reset kata sandi AssetTrack"
+    assert "POST " not in sent["text"]
+
+    link = _email_link(email, purpose="password_reset")
+    token = email.last_token(purpose="password_reset")
+    base = get_settings().app_base_url.rstrip("/")
+    assert link.startswith(f"{base}/api/v1/auth/reset-password?token=")
+    assert f"token={token}" in link
+    assert link in sent["html"]
+
+    page = await client.get(_request_target(link))
+    assert page.status_code == 200, page.text
+    assert page.headers["content-type"].startswith("text/html")
+    assert page.headers["cache-control"] == "no-store"
+    assert f'href="assettrack://reset-password?token={token}"' in page.text
+    assert f"Token manual: <code>{token}</code>" in page.text
+
+    # Opening the landing page must not consume the token: the existing POST
+    # reset endpoint still completes the password change.
+    new_password = "KataSandiBaru456"
+    reset = await client.post(
+        f"{AUTH}/reset-password",
+        json={"token": token, "new_password": new_password},
+    )
+    assert reset.status_code == 200, reset.text
+    new_login = await _login(client, email=payload["email"], password=new_password)
+    assert new_login["access_token"]
+
+
+async def test_reset_password_link_without_token_returns_html_error_page(auth) -> None:
+    client, _email, _maker = auth
+
+    response = await client.get(f"{AUTH}/reset-password")
+
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Token reset tidak ditemukan" in response.text
+    assert 'href="assettrack://login"' in response.text
 
 
 async def test_reset_password_revokes_sessions_and_rotates_hash(auth) -> None:
