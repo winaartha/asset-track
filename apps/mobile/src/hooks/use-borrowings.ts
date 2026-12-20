@@ -5,12 +5,36 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import type {
+  BorrowingApproveRequest,
+  BorrowingDetailResponse,
+  BorrowingExtensionCreateRequest,
+  BorrowingExtensionDecisionRequest,
+  BorrowingHandoverRequest,
+  BorrowingReasonRequest,
+  BorrowingReceiveRequest,
+  BorrowingReturnConfirmRequest,
+  BorrowingReturnRequest,
+} from "@/lib/api";
 import { listAssets } from "@/lib/asset-service";
 import {
   borrowingListQuery,
   type BorrowingTabKey,
 } from "@/lib/borrowing-format";
-import { createBorrowing, listBorrowings } from "@/lib/borrowing-service";
+import {
+  approveBorrowing,
+  approveBorrowingExtension,
+  cancelBorrowing,
+  confirmBorrowingReceive,
+  confirmBorrowingReturn,
+  createBorrowing,
+  getBorrowing,
+  listBorrowings,
+  markBorrowingReady,
+  rejectBorrowing,
+  requestBorrowingExtension,
+  requestBorrowingReturn,
+} from "@/lib/borrowing-service";
 
 import { assetsRootKey } from "./use-assets";
 
@@ -31,6 +55,18 @@ export function borrowingsListKey(
     "list",
     tab,
     search.trim(),
+  ] as const;
+}
+
+export function borrowingDetailKey(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return [
+    ...borrowingsRootKey,
+    companyId ?? "none",
+    "detail",
+    borrowingId ?? "none",
   ] as const;
 }
 
@@ -69,6 +105,18 @@ export function useBorrowingList(
   });
 }
 
+/** Full borrowing detail including line items and extension history. */
+export function useBorrowingDetail(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useQuery({
+    queryKey: borrowingDetailKey(companyId, borrowingId),
+    queryFn: () => getBorrowing(borrowingId as string),
+    enabled: Boolean(companyId && borrowingId),
+  });
+}
+
 /**
  * Available + Good assets owned by the selected `source_office_id` for the
  * multi-select picker in Create Borrowing Request.
@@ -92,7 +140,7 @@ export function useBorrowableAssets(
   });
 }
 
-/** Submit a multi-asset borrowing request and invalidate list caches. */
+/** Submit a multi-asset borrowing request and invalidate list/asset caches. */
 export function useCreateBorrowing() {
   const queryClient = useQueryClient();
 
@@ -103,4 +151,120 @@ export function useCreateBorrowing() {
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
     },
   });
+}
+
+function useBorrowingWorkflowMutation<TArgs>(
+  companyId: string | null,
+  borrowingId: string | null,
+  mutationFn: (id: string, args: TArgs) => Promise<BorrowingDetailResponse>,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (args: TArgs) => mutationFn(borrowingId as string, args),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(borrowingDetailKey(companyId, detail.id), detail);
+      void queryClient.invalidateQueries({ queryKey: borrowingsRootKey });
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+    },
+  });
+}
+
+export function useApproveBorrowing(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingApproveRequest | undefined>(
+    companyId,
+    borrowingId,
+    approveBorrowing,
+  );
+}
+
+export function useRejectBorrowing(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingReasonRequest>(
+    companyId,
+    borrowingId,
+    rejectBorrowing,
+  );
+}
+
+export function useCancelBorrowing(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingReasonRequest>(
+    companyId,
+    borrowingId,
+    cancelBorrowing,
+  );
+}
+
+export function useMarkBorrowingReady(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingHandoverRequest | undefined>(
+    companyId,
+    borrowingId,
+    markBorrowingReady,
+  );
+}
+
+export function useConfirmBorrowingReceive(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingReceiveRequest | undefined>(
+    companyId,
+    borrowingId,
+    confirmBorrowingReceive,
+  );
+}
+
+export function useRequestBorrowingExtension(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingExtensionCreateRequest>(
+    companyId,
+    borrowingId,
+    requestBorrowingExtension,
+  );
+}
+
+export function useApproveBorrowingExtension(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingExtensionDecisionRequest>(
+    companyId,
+    borrowingId,
+    approveBorrowingExtension,
+  );
+}
+
+export function useRequestBorrowingReturn(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingReturnRequest>(
+    companyId,
+    borrowingId,
+    requestBorrowingReturn,
+  );
+}
+
+export function useConfirmBorrowingReturn(
+  companyId: string | null,
+  borrowingId: string | null,
+) {
+  return useBorrowingWorkflowMutation<BorrowingReturnConfirmRequest>(
+    companyId,
+    borrowingId,
+    confirmBorrowingReturn,
+  );
 }

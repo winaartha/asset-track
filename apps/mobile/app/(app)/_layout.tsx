@@ -63,6 +63,10 @@ export default function AppLayout() {
         name="borrowings/new"
         options={{ title: "Ajukan Peminjaman" }}
       />
+      <Stack.Screen
+        name="borrowings/[id]"
+        options={{ title: "Detail Peminjaman" }}
+      />
     </Stack>
   );
 }
