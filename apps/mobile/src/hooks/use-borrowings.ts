@@ -1,10 +1,18 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
+import { listAssets } from "@/lib/asset-service";
 import {
   borrowingListQuery,
   type BorrowingTabKey,
 } from "@/lib/borrowing-format";
-import { listBorrowings } from "@/lib/borrowing-service";
+import { createBorrowing, listBorrowings } from "@/lib/borrowing-service";
+
+import { assetsRootKey } from "./use-assets";
 
 /** Default page size for Borrowing List pagination. */
 export const BORROWINGS_PAGE_SIZE = 20;
@@ -23,6 +31,18 @@ export function borrowingsListKey(
     "list",
     tab,
     search.trim(),
+  ] as const;
+}
+
+export function borrowableAssetsKey(
+  companyId: string | null,
+  sourceOfficeId: string | null,
+) {
+  return [
+    ...assetsRootKey,
+    companyId ?? "none",
+    "borrowable",
+    sourceOfficeId ?? "none",
   ] as const;
 }
 
@@ -46,5 +66,41 @@ export function useBorrowingList(
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
     enabled: enabled && Boolean(companyId),
+  });
+}
+
+/**
+ * Available + Good assets owned by the selected `source_office_id` for the
+ * multi-select picker in Create Borrowing Request.
+ */
+export function useBorrowableAssets(
+  companyId: string | null,
+  sourceOfficeId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: borrowableAssetsKey(companyId, sourceOfficeId),
+    queryFn: () =>
+      listAssets({
+        home_office_id: sourceOfficeId as string,
+        condition: "good",
+        operational_status: "available",
+        limit: 100,
+        offset: 0,
+      }),
+    enabled: enabled && Boolean(companyId && sourceOfficeId),
+  });
+}
+
+/** Submit a multi-asset borrowing request and invalidate list caches. */
+export function useCreateBorrowing() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: createBorrowing,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: borrowingsRootKey });
+      void queryClient.invalidateQueries({ queryKey: assetsRootKey });
+    },
   });
 }
