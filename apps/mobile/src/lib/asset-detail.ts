@@ -386,15 +386,14 @@ export function assetDetailHref(assetId: string): `/(app)/assets/${string}` {
 
 /**
  * Typed Expo Router object target for Asset Detail (`[id]/index.tsx`).
- * Compatible with Expo Router `typedRoutes` both before and after
- * `.expo/types/router.d.ts` generation.
+ * Expo Router's generated route types address the index file at `/assets/[id]`.
  */
 export function assetDetailTarget(assetId: string): {
-  pathname: "/(app)/assets/[id]/index";
+  pathname: "/(app)/assets/[id]";
   params: { id: string };
 } {
   return {
-    pathname: "/(app)/assets/[id]/index",
+    pathname: "/(app)/assets/[id]",
     params: { id: assetId.trim() },
   };
 }

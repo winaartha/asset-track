@@ -426,7 +426,7 @@ test("QR helpers build payloads, route hrefs, and safe SVG filenames", () => {
   assert.equal(buildAssetQrPayload(` ${ASSET_ID} `), `assettrack://assets/${ASSET_ID}`);
   assert.equal(assetDetailHref(ASSET_ID), `/(app)/assets/${ASSET_ID}`);
   assert.deepEqual(assetDetailTarget(` ${ASSET_ID} `), {
-    pathname: "/(app)/assets/[id]/index",
+    pathname: "/(app)/assets/[id]",
     params: { id: ASSET_ID },
   });
   assert.equal(
