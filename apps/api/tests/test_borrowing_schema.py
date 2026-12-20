@@ -169,7 +169,5 @@ async def test_wave3_contract_skeletons_return_501(app_harness: AppHarness) -> N
     _payload, login_body = await register_owner(app_harness)
     headers = bearer(login_body)
 
-    for path in ("/api/v1/reports/all_assets",):
-        resp = await app_harness.client.get(path, headers=headers)
-        assert resp.status_code == 501, f"{path}: {resp.text}"
-        assert resp.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    resp = await app_harness.client.get("/api/v1/reports/all_assets", headers=headers)
+    assert resp.status_code == 200, resp.text
