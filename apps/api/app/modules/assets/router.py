@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
 
 from app.core.dependencies import TenantSession, require_roles
-from app.core.errors import AppError
 from app.core.pagination import (
     PaginatedResponse,
     PaginationParams,
@@ -47,14 +46,6 @@ TenantAssetActor = Annotated[
 ]
 
 StorageDep = Annotated[S3Storage, Depends(get_storage)]
-
-
-def _not_implemented() -> AppError:
-    return AppError(
-        "Endpoint manajemen aset belum diimplementasikan.",
-        status_code=501,
-        code="NOT_IMPLEMENTED",
-    )
 
 
 @router.get(
@@ -104,11 +95,25 @@ async def list_assets(
     summary="Lookup detail aset berdasarkan QR payload terisolasi tenant",
 )
 async def get_asset_by_qr(
-    payload: Annotated[str, Path(description="QR payload aset")],
-    _actor: TenantAssetActor,
-    _session: TenantSession,
+    payload: Annotated[
+        str,
+        Path(
+            description=(
+                "QR payload aset `assettrack://assets/<uuid>` (mentah atau URL-encoded). "
+                "Payload tidak dikenal, aset terarsip, atau milik perusahaan lain → 404."
+            ),
+        ),
+    ],
+    actor: TenantAssetActor,
+    session: TenantSession,
+    storage: StorageDep,
 ) -> AssetDetailResponse:
-    raise _not_implemented()
+    return await service.get_asset_by_qr(
+        session,
+        actor=actor,
+        payload=payload,
+        storage=storage,
+    )
 
 
 @router.post(

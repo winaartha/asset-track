@@ -64,6 +64,7 @@ from app.modules.assets.activity_log import (
 )
 from app.modules.assets.condition_status import ConditionStatusValidator
 from app.modules.assets.depreciation import compute_depreciation
+from app.modules.assets.qr import build_qr_payload, parse_qr_payload
 from app.modules.assets.schemas import (
     AssetActivityLogResponse,
     AssetCreateRequest,
@@ -570,6 +571,42 @@ async def get_asset(
     return await _detail_for_asset(session, storage, asset=asset)
 
 
+async def get_asset_by_qr(
+    session: AsyncSession,
+    *,
+    actor: User,
+    payload: str,
+    storage: S3Storage,
+) -> AssetDetailResponse:
+    """Resolve a scanned QR payload to an active asset of the actor's company.
+
+    Unknown, malformed, archived, and other-tenant payloads all raise the same
+    ``404 ASSET_NOT_FOUND`` so the endpoint never reveals whether a token
+    exists elsewhere. The lookup matches the stored ``qr_payload`` (unique
+    index) and is filtered by ``company_id`` on top of ``TenantSession`` RLS.
+    Office-scoped roles keep the same ``403`` boundary as ``GET /assets/{id}``.
+    """
+    company_id = _company_id(actor)
+    not_found = NotFoundError("Aset tidak ditemukan di perusahaan Anda.", code="ASSET_NOT_FOUND")
+
+    asset_id = parse_qr_payload(payload)
+    if asset_id is None:
+        raise not_found
+
+    asset = await session.scalar(
+        select(Asset).where(
+            Asset.qr_payload == build_qr_payload(asset_id),
+            Asset.company_id == company_id,
+            Asset.archived_at.is_(None),
+        )
+    )
+    if asset is None:
+        raise not_found
+
+    _assert_asset_access(asset, actor)
+    return await _detail_for_asset(session, storage, asset=asset)
+
+
 async def list_asset_activity_logs(
     session: AsyncSession,
     *,
@@ -652,7 +689,7 @@ async def create_asset(
         current_office_id=office.id,
         category_id=category.id,
         asset_code=asset_code,
-        qr_payload=f"assettrack://assets/{asset_id}",
+        qr_payload=build_qr_payload(asset_id),
         asset_name=payload.asset_name.strip(),
         brand=_clean_optional_text(payload.brand),
         model=_clean_optional_text(payload.model),
