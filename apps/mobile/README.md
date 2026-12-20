@@ -224,7 +224,7 @@ kembali.
 |---|---|---|
 | Home | `(tabs)/home.tsx` | Sapaan, nama perusahaan/kantor dari `/auth/me`, badge role, akses cepat |
 | Aset | `(tabs)/assets.tsx` | Asset List dengan pencarian, filter kantor/kategori/kondisi/status, kartu dual-badge, dan pagination |
-| **QR FAB** | `(app)/scan.tsx` | Tombol tengah elevated, membuka scanner modal (kamera menyusul di modul 06) |
+| **QR FAB** | `(app)/scan.tsx` | Tombol tengah elevated, membuka scanner QR kamera menuju Asset Detail |
 | Pinjam | `(tabs)/borrowings.tsx` | Placeholder peminjaman (modul 08) |
 | Menu | `(tabs)/more.tsx` | Direktori role-aware seluruh area tenant |
 
@@ -352,11 +352,7 @@ aturan arsip, konfirmasi status terminal, validasi cepat kondisi/status,
 pemetaan error, parsing payload QR, nama file QR SVG, dan ringkasan penyusutan)
 diuji Node di `tests/asset-detail.test.ts`.
 
-**Integrasi scanner (Dev 3, task 3.4)** — `assetDetailHrefFromQrPayload(payload)`
-di `src/lib/asset-detail.ts` memetakan payload `assettrack://assets/<uuid>` ke
-route `/(app)/assets/<uuid>` sehingga scanner cukup memanggil helper tersebut
-lalu `router.push(...)` setelah lookup `by-qr` berhasil. Shell `scan.tsx` belum
-diubah karena kamera tetap lingkup task 3.4.
+**Integrasi scanner (task 3.4)** — `scan.tsx` memvalidasi payload QR di perangkat, memanggil `GET /api/v1/assets/by-qr/{payload}` melalui `useAssetQrLookup`, lalu menavigasikan langsung ke route `/(app)/assets/[id]/index` memakai `assetDetailTarget(asset.id)` dari `src/lib/asset-detail.ts`.
 
 ## Pusat Notifikasi (task 3.1)
 
