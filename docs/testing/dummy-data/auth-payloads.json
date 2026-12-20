@@ -1,0 +1,33 @@
+{
+  "register_company": {
+    "name": "Budi Santoso",
+    "email": "budi.baru@example.com",
+    "password": "AssetTrack123",
+    "company_name": "PT Contoh Baru Sejahtera",
+    "office_name": "Kantor Pusat Jakarta",
+    "office_code": "MAIN"
+  },
+  "login": {
+    "pro_owner": {
+      "email": "owner@nusantara.example.com",
+      "password": "AssetTrack123"
+    },
+    "free_owner": {
+      "email": "owner@sinarmandiri.example.com",
+      "password": "AssetTrack123"
+    },
+    "super_admin": {
+      "email": "superadmin@assettrack.id",
+      "password": "AssetTrack123"
+    }
+  },
+  "invite_member": {
+    "email": "staff.baru@nusantara.example.com",
+    "role": "inventory_manager",
+    "office_code": "JKT"
+  },
+  "change_password": {
+    "current_password": "AssetTrack123",
+    "new_password": "AssetTrack456"
+  }
+}

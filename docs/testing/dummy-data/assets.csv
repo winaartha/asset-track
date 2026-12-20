@@ -1,0 +1,11 @@
+asset_code,asset_name,category,home_office_code,condition,operational_status,is_depreciable,purchase_date,purchase_price,residual_value,useful_life_months
+AST-HQ-001,MacBook Pro 14 M4,Elektronik & IT,HQ,good,available,true,2025-07-01,24000000.00,4000000.00,36
+AST-HQ-002,Proyektor Epson EB-X51,Elektronik & IT,HQ,good,borrowed,true,2025-09-15,8500000.00,500000.00,48
+AST-HQ-003,Meja Kerja Ergonomis Oak,Furnitur,HQ,good,available,false,2026-01-10,3200000.00,0.00,
+AST-HQ-004,Scanner Dokumen Fujitsu ix1600,Peralatan Kantor,HQ,damaged,under_maintenance,true,2025-04-01,7200000.00,600000.00,36
+AST-JKT-001,ThinkPad X1 Carbon Gen 12,Elektronik & IT,JKT,good,available,true,2025-11-01,26500000.00,3500000.00,36
+AST-JKT-002,Router MikroTik RB5009,Perangkat Jaringan,JKT,good,borrowed,true,2025-06-01,4800000.00,300000.00,36
+AST-JKT-003,Kamera Sony Alpha a6400,Elektronik & IT,JKT,under_repair,under_maintenance,true,2024-10-01,15500000.00,1500000.00,48
+AST-SBY-001,Armada Operasional Avanza,Kendaraan,SBY,good,available,true,2024-03-01,240000000.00,60000000.00,60
+AST-SBY-002,Handy Talky Motorola GP338,Peralatan Kantor,SBY,damaged,lost,true,2025-01-15,3600000.00,0.00,36
+AST-SBY-003,Printer Laser HP M404dn,Peralatan Kantor,SBY,damaged,retired,false,2022-05-01,4500000.00,0.00,
