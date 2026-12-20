@@ -1,68 +1,28 @@
-import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { FilterChipRow } from "@/components/assets/filter-chip-row";
 import {
-  BookValueSummaryCard,
-  DashboardKpiGrid,
-  DashboardQuotaCard,
-  OfficeDistributionCard,
-  PendingBorrowingCard,
-  RecentActivitiesCard,
-  type KpiCardItem,
-} from "@/components/dashboard/dashboard-widgets";
-import {
-  EmptyState,
-  EntitlementLockBanner,
-  ErrorState,
-  LoadingState,
-} from "@/components/ui";
+  CompanyDashboardView,
+  DashboardScopeSwitcher,
+  DashboardShortcuts,
+  OfficeDashboardView,
+} from "@/components/dashboard/dashboard-views";
 import { RoleBadge } from "@/components/users/role-badge";
 import { useAssetOffices } from "@/hooks/use-assets";
 import { useCompanyDashboard, useOfficeDashboard } from "@/hooks/use-dashboard";
 import { useMe } from "@/hooks/use-me";
 import { useTheme } from "@/hooks/use-theme";
-import { ApiError } from "@/lib/api-error";
 import {
-  bucketCount,
   canViewCompanyDashboard,
-  companyBookValueModel,
-  companyPendingBorrowingModel,
   defaultDashboardScope,
-  officeBookValueModel,
-  officeDistributionRows,
-  officePendingBorrowingModel,
   type DashboardScope,
 } from "@/lib/dashboard-format";
-import { getErrorMessage } from "@/lib/error-message";
-import {
-  canManageSubscription,
-  canViewReports,
-} from "@/lib/menu-access";
+import { canManageSubscription, canViewReports } from "@/lib/menu-access";
 import { useSession } from "@/store/auth";
-import {
-  fontFamilies,
-  minTouchTarget,
-  radii,
-  spacing,
-  typography,
-} from "@/theme/tokens";
+import { radii, spacing, typography } from "@/theme/tokens";
 
-/**
- * Home Dashboard tab (module 09, task 2.1 — style guide Bagian 08).
- *
- * Company-level roles (`company_owner`, `company_admin`) can toggle between
- * Company Dashboard and Office Dashboard (with an office picker). Office-scoped
- * roles (`office_admin`, `inventory_manager`) see Office Dashboard only.
- */
+/** Home tab. Company roles can switch to Company Dashboard; office roles see Office Dashboard only. */
 export default function HomeScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -106,6 +66,14 @@ export default function HomeScreen() {
     effectiveScope === "office",
   );
 
+
+  const officePickerOptions = useMemo(() => {
+    return (officesQuery.data ?? []).map((office) => ({
+      value: office.id,
+      label: office.name,
+    }));
+  }, [officesQuery.data]);
+
   if (!session) return null;
 
   const companyName =
@@ -135,274 +103,6 @@ export default function HomeScreen() {
     }
   };
 
-  const officePickerOptions = useMemo(() => {
-    return (officesQuery.data ?? []).map((office) => ({
-      value: office.id,
-      label: office.name,
-    }));
-  }, [officesQuery.data]);
-
-  const renderCompanyDashboard = () => {
-    if (companyQuery.isLoading) {
-      return (
-        <LoadingState
-          rows={4}
-          label="Memuat ringkasan Company Dashboard"
-        />
-      );
-    }
-
-    if (companyQuery.isError) {
-      const isEntitlementLock =
-        companyQuery.error instanceof ApiError &&
-        companyQuery.error.status === 403;
-
-      if (isEntitlementLock) {
-        return (
-          <EntitlementLockBanner
-            title="Company Dashboard Terbatas"
-            message={getErrorMessage(
-              companyQuery.error,
-              "Company Dashboard lengkap tersedia di paket Pro dan Enterprise. Anda tetap dapat memantau Office Dashboard.",
-            )}
-            actionLabel={
-              canManageSubscription(session.role)
-                ? "Lihat Paket Langganan"
-                : "Buka Office Dashboard"
-            }
-            onAction={() => {
-              if (canManageSubscription(session.role)) {
-                router.push("/(app)/subscription");
-              } else {
-                setScope("office");
-              }
-            }}
-          />
-        );
-      }
-
-      return (
-        <ErrorState
-          title="Company Dashboard gagal dimuat"
-          message={getErrorMessage(
-            companyQuery.error,
-            "Tidak dapat memuat metrik perusahaan saat ini.",
-          )}
-          onRetry={() => void companyQuery.refetch()}
-          retrying={companyQuery.isFetching}
-        />
-      );
-    }
-
-    const data = companyQuery.data;
-    if (!data) return null;
-
-    if (data.total_offices === 0 && data.total_assets === 0) {
-      return (
-        <EmptyState
-          title="Belum Ada Data Aset"
-          description="Mulai dengan menambahkan kantor atau mendaftarkan aset pertama perusahaan Anda."
-          actionLabel="Tambah Aset Pertama"
-          onAction={() => router.push("/(app)/assets/new")}
-        />
-      );
-    }
-
-    const availableCount = bucketCount(data.status_counts, "available");
-    const maintenanceCount = bucketCount(
-      data.status_counts,
-      "under_maintenance",
-    );
-    const damagedCount = bucketCount(data.condition_counts, "damaged");
-    const lostCount = bucketCount(data.status_counts, "lost");
-
-    const kpis: KpiCardItem[] = [
-      {
-        key: "total-assets",
-        label: "Total Aset",
-        value: data.total_assets,
-        hint: `${data.total_offices} kantor aktif`,
-      },
-      {
-        key: "available",
-        label: "Aset Tersedia",
-        value: availableCount,
-        accentColor: colors.success,
-        hint: "Siap digunakan",
-      },
-      {
-        key: "borrowed",
-        label: "Sedang Dipinjam",
-        value: data.active_borrowings,
-        accentColor: colors.info,
-        hint:
-          data.overdue_borrowings > 0
-            ? `${data.overdue_borrowings} terlambat`
-            : "Tepat waktu",
-      },
-      {
-        key: "issues",
-        label: "Perawatan / Rusak",
-        value: maintenanceCount + damagedCount + lostCount,
-        accentColor:
-          damagedCount + lostCount > 0 ? colors.danger : colors.warning,
-        hint: `Rusak ${damagedCount} • Hilang ${lostCount}`,
-      },
-    ];
-
-    const pendingModel = companyPendingBorrowingModel(data);
-    const bookValue = companyBookValueModel(data);
-    const distribution = officeDistributionRows(data.offices, data.total_assets);
-
-    return (
-      <View style={styles.stack}>
-        <DashboardKpiGrid items={kpis} />
-
-        <PendingBorrowingCard
-          model={pendingModel}
-          onReview={() => router.navigate("/(app)/(tabs)/borrowings")}
-          secondaryLabel="Daftar Aset"
-          onSecondary={() => router.navigate("/(app)/(tabs)/assets")}
-        />
-
-        <BookValueSummaryCard
-          title="Ringkasan Nilai Buku Perusahaan"
-          bookValue={bookValue.bookValue}
-          acquisitionCost={bookValue.acquisitionCost}
-          accumulatedDepreciation={bookValue.accumulatedDepreciation}
-          disclaimer={bookValue.disclaimer}
-          onOpenDepreciation={() => router.push("/(app)/depreciation")}
-        />
-
-        <OfficeDistributionCard
-          rows={distribution}
-          onSelectOffice={(officeId) => {
-            setSelectedOfficeId(officeId);
-            setScope("office");
-          }}
-        />
-
-        <DashboardQuotaCard
-          quota={data.quota}
-          canManagePlan={canManageSubscription(session.role)}
-          onManageSubscription={() => router.push("/(app)/subscription")}
-        />
-      </View>
-    );
-  };
-
-  const renderOfficeDashboard = () => {
-    if (officeQuery.isLoading) {
-      return (
-        <LoadingState rows={4} label="Memuat ringkasan Office Dashboard" />
-      );
-    }
-
-    if (officeQuery.isError) {
-      return (
-        <ErrorState
-          title="Office Dashboard gagal dimuat"
-          message={getErrorMessage(
-            officeQuery.error,
-            "Tidak dapat memuat metrik kantor saat ini.",
-          )}
-          onRetry={() => void officeQuery.refetch()}
-          retrying={officeQuery.isFetching}
-        />
-      );
-    }
-
-    const data = officeQuery.data;
-    if (!data) {
-      return (
-        <EmptyState
-          title="Kantor Belum Dipilih"
-          description="Pilih kantor terlebih dahulu untuk melihat metrik operasional."
-        />
-      );
-    }
-
-    const availableCount = bucketCount(data.status_counts, "available");
-    const borrowedCount = bucketCount(data.status_counts, "borrowed");
-    const maintenanceCount = bucketCount(
-      data.status_counts,
-      "under_maintenance",
-    );
-    const damagedCount = bucketCount(data.condition_counts, "damaged");
-
-    const kpis: KpiCardItem[] = [
-      {
-        key: "office-total",
-        label: "Total Aset Kantor",
-        value: data.total_assets,
-        hint: data.office_code,
-      },
-      {
-        key: "office-available",
-        label: "Aset Tersedia",
-        value: availableCount,
-        accentColor: colors.success,
-        hint: "Siap operasional",
-      },
-      {
-        key: "office-borrowed",
-        label: "Sedang Dipinjam",
-        value: borrowedCount,
-        accentColor: colors.info,
-        hint: `Keluar ${data.active_borrowed_out} • Masuk ${data.active_borrowed_in}`,
-      },
-      {
-        key: "office-condition",
-        label: "Perawatan / Rusak",
-        value: maintenanceCount + damagedCount,
-        accentColor: damagedCount > 0 ? colors.danger : colors.warning,
-        hint: `Perawatan ${maintenanceCount} • Rusak ${damagedCount}`,
-      },
-    ];
-
-    const pendingModel = officePendingBorrowingModel(data);
-    const bookValue = officeBookValueModel(data);
-
-    return (
-      <View style={styles.stack}>
-        {data.total_assets === 0 ? (
-          <EmptyState
-            title="Belum Ada Aset di Kantor Ini"
-            description="Daftarkan aset pertama di kantor ini untuk mulai memantau kondisi, peminjaman, dan nilai buku."
-            actionLabel="Tambah Aset"
-            onAction={() => router.push("/(app)/assets/new")}
-          />
-        ) : (
-          <DashboardKpiGrid items={kpis} />
-        )}
-
-        <PendingBorrowingCard
-          model={pendingModel}
-          onReview={() => router.navigate("/(app)/(tabs)/borrowings")}
-          secondaryLabel="Daftar Aset"
-          onSecondary={() => router.navigate("/(app)/(tabs)/assets")}
-        />
-
-        <BookValueSummaryCard
-          title="Ringkasan Nilai Buku Kantor"
-          bookValue={bookValue.bookValue}
-          disclaimer={bookValue.disclaimer}
-          onOpenDepreciation={() => router.push("/(app)/depreciation")}
-        />
-
-        <RecentActivitiesCard
-          activities={data.recent_activities}
-          onOpenAsset={(assetId) =>
-            router.push({
-              pathname: "/(app)/assets/[id]",
-              params: { id: assetId },
-            })
-          }
-        />
-      </View>
-    );
-  };
-
   return (
     <ScrollView
       style={{ backgroundColor: colors.background }}
@@ -416,7 +116,6 @@ export default function HomeScreen() {
         />
       }
     >
-      {/* Header card following style guide Bagian 08 */}
       <View
         style={[
           styles.hero,
@@ -436,57 +135,9 @@ export default function HomeScreen() {
         <RoleBadge role={session.role} />
       </View>
 
-      {/* Office vs Company switcher for company-level roles */}
       {canSwitchScope ? (
         <View style={styles.switcherWrap}>
-          <View
-            accessibilityRole="tablist"
-            style={[
-              styles.segmented,
-              {
-                backgroundColor: colors.surfaceAlt,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            {(
-              [
-                { key: "company", label: "Company Dashboard" },
-                { key: "office", label: "Office Dashboard" },
-              ] as const
-            ).map((tab) => {
-              const selected = effectiveScope === tab.key;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setScope(tab.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  style={({ pressed }) => [
-                    styles.segment,
-                    selected && {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.primaryBorder,
-                    },
-                    { opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentLabel,
-                      {
-                        color: selected
-                          ? colors.primary
-                          : colors.textSecondary,
-                      },
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <DashboardScopeSwitcher scope={effectiveScope} onChange={setScope} />
 
           {effectiveScope === "office" && officePickerOptions.length > 0 ? (
             <FilterChipRow
@@ -499,47 +150,21 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      {effectiveScope === "company"
-        ? renderCompanyDashboard()
-        : renderOfficeDashboard()}
+      {effectiveScope === "company" ? (
+        <CompanyDashboardView
+          query={companyQuery}
+          canManagePlan={canManageSubscription(session.role)}
+          onShowOfficeDashboard={() => setScope("office")}
+          onSelectOffice={(officeId) => {
+            setSelectedOfficeId(officeId);
+            setScope("office");
+          }}
+        />
+      ) : (
+        <OfficeDashboardView query={officeQuery} />
+      )}
 
-      {/* Compact operational shortcuts */}
-      <View style={styles.shortcutRow}>
-        <Pressable
-          onPress={() => router.push("/(app)/assets/new")}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.shortcutChip,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
-            + Tambah Aset
-          </Text>
-        </Pressable>
-        {canViewReports(session.role) ? (
-          <Pressable
-            onPress={() => router.push("/(app)/reports")}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.shortcutChip,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
-          >
-            <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
-              📊 Buka Laporan
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <DashboardShortcuts showReports={canViewReports(session.role)} />
     </ScrollView>
   );
 }
@@ -549,9 +174,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
-  },
-  stack: {
-    gap: spacing.lg,
   },
   hero: {
     flexDirection: "row",
@@ -567,43 +189,5 @@ const styles = StyleSheet.create({
   },
   switcherWrap: {
     gap: spacing.sm,
-  },
-  segmented: {
-    flexDirection: "row",
-    gap: spacing.xs,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    padding: spacing.xs,
-  },
-  segment: {
-    flex: 1,
-    minHeight: minTouchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: "transparent",
-    paddingHorizontal: spacing.sm,
-  },
-  segmentLabel: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "600",
-    fontFamily: fontFamilies.bodySemi,
-  },
-  shortcutRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  shortcutChip: {
-    flexGrow: 1,
-    minHeight: minTouchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radii.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
   },
 });

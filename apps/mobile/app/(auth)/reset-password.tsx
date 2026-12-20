@@ -56,7 +56,7 @@ export default function ResetPasswordScreen() {
       <AuthScreen title="Reset Kata Sandi">
         <AuthResult
           title="Kata sandi diperbarui"
-          message="Kata sandi baru sudah tersimpan. Silakan masuk menggunakan kata sandi tersebut."
+          message="Kata sandi baru tersimpan. Masuk dengan kata sandi tersebut."
           primaryLabel="Masuk"
           onPrimary={() => router.replace("/(auth)/login")}
         />

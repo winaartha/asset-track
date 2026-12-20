@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies } from "@/theme/tokens";
+import { fontFamilies, fontSizes, spacing } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -29,10 +29,10 @@ export function TextLink({ label, onPress, style }: Props) {
 
 const styles = StyleSheet.create({
   link: {
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   label: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

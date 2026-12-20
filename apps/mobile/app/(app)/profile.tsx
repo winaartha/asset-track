@@ -41,10 +41,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-/**
- * Profile & Settings (PRD Bagian 23 #15): identity/company/office info,
- * change-password form, theme picker, and logout with a confirmation dialog.
- */
 export default function ProfileScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -74,7 +70,7 @@ export default function ProfileScreen() {
       });
       reset({ current_password: "", password: "", confirm_password: "" });
       toast.success(
-        "Kata sandi berhasil diperbarui. Sesi ini tetap aktif; perangkat lain telah dikeluarkan.",
+        "Kata sandi diperbarui. Perangkat lain sudah dikeluarkan.",
       );
     } catch (error) {
       toast.error(
@@ -158,8 +154,7 @@ export default function ProfileScreen() {
         <View style={styles.cardHeading}>
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Ubah Kata Sandi</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Kata sandi baru minimal 8 karakter dan mengandung huruf serta angka. Perangkat lain
-            akan otomatis keluar setelah perubahan.
+            Minimal 8 karakter, berisi huruf dan angka. Perangkat lain otomatis keluar setelah diganti.
           </Text>
         </View>
 
@@ -262,7 +257,7 @@ export default function ProfileScreen() {
       <ConfirmDialog
         visible={logoutOpen}
         title="Keluar dari akun?"
-        message="Anda perlu masuk kembali dengan email dan kata sandi untuk mengakses data perusahaan."
+        message="Masuk lagi untuk mengakses data perusahaan."
         confirmLabel="Ya, Keluar"
         loading={signingOut}
         onConfirm={() => void onLogout()}

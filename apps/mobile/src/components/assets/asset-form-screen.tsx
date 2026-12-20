@@ -11,7 +11,6 @@ import {
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -20,6 +19,15 @@ import {
   View,
 } from "react-native";
 
+import {
+  AssetConditionStatusFields,
+  AssetDepreciationFields,
+  AssetIdentityFields,
+  FormSection,
+  formatBytes,
+  PhotoList,
+  PhotoRow,
+} from "@/components/assets/asset-form-sections";
 import { FormMessage } from "@/components/auth/form-message";
 import { ChoiceChips, type ChoiceOption } from "@/components/users/choice-chips";
 import {
@@ -51,6 +59,8 @@ import {
 import {
   ASSET_PHOTO_MAX_COUNT,
   EMPTY_ASSET_FORM_VALUES,
+  CAMERA_PERMISSION_DENIED_MESSAGE,
+  GALLERY_PERMISSION_DENIED_MESSAGE,
   assetErrorField,
   assetFormValuesFromDetail,
   assetPhotoErrorText,
@@ -60,7 +70,6 @@ import {
   conditionChoiceOptions,
   isConditionStatusLockedForRole,
   isOfficeScopedAssetRole,
-  normalizeStatusForCondition,
   photoFileName,
   statusChoiceOptions,
   toCreateAssetRequest,
@@ -102,21 +111,6 @@ type RecoveryState = {
 
 type PhotoPickSource = "camera" | "library";
 
-const DEPRECIATION_OPTIONS = [
-  { value: "true", label: "Disusutkan" },
-  { value: "false", label: "Tidak disusutkan" },
-] as const;
-
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  if (bytes >= 1024) {
-    return `${Math.round(bytes / 1024)} KB`;
-  }
-  return `${bytes} B`;
-}
-
 /** Prefer the actionable client copy over the raw server message. */
 function photoFailureMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
@@ -135,7 +129,7 @@ function recoveryMessage(
   if (uploads > 0) parts.push(`${uploads} foto gagal diunggah`);
   if (deletes > 0) parts.push(`${deletes} foto gagal dihapus`);
   const suffix = detail?.trim() ? ` ${detail.trim()}` : "";
-  return `Data aset sudah tersimpan, tetapi ${parts.join(" dan ")}.${suffix} Tidak ada duplikasi aset; ulangi operasi foto atau buka form edit untuk mengganti foto.`;
+  return `Aset tersimpan, tetapi ${parts.join(" dan ")}.${suffix} Ulangi foto lewat Edit Aset.`;
 }
 
 async function uploadPhotos(assetId: string, photos: PickedPhoto[]) {
@@ -181,11 +175,7 @@ async function deletePhotos(assetId: string, photos: AssetPhotoResponse[]) {
 }
 
 /**
- * Add/Edit Asset form (module 06, task 3.2).
- *
- * Both routes share one screen so validation, role scoping, photo handling,
- * and quota/Soft Lock behaviour stay identical. Create uploads photos only
- * after the asset exists; a partial photo failure keeps the created asset and
+ * Add/Edit Asset form. Photos upload only after the asset exists; a partial photo failure
  * shows a recovery panel instead of allowing a duplicate create.
  */
 export function AssetFormScreen({
@@ -203,7 +193,7 @@ export function AssetFormScreen({
     return (
       <PermissionState
         title="Form Aset Tidak Tersedia"
-        message="Hanya Company Owner, Company Admin, Office Admin, dan Inventory Manager yang dapat mengelola aset."
+        message="Aset hanya bisa dikelola anggota perusahaan."
       />
     );
   }
@@ -574,9 +564,7 @@ function AssetForm({
       if (source === "camera") {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          setPhotoError(
-            "Izin kamera diperlukan untuk memotret aset. Aktifkan izin kamera di pengaturan perangkat.",
-          );
+          setPhotoError(CAMERA_PERMISSION_DENIED_MESSAGE);
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -589,9 +577,7 @@ function AssetForm({
 
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setPhotoError(
-          "Izin galeri diperlukan untuk memilih foto aset. Aktifkan izin penyimpanan/foto di pengaturan perangkat.",
-        );
+        setPhotoError(GALLERY_PERMISSION_DENIED_MESSAGE);
         return;
       }
 
@@ -836,7 +822,7 @@ function AssetForm({
     return (
       <PermissionState
         title="Kantor Belum Terhubung"
-        message="Akun ini belum terhubung ke kantor aktif. Minta Company Admin menetapkan kantor sebelum menambah atau mengubah aset."
+        message="Akun ini belum punya kantor aktif. Minta Company Admin menetapkan kantor Anda."
       />
     );
   }
@@ -861,85 +847,34 @@ function AssetForm({
             <FormMessage message={recovery.message} tone="info" />
 
             {recovery.failedUploads.length > 0 ? (
-              <View style={styles.photoList}>
-                <Text style={[typography.h3, { color: colors.textPrimary }]}>
-                  Foto Gagal Diunggah
-                </Text>
+              <PhotoList label={<Text style={[typography.h3, { color: colors.textPrimary }]}>Foto Gagal Diunggah</Text>}>
                 {recovery.failedUploads.map((photo) => (
-                  <View
+                  <PhotoRow
                     key={photo.localId}
-                    style={[
-                      styles.photoRow,
-                      {
-                        backgroundColor: colors.surfaceAlt,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Image source={{ uri: photo.uri }} style={styles.thumbnail} />
-                    <View style={styles.photoInfo}>
-                      <Text
-                        numberOfLines={1}
-                        style={[typography.bodySm, { color: colors.textPrimary }]}
-                      >
-                        {photo.fileName}
-                      </Text>
-                      <Text
-                        style={[typography.caption, { color: colors.textMuted }]}
-                      >
-                        {photo.mimeType} · {formatBytes(photo.fileSize)}
-                      </Text>
-                    </View>
-                    <Button
-                      label="Hapus"
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy}
-                      onPress={() => removeRecoveryUpload(photo.localId)}
-                    />
-                  </View>
+                    uri={photo.uri}
+                    title={photo.fileName}
+                    meta={`${photo.mimeType} · ${formatBytes(photo.fileSize)}`}
+                    actionLabel="Hapus"
+                    disabled={busy}
+                    onAction={() => removeRecoveryUpload(photo.localId)}
+                  />
                 ))}
-              </View>
+              </PhotoList>
             ) : null}
 
             {recovery.failedDeletes.length > 0 ? (
-              <View style={styles.photoList}>
-                <Text style={[typography.h3, { color: colors.textPrimary }]}>
-                  Foto Gagal Dihapus
-                </Text>
+              <PhotoList label={<Text style={[typography.h3, { color: colors.textPrimary }]}>Foto Gagal Dihapus</Text>}>
                 {recovery.failedDeletes.map((photo) => (
-                  <View
+                  <PhotoRow
                     key={photo.id}
-                    style={[
-                      styles.photoRow,
-                      {
-                        backgroundColor: colors.surfaceAlt,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={styles.photoInfo}>
-                      <Text
-                        style={[typography.bodySm, { color: colors.textPrimary }]}
-                      >
-                        Foto aset
-                      </Text>
-                      <Text
-                        style={[typography.caption, { color: colors.textMuted }]}
-                      >
-                        {photo.content_type} · {formatBytes(photo.file_size_bytes)}
-                      </Text>
-                    </View>
-                    <Button
-                      label="Abaikan"
-                      variant="ghost"
-                      size="sm"
-                      disabled={busy}
-                      onPress={() => removeRecoveryDelete(photo.id)}
-                    />
-                  </View>
+                    title="Foto aset"
+                    meta={`${photo.content_type} · ${formatBytes(photo.file_size_bytes)}`}
+                    actionLabel="Abaikan"
+                    disabled={busy}
+                    onAction={() => removeRecoveryDelete(photo.id)}
+                  />
                 ))}
-              </View>
+              </PhotoList>
             ) : null}
 
             <View style={styles.actions}>
@@ -991,7 +926,7 @@ function AssetForm({
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {editing
               ? "Perbarui identitas, kondisi, status, penyusutan, dan foto aset."
-              : "Catat aset tetap baru beserta kondisi, status operasional, dan fotonya."}
+              : "Catat aset baru beserta kondisi, status, dan fotonya."}
           </Text>
         </View>
 
@@ -1013,15 +948,7 @@ function AssetForm({
           />
         ) : null}
 
-        <View
-          style={[
-            styles.section,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[typography.h3, { color: colors.textPrimary }]}>
-            Identitas Aset
-          </Text>
+        <FormSection title="Identitas Aset">
 
           {canChooseOffice ? (
             officesQuery.isPending ? (
@@ -1040,7 +967,7 @@ function AssetForm({
               <EntitlementLockBanner
                 tone="permission"
                 title="Belum Ada Kantor Aktif"
-                message="Minta Company Owner atau Company Admin mengaktifkan kantor sebelum menambah aset."
+                message="Minta Company Owner atau Company Admin mengaktifkan kantor dulu."
               />
             ) : (
               <Controller
@@ -1091,7 +1018,7 @@ function AssetForm({
             <EntitlementLockBanner
               tone="permission"
               title="Belum Ada Kategori Aktif"
-              message="Minta Company Owner atau Company Admin menambahkan kategori aset terlebih dahulu."
+              message="Minta Company Owner atau Company Admin menambahkan kategori dulu."
             />
           ) : (
             <Controller
@@ -1110,439 +1037,81 @@ function AssetForm({
             />
           )}
 
-          <Controller
+          <AssetIdentityFields
             control={control}
-            name="asset_code"
-            render={({ field }) => (
-              <TextField
-                label={editing ? "Kode Aset" : "Kode Aset (opsional)"}
-                required={editing}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.asset_code?.message}
-                placeholder={
-                  editing ? "AST-JKT-0001" : "Kosongkan untuk dibuat otomatis"
-                }
-                autoCapitalize="characters"
-                autoCorrect={false}
-                editable={!busy}
-              />
-            )}
+            errors={errors}
+            busy={busy}
+            editing={editing}
           />
+        </FormSection>
 
-          <Controller
+        <FormSection title="Kondisi & Status">
+          <AssetConditionStatusFields
             control={control}
-            name="asset_name"
-            render={({ field }) => (
-              <TextField
-                label="Nama Aset"
-                required
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.asset_name?.message}
-                placeholder="Laptop Operasional"
-                autoCapitalize="words"
-                editable={!busy}
-              />
-            )}
+            errors={errors}
+            busy={busy}
+            setValue={setValue}
+            operationalStatus={operationalStatus}
+            conditionOptions={conditionOptions}
+            statusOptions={statusOptions}
+            statusLocked={statusLocked}
           />
+        </FormSection>
 
-          <Controller
+        <FormSection title="Penyusutan">
+          <AssetDepreciationFields
             control={control}
-            name="brand"
-            render={({ field }) => (
-              <TextField
-                label="Merek"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.brand?.message}
-                placeholder="Lenovo"
-                autoCapitalize="words"
-                editable={!busy}
-              />
-            )}
+            errors={errors}
+            busy={busy}
+            setValue={setValue}
+            isDepreciable={isDepreciable}
           />
+        </FormSection>
 
-          <Controller
-            control={control}
-            name="model"
-            render={({ field }) => (
-              <TextField
-                label="Model"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.model?.message}
-                placeholder="ThinkPad T14"
-                autoCapitalize="words"
-                editable={!busy}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="serial_number"
-            render={({ field }) => (
-              <TextField
-                label="Nomor Seri"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.serial_number?.message}
-                placeholder="SN-123456"
-                autoCapitalize="characters"
-                autoCorrect={false}
-                editable={!busy}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="description"
-            render={({ field }) => (
-              <TextField
-                label="Deskripsi"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.description?.message}
-                placeholder="Catatan tambahan tentang aset"
-                multiline
-                numberOfLines={3}
-                inputStyle={styles.multiline}
-                editable={!busy}
-              />
-            )}
-          />
-        </View>
-
-        <View
-          style={[
-            styles.section,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[typography.h3, { color: colors.textPrimary }]}>
-            Kondisi & Status
-          </Text>
-
-          <Controller
-            control={control}
-            name="condition"
-            render={({ field }) => (
-              <ChoiceChips
-                label="Kondisi Fisik *"
-                options={conditionOptions}
-                value={field.value}
-                onChange={(value) => {
-                  field.onChange(value);
-                  const nextStatus = normalizeStatusForCondition(
-                    value,
-                    operationalStatus,
-                  );
-                  if (nextStatus !== operationalStatus) {
-                    setValue("operational_status", nextStatus, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    });
-                  }
-                }}
-                error={errors.condition?.message}
-                disabled={busy || statusLocked}
-              />
-            )}
-          />
-
-          <Controller
-            control={control}
-            name="operational_status"
-            render={({ field }) => (
-              <ChoiceChips
-                label="Status Operasional *"
-                options={statusOptions}
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.operational_status?.message}
-                disabled={busy || statusLocked}
-              />
-            )}
-          />
-
-          {statusLocked ? (
-            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Aset berstatus terminal hanya dapat diubah kondisi atau statusnya
-              oleh Office Admin, Company Admin, atau Company Owner. Atribut lain
-              tetap dapat diperbarui.
-            </Text>
-          ) : null}
-        </View>
-
-        <View
-          style={[
-            styles.section,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[typography.h3, { color: colors.textPrimary }]}>
-            Penyusutan
-          </Text>
-
-          <Controller
-            control={control}
-            name="is_depreciable"
-            render={({ field }) => (
-              <ChoiceChips
-                label="Perlakuan Penyusutan *"
-                options={DEPRECIATION_OPTIONS}
-                value={field.value ? "true" : "false"}
-                onChange={(value) => {
-                  const next = value === "true";
-                  field.onChange(next);
-                  if (!next) {
-                    setValue("purchase_date", "");
-                    setValue("purchase_price", "");
-                    setValue("residual_value", "0");
-                    setValue("useful_life_months", "");
-                    setValue("depreciation_start_date", "");
-                  }
-                }}
-                disabled={busy}
-              />
-            )}
-          />
-
-          {isDepreciable ? (
-            <>
-              <Controller
-                control={control}
-                name="purchase_date"
-                render={({ field }) => (
-                  <TextField
-                    label="Tanggal Perolehan"
-                    required
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.purchase_date?.message}
-                    placeholder="YYYY-MM-DD"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!busy}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="purchase_price"
-                render={({ field }) => (
-                  <TextField
-                    label="Harga Perolehan"
-                    required
-                    value={field.value}
-                    onChangeText={(text) => field.onChange(text.replace(/\D/g, ""))}
-                    onBlur={field.onBlur}
-                    error={errors.purchase_price?.message}
-                    placeholder="15000000"
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    hint="Angka rupiah tanpa titik atau koma."
-                    editable={!busy}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="residual_value"
-                render={({ field }) => (
-                  <TextField
-                    label="Nilai Residu"
-                    value={field.value}
-                    onChangeText={(text) => field.onChange(text.replace(/\D/g, ""))}
-                    onBlur={field.onBlur}
-                    error={errors.residual_value?.message}
-                    placeholder="0"
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    hint="Tidak boleh melebihi harga perolehan."
-                    editable={!busy}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="useful_life_months"
-                render={({ field }) => (
-                  <TextField
-                    label="Umur Ekonomis (bulan)"
-                    required
-                    value={field.value}
-                    onChangeText={(text) => field.onChange(text.replace(/\D/g, ""))}
-                    onBlur={field.onBlur}
-                    error={errors.useful_life_months?.message}
-                    placeholder="48"
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    editable={!busy}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="depreciation_start_date"
-                render={({ field }) => (
-                  <TextField
-                    label="Tanggal Mulai Penyusutan"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.depreciation_start_date?.message}
-                    placeholder="YYYY-MM-DD"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    hint="Opsional."
-                    editable={!busy}
-                  />
-                )}
-              />
-            </>
-          ) : (
-            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              Aset tidak disusutkan. Nilai buku mengikuti harga perolehan bila
-              diisi; data penyusutan lain tidak dikirim.
-            </Text>
-          )}
-
-          <Controller
-            control={control}
-            name="warranty_expiration"
-            render={({ field }) => (
-              <TextField
-                label="Kedaluwarsa Garansi"
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.warranty_expiration?.message}
-                placeholder="YYYY-MM-DD"
-                autoCapitalize="none"
-                autoCorrect={false}
-                hint="Opsional."
-                editable={!busy}
-              />
-            )}
-          />
-        </View>
-
-        <View
-          style={[
-            styles.section,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <Text style={[typography.h3, { color: colors.textPrimary }]}>
-              Foto Aset
-            </Text>
+        <FormSection
+          title="Foto Aset"
+          aside={
             <Text style={[typography.caption, { color: colors.textMuted }]}>
               {totalPhotoCount}/{ASSET_PHOTO_MAX_COUNT} foto
             </Text>
-          </View>
-
+          }
+        >
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Maksimal 5 foto, masing-masing maksimal 5 MB (JPEG, PNG, atau WebP).
+            Maksimal 5 foto, 5 MB per foto (JPEG, PNG, WebP).
           </Text>
 
           {photoError ? <FormMessage message={photoError} /> : null}
 
           {existingPhotos.length > 0 ? (
-            <View style={styles.photoList}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Foto tersimpan
-              </Text>
+            <PhotoList label={<Text style={[typography.caption, { color: colors.textMuted }]}>Foto tersimpan</Text>}>
               {existingPhotos.map((photo) => (
-                <View
+                <PhotoRow
                   key={photo.id}
-                  style={[
-                    styles.photoRow,
-                    {
-                      backgroundColor: colors.surfaceAlt,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Image source={{ uri: photo.url }} style={styles.thumbnail} />
-                  <View style={styles.photoInfo}>
-                    <Text
-                      style={[typography.bodySm, { color: colors.textPrimary }]}
-                    >
-                      Foto aset
-                    </Text>
-                    <Text
-                      style={[typography.caption, { color: colors.textMuted }]}
-                    >
-                      {photo.content_type} · {formatBytes(photo.file_size_bytes)}
-                    </Text>
-                  </View>
-                  <Button
-                    label="Hapus"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onPress={() => removeExistingPhoto(photo.id)}
-                  />
-                </View>
+                  uri={photo.url}
+                  title="Foto aset"
+                  meta={`${photo.content_type} · ${formatBytes(photo.file_size_bytes)}`}
+                  actionLabel="Hapus"
+                  disabled={busy}
+                  onAction={() => removeExistingPhoto(photo.id)}
+                />
               ))}
-            </View>
+            </PhotoList>
           ) : null}
 
           {pickedPhotos.length > 0 ? (
-            <View style={styles.photoList}>
-              <Text style={[typography.caption, { color: colors.textMuted }]}>
-                Siap diunggah
-              </Text>
+            <PhotoList label={<Text style={[typography.caption, { color: colors.textMuted }]}>Siap diunggah</Text>}>
               {pickedPhotos.map((photo) => (
-                <View
+                <PhotoRow
                   key={photo.localId}
-                  style={[
-                    styles.photoRow,
-                    {
-                      backgroundColor: colors.surfaceAlt,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Image source={{ uri: photo.uri }} style={styles.thumbnail} />
-                  <View style={styles.photoInfo}>
-                    <Text
-                      numberOfLines={1}
-                      style={[typography.bodySm, { color: colors.textPrimary }]}
-                    >
-                      {photo.fileName}
-                    </Text>
-                    <Text
-                      style={[typography.caption, { color: colors.textMuted }]}
-                    >
-                      {photo.mimeType} · {formatBytes(photo.fileSize)}
-                    </Text>
-                  </View>
-                  <Button
-                    label="Hapus"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onPress={() => removePickedPhoto(photo.localId)}
-                  />
-                </View>
+                  uri={photo.uri}
+                  title={photo.fileName}
+                  meta={`${photo.mimeType} · ${formatBytes(photo.fileSize)}`}
+                  actionLabel="Hapus"
+                  disabled={busy}
+                  onAction={() => removePickedPhoto(photo.localId)}
+                />
               ))}
-            </View>
+            </PhotoList>
           ) : null}
 
           <View style={styles.photoActions}>
@@ -1564,18 +1133,16 @@ function AssetForm({
 
           {photoLimitReached ? (
             <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-              Batas 5 foto tercapai. Hapus salah satu foto untuk menambah yang
-              baru.
+              Batas 5 foto tercapai. Hapus satu foto untuk menambah yang baru.
             </Text>
           ) : null}
 
           {editing ? (
             <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-              Foto yang ditandai Hapus akan dihapus saat Anda menyimpan
-              perubahan.
+              Foto bertanda Hapus dihapus saat Anda menyimpan.
             </Text>
           ) : null}
-        </View>
+        </FormSection>
 
         <Button
           label={editing ? "Simpan Perubahan" : "Tambah Aset"}
@@ -1662,37 +1229,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radii.md,
     borderWidth: 1,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  multiline: {
-    minHeight: 88,
-    textAlignVertical: "top",
-  },
-  photoList: {
-    gap: spacing.sm,
-  },
-  photoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-  },
-  thumbnail: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.sm,
-    backgroundColor: "#E2E8F0",
-  },
-  photoInfo: {
-    flex: 1,
-    gap: 2,
   },
   photoActions: {
     flexDirection: "row",

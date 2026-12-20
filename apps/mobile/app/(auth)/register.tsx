@@ -54,8 +54,8 @@ export default function RegisterScreen() {
     return (
       <AuthScreen title="Daftar Perusahaan">
         <AuthResult
-          title="Cek email kamu"
-          message={`Kami mengirim tautan verifikasi ke ${registeredEmail}. Buka tautan tersebut (atau tempel tokennya) sebelum masuk.`}
+          title="Cek email Anda"
+          message={`Tautan verifikasi dikirim ke ${registeredEmail}. Buka tautannya atau tempel token sebelum masuk.`}
           primaryLabel="Ke Halaman Masuk"
           onPrimary={() => router.replace("/(auth)/login")}
           secondaryLabel="Verifikasi dengan token"

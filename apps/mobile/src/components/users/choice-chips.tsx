@@ -3,7 +3,15 @@ import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, minTouchTarget, radii, spacing, typography } from "@/theme/tokens";
+import {
+  compactControlHeight,
+  compactHitSlop,
+  fontFamilies,
+  fontSizes,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
 export type ChoiceIconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -26,11 +34,7 @@ type Props<T extends string> = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Accessible single-choice chip group used for roles, offices and list filters.
- * Touch targets stay at least 44px and the selected state is conveyed by both
- * colour and border, not colour alone.
- */
+/** Single-choice chips with 44px targets; selection uses color and border, not color alone. */
 export function ChoiceChips<T extends string>({
   options,
   value,
@@ -56,6 +60,7 @@ export function ChoiceChips<T extends string>({
           return (
             <Pressable
               key={option.value}
+              hitSlop={compactHitSlop}
               onPress={() => onChange(option.value)}
               disabled={isDisabled}
               accessibilityRole="radio"
@@ -111,7 +116,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   label: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },
@@ -121,7 +126,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   option: {
-    minHeight: minTouchTarget,
+    minHeight: compactControlHeight,
     justifyContent: "center",
     borderRadius: radii.sm,
     borderWidth: 1,
@@ -145,7 +150,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bodyMedium,
   },
   error: {
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     fontWeight: "500",
     fontFamily: fontFamilies.bodyMedium,
   },

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AssetBadge } from "@/components/assets/asset-badge";
+import { OfficeRoute } from "@/components/borrowings/office-route";
 import { useTheme } from "@/hooks/use-theme";
 import type { BorrowingSummaryResponse } from "@/lib/api";
 import {
@@ -9,23 +10,14 @@ import {
   borrowingRouteLabel,
   borrowingStatusToken,
 } from "@/lib/borrowing-format";
-import {
-  fontFamilies,
-  radii,
-  spacing,
-  tabularNums,
-  typography,
-} from "@/theme/tokens";
+import { badgeLayout, badgeText, radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type Props = {
   borrowing: BorrowingSummaryResponse;
   onPress?: () => void;
 };
 
-/**
- * Borrowing List card (module 08, task 3.1): request code, status badge,
- * source → target office route, asset count, and tabular date range.
- */
+/** Borrowing List card. */
 export function BorrowingCard({ borrowing, onPress }: Props) {
   const { colors } = useTheme();
   const badge = borrowingStatusToken(borrowing.status);
@@ -75,12 +67,12 @@ export function BorrowingCard({ borrowing, onPress }: Props) {
         />
       </View>
 
-      <Text
+      <OfficeRoute
+        source={borrowing.source_office_name}
+        target={borrowing.target_office_name}
         numberOfLines={2}
         style={[styles.route, { color: colors.textPrimary }]}
-      >
-        {routeText}
-      </Text>
+      />
 
       <View style={styles.metaRow}>
         <View
@@ -91,7 +83,7 @@ export function BorrowingCard({ borrowing, onPress }: Props) {
         >
           <Text
             style={[
-              typography.caption,
+              badgeText,
               tabularNums,
               { color: colors.textPrimary },
             ]}
@@ -142,10 +134,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   route: {
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   metaRow: {
     flexDirection: "row",
@@ -157,7 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.xs,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: badgeLayout.paddingVertical,
   },
   dates: {
     flexShrink: 1,

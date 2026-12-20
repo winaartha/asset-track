@@ -44,7 +44,7 @@ export default function LoginScreen() {
   return (
     <AuthScreen
       title="Masuk"
-      subtitle="Kelola aset perusahaanmu dari mana saja."
+      subtitle="Kelola aset perusahaan Anda dari mana saja."
       footer={
         <View style={styles.footerRow}>
           <TextLink label="Belum punya akun? Daftar" onPress={() => router.push("/(auth)/register")} />

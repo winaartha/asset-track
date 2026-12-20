@@ -70,13 +70,7 @@ const STATUS_OPTIONS: readonly FilterChipOption<StatusFilter>[] = [
   })),
 ];
 
-/**
- * Asset List tab (module 06, task 3.1).
- *
- * Search bar, role-scoped office/category/condition/status filter chips,
- * infinite-scroll pagination via `useInfiniteQuery`, and the six mandatory UI
- * states including quota/Soft Lock handling.
- */
+/** Asset List tab: search, role-scoped filters, and infinite pagination. */
 export default function AssetsScreen() {
   const session = useSession();
 
@@ -187,17 +181,17 @@ function AssetListScreen({ session }: { session: Session }) {
     />
   ) : (
     <EmptyState
-      icon="📦"
+      icon="cube-outline"
       title={hasFilters ? "Tidak Ada Aset yang Cocok" : "Belum Ada Aset Terdaftar"}
       description={
         hasFilters
-          ? "Tidak ada aset yang cocok dengan pencarian atau filter ini. Reset filter untuk melihat aset lainnya."
+          ? "Tidak ada aset yang cocok. Reset filter untuk melihat semua aset."
           : lock.locked
-            ? "Aset lama tetap dapat dibaca, tetapi penambahan aset baru sedang dibatasi oleh paket langganan."
-            : "Mulai catat aset tetap kantor Anda untuk memantau kondisi dan penyusutan."
+            ? "Aset lama tetap bisa dibaca. Paket saat ini membatasi penambahan aset baru."
+            : "Catat aset pertama untuk memantau kondisi dan penyusutannya."
       }
       actionLabel={
-        hasFilters ? "Reset Filter" : lock.locked ? "Lihat Langganan" : "+ Tambah Aset"
+        hasFilters ? "Reset Filter" : lock.locked ? "Lihat Langganan" : "Tambah Aset"
       }
       onAction={hasFilters ? resetFilters : lock.locked ? openSubscription : openAddAsset}
     />
@@ -260,7 +254,8 @@ function AssetListScreen({ session }: { session: Session }) {
           </Text>
         </View>
         <Button
-          label="+ Tambah"
+          label="Tambah"
+          icon="add"
           size="sm"
           disabled={lock.locked}
           onPress={openAddAsset}

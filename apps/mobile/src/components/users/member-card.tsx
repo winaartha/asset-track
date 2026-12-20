@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import type { UserSummary } from "@/lib/api";
-import { radii, spacing, typography, fontFamilies } from "@/theme/tokens";
+import { badgeLayout, badgeText, radii, spacing, typography } from "@/theme/tokens";
 import { Button } from "@/components/ui";
 
 import { RoleBadge } from "./role-badge";
@@ -79,7 +79,7 @@ export function MemberCard({
             { backgroundColor: status.bg, borderColor: status.border },
           ]}
         >
-          <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
+          <Text style={[badgeText, { color: status.color }]}>{status.label}</Text>
         </View>
         <Text style={[typography.bodySm, styles.metaText, { color: colors.textMuted }]}>
           {member.office_name ?? "Level perusahaan"}
@@ -148,16 +148,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   status: {
-    borderRadius: radii.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  statusLabel: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    ...badgeLayout,
   },
   actions: {
     flexDirection: "row",

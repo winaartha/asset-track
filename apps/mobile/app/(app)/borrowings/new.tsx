@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { router } from "expo-router";
 import { useEffect, useMemo } from "react";
@@ -49,23 +50,9 @@ import {
   type BorrowingCreateFormValues,
 } from "@/lib/validation/borrowing";
 import { useSession } from "@/store/auth";
-import {
-  fontFamilies,
-  minTouchTarget,
-  radii,
-  spacing,
-  tabularNums,
-  typography,
-} from "@/theme/tokens";
+import { minTouchTarget, radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
-/**
- * Create Borrowing Request screen (module 08, task 3.2).
- *
- * Lets the actor choose source office, multi-select `available` + `good`
- * assets owned by that office (dual-badge condition vs status), enter borrow
- * and expected return dates plus reason, with max 1 Primary CTA and Free Tier
- * / Soft Lock protection.
- */
+/** Create Borrowing Request. Only `available` + `good` assets of the source office can be picked. */
 export default function CreateBorrowingScreen() {
   const session = useSession();
 
@@ -180,7 +167,7 @@ function CreateBorrowingForm({ session }: { session: Session }) {
         <EntitlementLockBanner
           tone="permission"
           title="Kantor Belum Ditetapkan"
-          message="Akun Anda belum terhubung ke kantor cabang. Hubungi admin perusahaan untuk menetapkan kantor peminjam."
+          message="Akun Anda belum terhubung ke kantor. Minta admin perusahaan menetapkan kantor Anda."
           actionLabel="Kembali"
           onAction={() => router.back()}
         />
@@ -319,15 +306,14 @@ function CreateBorrowingForm({ session }: { session: Session }) {
             </Text>
           </View>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Hanya aset berstatus Available dan berkondisi Good di kantor asal
-            yang dapat dipinjam.
+            Hanya aset Available dengan kondisi Good yang bisa dipinjam.
           </Text>
 
           {!sourceOfficeId ? (
             <EmptyState
-              icon="🏢"
+              icon="business-outline"
               title="Pilih Kantor Asal Terlebih Dahulu"
-              description="Daftar aset yang tersedia akan muncul setelah Anda memilih kantor asal pemilik aset."
+              description="Pilih kantor asal untuk melihat aset yang tersedia."
             />
           ) : assetsQuery.isPending ? (
             <LoadingState rows={3} label="Memuat aset tersedia" />
@@ -343,9 +329,9 @@ function CreateBorrowingForm({ session }: { session: Session }) {
             />
           ) : borrowableAssets.length === 0 ? (
             <EmptyState
-              icon="📦"
+              icon="cube-outline"
               title="Tidak Ada Aset Tersedia"
-              description="Kantor asal ini belum memiliki aset berstatus Available dengan kondisi Good."
+              description="Belum ada aset Available dengan kondisi Good di kantor ini."
             />
           ) : (
             <View style={styles.assetList}>
@@ -482,7 +468,7 @@ function SelectableAssetRow({
         ]}
       >
         {selected ? (
-          <Text style={[styles.checkmark, { color: colors.onPrimary }]}>✓</Text>
+          <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
         ) : null}
       </View>
 
@@ -572,21 +558,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  checkmark: {
-    fontSize: 13,
-    fontWeight: "700",
-    lineHeight: 16,
-  },
   assetBody: {
     flex: 1,
     minWidth: 0,
     gap: spacing.xs,
   },
   assetName: {
-    fontSize: 14.5,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontFamily: fontFamilies.bodyBold,
+    fontSize: typography.h3.fontSize,
+    lineHeight: typography.h3.lineHeight,
+    fontWeight: typography.h3.fontWeight,
+    fontFamily: typography.h3.fontFamily,
   },
   badgeRow: {
     flexDirection: "row",

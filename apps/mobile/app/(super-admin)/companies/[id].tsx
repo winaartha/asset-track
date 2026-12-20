@@ -61,12 +61,8 @@ const SOFT_LOCK_OPTIONS = [
 ];
 
 /**
- * Super Admin console — tenant subscription detail (module 04, task 3.3).
- *
- * Shows company metadata, the subscription state + quota meters, and the
- * billing history (metadata only, never operational tenant data). Status
- * changes, overrides, and time simulations all pass through `ConfirmDialog`
- * because they affect a live tenant.
+ * Super Admin tenant detail: metadata and billing only, never operational tenant data.
+ * Every write affects a live tenant, so it goes through `ConfirmDialog`.
  */
 export default function CompanyDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -153,7 +149,7 @@ export default function CompanyDetailScreen() {
       <EntitlementLockBanner
         tone="permission"
         title="Perusahaan Tidak Ditemukan"
-        message="Parameter perusahaan tidak valid. Kembali ke daftar dan pilih ulang."
+        message="Tautan perusahaan tidak valid. Pilih ulang dari daftar."
       />
     );
   } else if (detailQuery.isPending) {
@@ -182,7 +178,7 @@ export default function CompanyDetailScreen() {
                 : "Aktifkan Perusahaan?",
             message:
               confirm.nextStatus === "suspended"
-                ? "Seluruh pengguna perusahaan ini akan langsung kehilangan akses sampai diaktifkan kembali. Data tidak dihapus."
+                ? "Semua pengguna langsung kehilangan akses sampai diaktifkan lagi. Data tidak dihapus."
                 : "Pengguna perusahaan ini akan dapat mengakses aplikasi kembali.",
             confirmLabel: confirm.nextStatus === "suspended" ? "Ya, Tangguhkan" : "Ya, Aktifkan",
           }
@@ -190,13 +186,13 @@ export default function CompanyDetailScreen() {
           ? {
               title: "Simpan Override Langganan?",
               message:
-                "Perubahan langsung berlaku untuk perusahaan ini. Soft Lock akan dihitung ulang dari pemakaian nyata bila paket berubah.",
+                "Berlaku langsung. Jika paket berubah, Soft Lock dihitung ulang dari pemakaian.",
               confirmLabel: "Ya, Simpan",
             }
           : confirm?.kind === "simulate"
             ? {
                 title: "Jalankan Simulasi Billing?",
-                message: `${describeSimulation(confirm.action)} Simulasi memakai state machine billing yang sama dengan worker terjadwal.`,
+                message: `${describeSimulation(confirm.action)} Diproses sama seperti jadwal otomatis.`,
                 confirmLabel: "Ya, Jalankan",
               }
             : null;
@@ -269,7 +265,7 @@ export default function CompanyDetailScreen() {
         {subscription.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Pemakaian melebihi kuota paket. Data tetap tersimpan, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai kuota terpenuhi."
+            message="Pemakaian melebihi kuota. Data tetap tersimpan, tapi penambahan kantor, aset, dan pengguna dikunci."
           />
         ) : null}
 
@@ -282,8 +278,8 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Status Perusahaan</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
             {company.status === "suspended"
-              ? "Perusahaan sedang ditangguhkan; seluruh permintaan tenant ditolak."
-              : "Perusahaan aktif. Menangguhkan akan memblokir seluruh permintaan tenant."}
+              ? "Perusahaan ditangguhkan. Akses semua penggunanya diblokir."
+              : "Perusahaan aktif. Menangguhkan memblokir akses semua penggunanya."}
           </Text>
           <Button
             label={company.status === "suspended" ? "Aktifkan Perusahaan" : "Tangguhkan Perusahaan"}
@@ -306,8 +302,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Override Langganan</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Hanya untuk pengujian: menetapkan paket, status, Soft Lock, atau memperpanjang periode
-            tanpa invoice.
+            Untuk pengujian: ubah paket, status, Soft Lock, atau periode tanpa invoice.
           </Text>
 
           <ChoiceChips
@@ -356,8 +351,7 @@ export default function CompanyDetailScreen() {
         >
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Simulasi Billing</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Akselerator pengujian AC-07 untuk memicu jatuh tempo, masa tenggang, perpanjangan, dan
-            downgrade terjadwal tanpa menunggu waktu nyata.
+            Untuk pengujian: picu jatuh tempo, masa tenggang, perpanjangan, dan downgrade terjadwal tanpa menunggu.
           </Text>
 
           <ChoiceChips
@@ -386,7 +380,7 @@ export default function CompanyDetailScreen() {
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Invoice Terakhir</Text>
           {invoices.length === 0 ? (
             <EmptyState
-              icon="🧾"
+              icon="receipt-outline"
               title="Belum ada invoice"
               description="Invoice muncul setelah perusahaan memulai checkout upgrade paket."
             />

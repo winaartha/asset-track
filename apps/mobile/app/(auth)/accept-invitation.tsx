@@ -24,10 +24,7 @@ function firstParam(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-/**
- * Accept-invitation screen (task 3.3). Supports the `?token=` deep link from the
- * invitation email, plus manual token entry when the link is not clickable.
- */
+/** Accepts the `?token=` deep link from the invitation email, or a pasted token. */
 export default function AcceptInvitationScreen() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ token?: string | string[] }>();
@@ -66,12 +63,12 @@ export default function AcceptInvitationScreen() {
         title: "Akun Aktif",
         message: `${response.message} Masuk memakai email ${response.user.email}.`,
       });
-      toast.success("Undangan berhasil diterima. Akun kamu sudah aktif.");
+      toast.success("Undangan diterima. Akun Anda sudah aktif.");
     } catch (error) {
       toast.error(
         getErrorMessage(
           error,
-          "Undangan tidak dapat diterima. Periksa kembali token atau minta undangan baru.",
+          "Undangan gagal diterima. Periksa token atau minta undangan baru.",
         ),
       );
     }
@@ -93,7 +90,7 @@ export default function AcceptInvitationScreen() {
   return (
     <AuthScreen
       title="Terima Undangan"
-      subtitle="Aktifkan akunmu memakai token dari email undangan."
+      subtitle="Aktifkan akun Anda dengan token dari email undangan."
       footer={
         <View style={styles.footer}>
           <TextLink label="Kembali ke halaman masuk" onPress={() => router.replace("/(auth)/login")} />
@@ -178,8 +175,7 @@ export default function AcceptInvitationScreen() {
       />
 
       <Text style={[typography.caption, { color: colors.textMuted }]}>
-        Undangan hanya berlaku sekali dan memiliki masa kedaluwarsa. Jika token sudah tidak
-        berlaku, minta admin mengirim undangan baru.
+        Undangan sekali pakai. Jika kedaluwarsa, minta admin mengirim ulang.
       </Text>
 
       <Button

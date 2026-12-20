@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -19,11 +20,10 @@ import { useSession } from "@/store/auth";
 import { radii, spacing, typography } from "@/theme/tokens";
 
 type MenuRowProps = {
-  icon: string;
+  icon: keyof typeof Ionicons.glyphMap;
   title: string;
   description: string;
   onPress: () => void;
-  /** Optional unread counter rendered before the chevron. */
   badge?: number;
 };
 
@@ -51,8 +51,12 @@ function MenuRow({
         },
       ]}
     >
-      <View style={[styles.menuIcon, { backgroundColor: colors.primarySoft }]}>
-        <Text style={{ fontSize: 18 }}>{icon}</Text>
+      <View
+        style={[styles.menuIcon, { backgroundColor: colors.primarySoft }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Ionicons name={icon} size={20} color={colors.primary} />
       </View>
       <View style={styles.menuCopy}>
         <Text style={[typography.body, { color: colors.textPrimary }]}>
@@ -63,16 +67,18 @@ function MenuRow({
         </Text>
       </View>
       {hasBadge ? <NotificationBadge count={badge} /> : null}
-      <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
+      <Ionicons
+        name="chevron-forward"
+        size={20}
+        color={colors.textMuted}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
     </Pressable>
   );
 }
 
-/**
- * More tab: the role-aware directory of every tenant area that is not a
- * primary tab. Unbuilt modules route to their placeholder screens; Users and
- * Profile & Settings are fully implemented here.
- */
+/** Menu tab: role-aware links to every tenant area that is not a primary tab. */
 export default function MoreScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -131,7 +137,7 @@ export default function MoreScreen() {
 
         {canManage ? (
           <MenuRow
-            icon="👥"
+            icon="people-outline"
             title="Anggota & Undangan"
             description="Daftar anggota, ubah role, dan undang rekan tim."
             onPress={() => router.push("/(app)/users")}
@@ -146,7 +152,7 @@ export default function MoreScreen() {
 
         {canManageCompany(session.role) ? (
           <MenuRow
-            icon="🏢"
+            icon="business-outline"
             title="Profil Perusahaan"
             description="Nama, kontak, dan kategori aset."
             onPress={() => router.push("/(app)/company")}
@@ -155,7 +161,7 @@ export default function MoreScreen() {
 
         {canManageOffices(session.role) ? (
           <MenuRow
-            icon="🏬"
+            icon="storefront-outline"
             title="Kantor Cabang"
             description="Kelola kantor dan batas kuota paket."
             onPress={() => router.push("/(app)/offices")}
@@ -169,14 +175,14 @@ export default function MoreScreen() {
         </Text>
 
         <MenuRow
-          icon="📦"
+          icon="cube-outline"
           title="Daftar Aset"
           description="Registry aset, kondisi, dan QR label."
           onPress={() => router.navigate("/(app)/(tabs)/assets")}
         />
 
         <MenuRow
-          icon="↔"
+          icon="swap-horizontal-outline"
           title="Peminjaman"
           description="Permintaan pinjam dan pengembalian."
           onPress={() => router.navigate("/(app)/(tabs)/borrowings")}
@@ -184,7 +190,7 @@ export default function MoreScreen() {
 
         {canViewDepreciation(session.role) ? (
           <MenuRow
-            icon="📉"
+            icon="trending-down-outline"
             title="Ringkasan Penyusutan"
             description="Nilai perolehan, akumulasi, dan nilai buku aset."
             onPress={() => router.push("/(app)/depreciation")}
@@ -193,7 +199,7 @@ export default function MoreScreen() {
 
         {canViewReports(session.role) ? (
           <MenuRow
-            icon="📊"
+            icon="bar-chart-outline"
             title="Laporan"
             description="Laporan aset, penyusutan, dan aktivitas."
             onPress={() => router.push("/(app)/reports")}
@@ -205,7 +211,7 @@ export default function MoreScreen() {
         <Text style={[typography.h3, { color: colors.textPrimary }]}>Akun</Text>
 
         <MenuRow
-          icon="🔔"
+          icon="notifications-outline"
           title="Notifikasi"
           description="Pengingat pemeliharaan dan persetujuan."
           badge={unread}
@@ -214,7 +220,7 @@ export default function MoreScreen() {
 
         {canManageSubscription(session.role) ? (
           <MenuRow
-            icon="💳"
+            icon="card-outline"
             title="Langganan"
             description="Paket aktif, kuota, dan riwayat tagihan."
             onPress={() => router.push("/(app)/subscription")}
@@ -222,7 +228,7 @@ export default function MoreScreen() {
         ) : null}
 
         <MenuRow
-          icon="⚙"
+          icon="settings-outline"
           title="Profil & Pengaturan"
           description="Info akun, kata sandi, tema, dan keluar."
           onPress={() => router.push("/(app)/profile")}
@@ -275,9 +281,5 @@ const styles = StyleSheet.create({
   menuCopy: {
     flex: 1,
     gap: 2,
-  },
-  chevron: {
-    fontSize: 24,
-    lineHeight: 28,
   },
 });

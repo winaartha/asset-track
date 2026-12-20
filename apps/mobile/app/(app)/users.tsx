@@ -59,10 +59,7 @@ function statusQuery(status: FilterStatus): boolean | undefined {
   return status === "active";
 }
 
-/**
- * Member management screen (task 3.3): paginated list, search/filter, role
- * changes and activate/deactivate, each write confirmed in `ConfirmDialog`.
- */
+/** Member management. Every role change and (de)activation is confirmed in `ConfirmDialog`. */
 export default function UsersScreen() {
   const session = useSession();
 
@@ -184,8 +181,8 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const describePendingAction = (action: PendingAction): string => {
     if (action.kind === "status") {
       return action.member.is_active
-        ? `Nonaktifkan ${action.member.name}? Sesi aktifnya langsung dicabut dan ia tidak bisa masuk sampai diaktifkan kembali.`
-        : `Aktifkan kembali ${action.member.name}? Tindakan ini memakai satu kursi kuota pengguna perusahaan.`;
+        ? `Nonaktifkan ${action.member.name}? Ia langsung keluar dan tidak bisa masuk sampai diaktifkan lagi.`
+        : `Aktifkan lagi ${action.member.name}? Ini memakai satu kursi kuota pengguna.`;
     }
 
     const office = action.officeId
@@ -290,7 +287,7 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           <EntitlementLockBanner
             tone="entitlement"
             title="Kuota Pengguna Penuh"
-            message={`${describeQuota(quota)} Tingkatkan paket langganan untuk menambah anggota.`}
+            message={`${describeQuota(quota)} Upgrade paket untuk menambah anggota.`}
             actionLabel="Tutup"
             onAction={() => setQuota(null)}
           />
@@ -345,12 +342,12 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           <ErrorState message={error} onRetry={() => void load(true)} retrying={loading} />
         ) : members.length === 0 ? (
           <EmptyState
-            icon="👥"
+            icon="people-outline"
             title="Belum ada anggota"
             description={
               filters.search || filters.role !== "all" || filters.status !== "all"
                 ? "Tidak ada anggota yang cocok dengan pencarian atau filter ini."
-                : "Undang rekan tim agar mereka dapat mengelola aset sesuai kewenangannya."
+                : "Undang rekan tim untuk ikut mengelola aset sesuai role-nya."
             }
             actionLabel={canManage ? "Undang Anggota" : undefined}
             onAction={canManage ? () => router.push("/(app)/invite-member") : undefined}

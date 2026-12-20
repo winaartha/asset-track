@@ -1,28 +1,20 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
-import {
-  FilterChipRow,
-  type FilterChipOption,
-} from "@/components/assets/filter-chip-row";
+import { type FilterChipOption } from "@/components/assets/filter-chip-row";
 import { FormMessage } from "@/components/auth/form-message";
-import { ReportPreviewSection } from "@/components/reports/report-preview-section";
-import { Badge } from "@/components/subscription/badge";
 import {
-  Button,
+  ReportExportCard,
+  ReportFilterCard,
+  ReportTypePicker,
+} from "@/components/reports/report-controls";
+import { ReportPreviewSection } from "@/components/reports/report-preview-section";
+import {
   EmptyState,
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
-  TextField,
 } from "@/components/ui";
 import { useAssetCategories, useAssetOffices } from "@/hooks/use-assets";
 import { useExportReport, useReportPreview } from "@/hooks/use-reports";
@@ -30,14 +22,6 @@ import { useSubscriptionState } from "@/hooks/use-subscription";
 import { useTheme } from "@/hooks/use-theme";
 import type { ReportType } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
-import {
-  ASSET_CONDITION_KEYS,
-  ASSET_STATUS_KEYS,
-  conditionBadge,
-  operationalStatusBadge,
-  type AssetConditionKey,
-  type AssetStatusKey,
-} from "@/lib/asset-format";
 import { getErrorMessage } from "@/lib/error-message";
 import {
   canManageCompany,
@@ -51,48 +35,17 @@ import {
   getReportCatalogEntry,
   isReportExportLocked,
   isReportPreviewLocked,
-  REPORT_CATALOG,
   reportDisclaimerText,
   validateReportDateFilters,
   type ReportExportFormat,
   type ReportFilters,
-  type ReturnConditionKey,
 } from "@/lib/report-format";
 import { useSession } from "@/store/auth";
 import { toast } from "@/store/toast";
-import {
-  borrowingStatusBadge,
-  fontFamilies,
-  minTouchTarget,
-  radii,
-  spacing,
-  typography,
-  type BorrowingStatusKey,
-} from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
-const BORROWING_STATUS_OPTIONS: readonly FilterChipOption<string>[] = [
-  { value: "", label: "Semua" },
-  ...(Object.keys(borrowingStatusBadge) as BorrowingStatusKey[]).map((key) => ({
-    value: key,
-    label: borrowingStatusBadge[key].label,
-  })),
-];
 
-const RETURN_CONDITION_OPTIONS: readonly FilterChipOption<string>[] = [
-  { value: "", label: "Semua" },
-  { value: "good", label: "Good" },
-  { value: "damaged", label: "Damaged" },
-  { value: "lost", label: "Lost" },
-];
-
-/**
- * Reports screen (module 09, task 2.2 — PRD §22C).
- *
- * Supports all 10 report types, dynamic filter controls, paginated JSON preview
- * with `tabularNums` + depreciation disclaimer, authenticated CSV/PDF export
- * via `expo-file-system` + `expo-sharing` (and web Blob download), and Free
- * Tier paywall banners.
- */
+/** Reports. Export uses `expo-file-system` + `expo-sharing` on native and a Blob download on web. */
 export default function ReportsScreen() {
   const session = useSession();
   const { colors } = useTheme();
@@ -172,26 +125,6 @@ export default function ReportsScreen() {
     ];
   }, [categoriesQuery.data]);
 
-  const conditionOptions = useMemo<FilterChipOption<string>[]>(() => {
-    return [
-      { value: "", label: "Semua" },
-      ...ASSET_CONDITION_KEYS.map((key) => ({
-        value: key,
-        label: conditionBadge(key).label,
-      })),
-    ];
-  }, []);
-
-  const statusOptions = useMemo<FilterChipOption<string>[]>(() => {
-    return [
-      { value: "", label: "Semua" },
-      ...ASSET_STATUS_KEYS.map((key) => ({
-        value: key,
-        label: operationalStatusBadge(key).label,
-      })),
-    ];
-  }, []);
-
   if (!session) return null;
 
   if (!allowed) {
@@ -260,7 +193,7 @@ export default function ReportsScreen() {
       toast.success(
         result.shared
           ? `Laporan ${format.toUpperCase()} siap dibagikan (${result.fileName}).`
-          : `Laporan ${format.toUpperCase()} berhasil diunduh (${result.fileName}).`,
+          : `Laporan ${format.toUpperCase()} diunduh (${result.fileName}).`,
       );
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) {
@@ -291,126 +224,20 @@ export default function ReportsScreen() {
         />
       }
     >
-      {/* 10-report selector */}
-      <View style={styles.section}>
-        <Text style={[typography.h3, { color: colors.textPrimary }]}>
-          Pilih Jenis Laporan (10)
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.reportPickerRow}
-        >
-          {REPORT_CATALOG.map((item) => {
-            const selected = item.type === reportType;
-            const locked = isReportPreviewLocked(
-              item.type,
-              planCode,
-              fullReports,
-            );
-            return (
-              <Pressable
-                key={item.type}
-                onPress={() => handleSelectReport(item.type)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={`${item.label}${locked ? ", khusus paket berbayar" : ""}`}
-                style={({ pressed }) => [
-                  styles.reportChip,
-                  {
-                    backgroundColor: selected
-                      ? colors.primarySoft
-                      : colors.surface,
-                    borderColor: selected
-                      ? colors.primary
-                      : colors.borderStrong,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.reportChipLabel,
-                    { color: selected ? colors.primary : colors.textPrimary },
-                  ]}
-                >
-                  {locked ? `⭐ ${item.shortLabel}` : item.shortLabel}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <ReportTypePicker
+        reportType={reportType}
+        planCode={planCode}
+        fullReports={fullReports}
+        onSelect={handleSelectReport}
+      />
 
-      {/* Active report description + Export CSV/PDF actions */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.flexTitle}>
-            <Text style={[typography.h2, { color: colors.textPrimary }]}>
-              {selectedEntry.label}
-            </Text>
-            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              {selectedEntry.description}
-            </Text>
-          </View>
-          <Badge
-            label={selectedEntry.tier === "advanced" ? "Paid Tier" : "Dasar"}
-            color={
-              selectedEntry.tier === "advanced"
-                ? colors.primary
-                : colors.success
-            }
-            bg={
-              selectedEntry.tier === "advanced"
-                ? colors.primarySoft
-                : colors.successBg
-            }
-            border={
-              selectedEntry.tier === "advanced"
-                ? colors.primaryBorder
-                : colors.successBorder
-            }
-          />
-        </View>
+      <ReportExportCard
+        entry={selectedEntry}
+        activeExportFormat={activeExportFormat}
+        locked={exportLockedByPlan || previewLockedByPlan}
+        onExport={(format) => void handleExport(format)}
+      />
 
-        <View style={styles.exportRow}>
-          <Button
-            label="Export CSV"
-            variant="outline"
-            size="sm"
-            loading={activeExportFormat === "csv"}
-            disabled={
-              activeExportFormat !== null ||
-              exportLockedByPlan ||
-              previewLockedByPlan
-            }
-            onPress={() => void handleExport("csv")}
-            style={styles.flexButton}
-          />
-          <Button
-            label="Export PDF"
-            variant="primary"
-            size="sm"
-            loading={activeExportFormat === "pdf"}
-            disabled={
-              activeExportFormat !== null ||
-              exportLockedByPlan ||
-              previewLockedByPlan
-            }
-            onPress={() => void handleExport("pdf")}
-            style={styles.flexButton}
-          />
-        </View>
-
-      </View>
-
-      {/* Paywall banner for Free Tier export or 403 export */}
       {exportLockedByPlan || exportForbidden ? (
         <EntitlementLockBanner
           title={
@@ -420,179 +247,27 @@ export default function ReportsScreen() {
           }
           message={
             softLocked
-              ? "Soft Lock aktif karena pemakaian melebihi kuota paket. Sesuaikan pemakaian atau upgrade paket untuk kembali mengekspor laporan."
+              ? "Pemakaian melebihi kuota. Kurangi pemakaian atau upgrade paket untuk ekspor lagi."
               : friendlyReportErrorMessage(403)
           }
           {...upgradeAction}
         />
       ) : null}
 
-      {/* Filter card */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <View style={styles.cardHeader}>
-          <Pressable
-            onPress={() => setFiltersExpanded((prev) => !prev)}
-            accessibilityRole="button"
-            style={styles.filterToggle}
-          >
-            <Text style={[typography.h3, { color: colors.textPrimary }]}>
-              Filter Parameter
-              {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-            </Text>
-            <Text style={[typography.bodySm, { color: colors.primary }]}>
-              {filtersExpanded ? "Sembunyikan" : "Atur Filter"}
-            </Text>
-          </Pressable>
-          {activeFilterCount > 0 ? (
-            <Pressable
-              onPress={handleResetFilters}
-              accessibilityRole="button"
-              style={styles.resetButton}
-            >
-              <Text style={[typography.caption, { color: colors.danger }]}>
-                Reset
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+      <ReportFilterCard
+        entry={selectedEntry}
+        filters={filters}
+        setFilters={setFilters}
+        expanded={filtersExpanded}
+        onToggle={() => setFiltersExpanded((prev) => !prev)}
+        activeFilterCount={activeFilterCount}
+        onReset={handleResetFilters}
+        showOfficeFilter={isCompanyRole}
+        officeOptions={officeOptions}
+        categoryOptions={categoryOptions}
+        dateErrors={dateValidation.errors}
+      />
 
-        {filtersExpanded ? (
-          <View style={styles.filterBody}>
-            {selectedEntry.filters.office && isCompanyRole ? (
-              <FilterChipRow
-                label="Kantor"
-                options={officeOptions}
-                value={filters.officeId ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    officeId: val || null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.category ? (
-              <FilterChipRow
-                label="Kategori"
-                options={categoryOptions}
-                value={filters.categoryId ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    categoryId: val || null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.condition ? (
-              <FilterChipRow
-                label="Kondisi"
-                options={conditionOptions}
-                value={filters.condition ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    condition: (val || null) as AssetConditionKey | null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.operationalStatus ? (
-              <FilterChipRow
-                label="Status"
-                options={statusOptions}
-                value={filters.operationalStatus ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    operationalStatus: (val || null) as AssetStatusKey | null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.borrowingStatus ? (
-              <FilterChipRow
-                label="Pinjam"
-                options={BORROWING_STATUS_OPTIONS}
-                value={filters.borrowingStatus ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    borrowingStatus: (val || null) as BorrowingStatusKey | null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.returnCondition ? (
-              <FilterChipRow
-                label="Kembali"
-                options={RETURN_CONDITION_OPTIONS}
-                value={filters.returnCondition ?? ""}
-                onChange={(val) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    returnCondition: (val || null) as ReturnConditionKey | null,
-                  }))
-                }
-              />
-            ) : null}
-
-            {selectedEntry.filters.dateRange ? (
-              <View style={styles.dateRow}>
-                <View style={styles.dateCol}>
-                  <TextField
-                    label="Dari Tanggal"
-                    placeholder="YYYY-MM-DD"
-                    value={filters.dateFrom}
-                    onChangeText={(text) =>
-                      setFilters((prev) => ({ ...prev, dateFrom: text }))
-                    }
-                    error={dateValidation.errors.dateFrom}
-                    autoCapitalize="none"
-                  />
-                </View>
-                <View style={styles.dateCol}>
-                  <TextField
-                    label="Sampai Tanggal"
-                    placeholder="YYYY-MM-DD"
-                    value={filters.dateTo}
-                    onChangeText={(text) =>
-                      setFilters((prev) => ({ ...prev, dateTo: text }))
-                    }
-                    error={dateValidation.errors.dateTo}
-                    autoCapitalize="none"
-                  />
-                </View>
-              </View>
-            ) : null}
-
-            {selectedEntry.filters.asOfDate ? (
-              <TextField
-                label="Tanggal Evaluasi (as_of_date)"
-                placeholder="YYYY-MM-DD (kosongkan untuk hari ini)"
-                value={filters.asOfDate}
-                onChangeText={(text) =>
-                  setFilters((prev) => ({ ...prev, asOfDate: text }))
-                }
-                error={dateValidation.errors.asOfDate}
-                autoCapitalize="none"
-              />
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-
-      {/* Report preview body */}
       {previewLockedByPlan || previewForbidden ? (
         <EntitlementLockBanner
           title={`${selectedEntry.label} Terkunci`}
@@ -600,7 +275,7 @@ export default function ReportsScreen() {
           {...upgradeAction}
         />
       ) : !dateValidation.valid ? (
-        <FormMessage message="Perbaiki format filter tanggal (YYYY-MM-DD) untuk memuat pratinjau laporan." />
+        <FormMessage message="Perbaiki format tanggal filter (YYYY-MM-DD) untuk memuat pratinjau." />
       ) : previewQuery.isLoading ? (
         <LoadingState rows={4} label={`Memuat ${selectedEntry.label}`} />
       ) : previewQuery.isError ? (
@@ -616,7 +291,7 @@ export default function ReportsScreen() {
       ) : allRows.length === 0 ? (
         <EmptyState
           title="Tidak Ada Data yang Cocok"
-          description="Belum ada baris laporan untuk kombinasi filter saat ini. Coba ubah atau reset filter."
+          description="Tidak ada data untuk filter ini. Ubah atau reset filter."
           actionLabel={activeFilterCount > 0 ? "Reset Filter" : undefined}
           onAction={activeFilterCount > 0 ? handleResetFilters : undefined}
         />
@@ -645,71 +320,5 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
-  },
-  section: {
-    gap: spacing.sm,
-  },
-  reportPickerRow: {
-    gap: spacing.sm,
-    paddingRight: spacing.xs,
-  },
-  reportChip: {
-    minHeight: minTouchTarget,
-    justifyContent: "center",
-    borderRadius: radii.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  reportChipLabel: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "600",
-    fontFamily: fontFamilies.bodySemi,
-  },
-  card: {
-    gap: spacing.md,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    padding: spacing.lg,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  flexTitle: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  exportRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  flexButton: {
-    flex: 1,
-  },
-  filterToggle: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: minTouchTarget,
-  },
-  resetButton: {
-    minHeight: minTouchTarget,
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm,
-  },
-  filterBody: {
-    gap: spacing.md,
-  },
-  dateRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  dateCol: {
-    flex: 1,
   },
 });

@@ -169,6 +169,28 @@ export const radii = {
   full: 9999,
 } as const;
 
+/** Font-size scale; screens use these instead of raw numbers. */
+export const fontSizes = {
+  xxs: 10,
+  xs: 11,
+  caption: 11.5,
+  sm: 12,
+  mono: 12.5,
+  bodySm: 13,
+  bodySmPlus: 13.5,
+  md: 14,
+  label: 14.5,
+  body: 15,
+  h3: 16,
+  header: 17,
+  h2: 18,
+  xl: 20,
+  xlPlus: 21,
+  h1: 22,
+  stat: 24,
+  display: 28,
+} as const;
+
 export type TypographyToken = {
   fontSize: number;
   lineHeight: number;
@@ -198,24 +220,24 @@ export const fontFamilies = {
 
 export const typography = {
   display: {
-    fontSize: 28,
+    fontSize: fontSizes.display,
     lineHeight: 34,
     fontWeight: "800",
     fontFamily: fontFamilies.displayExtra,
   },
-  h1: { fontSize: 22, lineHeight: 28, fontWeight: "700", fontFamily: fontFamilies.display },
-  h2: { fontSize: 18, lineHeight: 24, fontWeight: "700", fontFamily: fontFamilies.display },
-  h3: { fontSize: 16, lineHeight: 22, fontWeight: "600", fontFamily: fontFamilies.displaySemi },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: "400", fontFamily: fontFamilies.body },
-  bodySm: { fontSize: 13, lineHeight: 18, fontWeight: "500", fontFamily: fontFamilies.bodyMedium },
+  h1: { fontSize: fontSizes.h1, lineHeight: 28, fontWeight: "700", fontFamily: fontFamilies.display },
+  h2: { fontSize: fontSizes.h2, lineHeight: 24, fontWeight: "700", fontFamily: fontFamilies.display },
+  h3: { fontSize: fontSizes.h3, lineHeight: 22, fontWeight: "600", fontFamily: fontFamilies.displaySemi },
+  body: { fontSize: fontSizes.body, lineHeight: 22, fontWeight: "400", fontFamily: fontFamilies.body },
+  bodySm: { fontSize: fontSizes.bodySm, lineHeight: 18, fontWeight: "500", fontFamily: fontFamilies.bodyMedium },
   caption: {
-    fontSize: 11.5,
+    fontSize: fontSizes.caption,
     lineHeight: 16,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },
   mono: {
-    fontSize: 12.5,
+    fontSize: fontSizes.mono,
     lineHeight: 18,
     fontWeight: "500",
     fontFamily: fontFamilies.monoMedium,
@@ -232,6 +254,31 @@ export const tabularNums: { fontVariant: "tabular-nums"[] } = {
 
 /** Minimum touch target from the style guide (buttons, inputs). */
 export const minTouchTarget = 44;
+
+/** Visual height of compact controls such as chips (style guide `.btn-sm`). */
+export const compactControlHeight = 36;
+
+/** Extends a compact control's touch area to `minTouchTarget`. */
+export const compactHitSlop = {
+  top: (minTouchTarget - compactControlHeight) / 2,
+  bottom: (minTouchTarget - compactControlHeight) / 2,
+  left: 0,
+  right: 0,
+} as const;
+
+/** Pill badge box (style guide `.badge`); every badge shares it so sizes match. */
+export const badgeLayout = {
+  borderRadius: radii.full,
+  borderWidth: 1,
+  paddingHorizontal: spacing.sm,
+  paddingVertical: 2,
+} as const;
+
+/** Badge label: caption type without Android's extra font padding. */
+export const badgeText = {
+  ...typography.caption,
+  includeFontPadding: false,
+} as const;
 
 export type BadgeToken = {
   label: string;

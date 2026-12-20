@@ -224,7 +224,7 @@ function CompanyManagementScreen({
           message={
             canManage
               ? "Akun ini tidak terhubung ke perusahaan."
-              : "Hanya Company Owner dan Company Admin yang dapat mengelola profil serta kategori aset."
+              : "Hanya Company Owner dan Company Admin yang bisa mengelola profil dan kategori."
           }
           actionLabel="Kembali"
           onAction={() => router.back()}
@@ -373,7 +373,7 @@ function CompanyManagementScreen({
 
           {categories.length === 0 ? (
             <EmptyState
-              icon="🏷️"
+              icon="pricetags-outline"
               title="Belum ada kategori aset"
               description="Tambahkan kategori agar aset perusahaan mudah dikelompokkan."
             />
@@ -495,7 +495,7 @@ function CompanyManagementScreen({
         title="Nonaktifkan kategori?"
         message={
           pendingDelete
-            ? `Kategori “${pendingDelete.name}” tidak akan tersedia untuk aset baru. Kategori yang masih digunakan aset aktif tidak dapat dihapus.`
+            ? `“${pendingDelete.name}” tidak bisa dipilih lagi untuk aset baru. Kategori yang masih dipakai aset aktif tidak bisa dihapus.`
             : ""
         }
         confirmLabel="Ya, Nonaktifkan"

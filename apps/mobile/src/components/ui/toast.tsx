@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   Animated,
@@ -14,10 +15,10 @@ import type { ToastItem, ToastTone } from "@/lib/toast";
 import { useToastStore } from "@/store/toast";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
-  typography,
 } from "@/theme/tokens";
 
 const useNativeDriver = Platform.OS !== "web";
@@ -113,17 +114,14 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
             isError && { color: TOAST_TEXT },
           ]}
         >
-          {isError ? "Tutup" : "×"}
+          {isError ? "Tutup" : <Ionicons name="close" size={16} color={TOAST_MUTED} />}
         </Text>
       </Pressable>
     </Animated.View>
   );
 }
 
-/**
- * Renders the active global toasts above the navigator, respecting the top
- * safe-area inset. Toasts float over content so they never shift layout.
- */
+/** Global toasts above the navigator; they float over content so layout never shifts. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const toasts = useToastStore((state) => state.toasts);
   const dismiss = useToastStore((state) => state.dismiss);
@@ -191,15 +189,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: fontSizes.sm,
+    fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
     letterSpacing: 0.2,
   },
   message: {
     color: TOAST_TEXT,
-    fontSize: 13,
-    fontWeight: "600",
+    fontSize: fontSizes.bodySm,
+    fontWeight: "500",
     lineHeight: 18,
     fontFamily: fontFamilies.bodyMedium,
   },
@@ -216,7 +214,7 @@ const styles = StyleSheet.create({
   },
   closeLabel: {
     color: TOAST_MUTED,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

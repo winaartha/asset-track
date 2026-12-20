@@ -193,8 +193,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
         <View style={styles.heading}>
           <Text style={[typography.h1, { color: colors.textPrimary }]}>Undang Anggota</Text>
           <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Kami mengirim email berisi tautan sekali pakai. Penerima memilih nama dan kata
-            sandi sendiri.
+            Kami kirim tautan sekali pakai ke email. Penerima membuat nama dan kata sandinya sendiri.
           </Text>
         </View>
 
@@ -202,7 +201,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
           <EntitlementLockBanner
             tone="entitlement"
             title="Kuota Pengguna Penuh"
-            message={`${describeQuota(quota)} Tingkatkan paket langganan untuk mengirim undangan baru.`}
+            message={`${describeQuota(quota)} Upgrade paket untuk mengirim undangan baru.`}
             actionLabel="Tutup"
             onAction={() => setQuota(null)}
           />
@@ -248,7 +247,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
             <EntitlementLockBanner
               tone="permission"
               title="Belum Ada Kantor Aktif"
-              message="Role ini wajib terikat pada satu kantor aktif. Minta admin menambahkan kantor terlebih dahulu."
+              message="Role ini wajib punya satu kantor aktif. Minta admin menambahkan kantor dulu."
             />
           ) : (
             <ChoiceChips
@@ -282,8 +281,7 @@ function InviteForm({ actorRole }: { actorRole: Role }) {
       </View>
 
       <Text style={[typography.caption, styles.footnote, { color: colors.textMuted }]}>
-        Kuota pengguna dihitung dari anggota aktif ditambah undangan yang belum diterima.
-        Setiap undangan berlaku terbatas dan hanya dapat dipakai satu kali.
+        Kuota dihitung dari anggota aktif dan undangan yang belum diterima. Undangan sekali pakai dan bisa kedaluwarsa.
       </Text>
     </ScrollView>
   );

@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -51,14 +52,7 @@ type PendingConfirm =
   | { kind: "cancel" }
   | null;
 
-/**
- * Subscription Management (module 04, task 3.2).
- *
- * Shows the active tier, quota meters, a three-tier comparison, the checkout
- * simulator, and the paginated invoice history. Owner-only mutations sit behind
- * `ConfirmDialog`; the backend still enforces every rule, so other roles get a
- * read-only screen with an explanation instead of hidden buttons.
- */
+/** The backend enforces every rule, so non-owners get a read-only screen with an explanation. */
 export default function SubscriptionScreen() {
   const session = useSession();
 
@@ -205,14 +199,14 @@ function SubscriptionManagement({
         ? {
             title: "Batalkan Perpanjangan?",
             message:
-              "Paket tetap aktif sampai akhir periode berjalan, lalu turun ke Free. Data yang melebihi kuota Free tidak dihapus, tetapi Soft Lock akan aktif.",
+              "Berlaku sampai akhir periode, lalu turun ke Free. Data di atas kuota tetap ada, tapi Soft Lock aktif.",
             confirmLabel: "Ya, Batalkan",
           }
         : confirm?.kind === "downgrade"
           ? {
               title: `Turunkan ke ${confirm.planName}?`,
               message:
-                "Downgrade dijadwalkan pada akhir periode berjalan. Data yang melebihi kuota paket baru tetap tersimpan, tetapi pembuatan data baru dibatasi sampai kuota terpenuhi.",
+                "Downgrade berlaku di akhir periode. Data lama tetap ada; penambahan data dikunci jika melebihi kuota.",
               confirmLabel: "Ya, Jadwalkan",
             }
           : null;
@@ -258,7 +252,7 @@ function SubscriptionManagement({
         {state.soft_locked ? (
           <EntitlementLockBanner
             title="Soft Lock Aktif"
-            message="Perusahaan melebihi kuota paket aktif. Semua data lama tetap dapat dibaca, tetapi pembuatan kantor/aset/pengguna baru dibatasi sampai pemakaian kembali di bawah kuota."
+            message="Pemakaian melebihi kuota. Data lama tetap bisa dibaca, tapi penambahan kantor, aset, dan pengguna dikunci."
           />
         ) : null}
 
@@ -279,8 +273,7 @@ function SubscriptionManagement({
         <View style={styles.section}>
           <Text style={[typography.h3, { color: colors.textPrimary }]}>Bandingkan Paket</Text>
           <Text style={[typography.bodySm, { color: colors.textMuted }]}>
-            Upgrade aktif seketika setelah pembayaran disimulasikan; downgrade berlaku pada akhir
-            periode berjalan.
+            Upgrade aktif setelah pembayaran; downgrade berlaku di akhir periode.
           </Text>
 
           {plansQuery.isPending ? (
@@ -340,7 +333,7 @@ function SubscriptionManagement({
             <EntitlementLockBanner
               tone="permission"
               title="Akses Baca Saja"
-              message="Hanya Company Owner yang dapat melakukan upgrade, downgrade, atau pembatalan langganan."
+              message="Hanya Company Owner yang bisa upgrade, downgrade, atau membatalkan langganan."
             />
           )}
         </View>
@@ -352,7 +345,7 @@ function SubscriptionManagement({
             <EntitlementLockBanner
               tone="permission"
               title="Riwayat Invoice Terkunci"
-              message="Riwayat tagihan hanya dapat dilihat oleh Company Owner dan Company Admin."
+              message="Hanya Company Owner dan Company Admin yang bisa melihat riwayat tagihan."
             />
           ) : invoicesQuery.isPending ? (
             <LoadingState rows={3} label="Memuat riwayat invoice" />
@@ -365,9 +358,9 @@ function SubscriptionManagement({
             />
           ) : invoices.length === 0 ? (
             <EmptyState
-              icon="🧾"
+              icon="receipt-outline"
               title="Belum ada invoice"
-              description="Invoice akan muncul di sini setelah kamu memulai checkout upgrade paket."
+              description="Invoice muncul setelah Anda checkout upgrade paket."
             />
           ) : (
             <>
@@ -495,7 +488,12 @@ function PlanComparisonCard({
               { color: feature.included ? colors.textPrimary : colors.textMuted },
             ]}
           >
-            {feature.included ? "✓" : "—"} {feature.label}
+            <Ionicons
+                      name={feature.included ? "checkmark" : "close"}
+                      size={14}
+                      color={feature.included ? colors.success : colors.textMuted}
+                    />{" "}
+                    {feature.label}
           </Text>
         ))}
       </View>

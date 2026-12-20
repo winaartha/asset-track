@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { radii, spacing, typography } from "@/theme/tokens";
+import { badgeLayout, badgeText, radii, spacing } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -11,10 +11,7 @@ type Props = {
   dot?: boolean;
 };
 
-/**
- * Compact pill for the separate condition and operational-status badges
- * (style guide Bagian 06, "dual-badge terpisah").
- */
+/** Pill for the condition and status badges, which always stay separate. */
 export function AssetBadge({ label, color, bg, border, dot = false }: Props) {
   return (
     <View
@@ -27,7 +24,7 @@ export function AssetBadge({ label, color, bg, border, dot = false }: Props) {
       ]}
     >
       {dot ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
-      <Text style={[typography.caption, { color }]}>{label}</Text>
+      <Text style={[badgeText, { color }]}>{label}</Text>
     </View>
   );
 }
@@ -38,10 +35,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: spacing.xs,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    ...badgeLayout,
   },
   dot: {
     width: 6,

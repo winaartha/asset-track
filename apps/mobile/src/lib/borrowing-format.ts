@@ -128,13 +128,23 @@ export function borrowingListQuery(
   return query;
 }
 
-/** `Kantor Asal → Kantor Peminjam` with safe em-dash fallbacks. */
+/** Source and target office names with safe em-dash fallbacks. */
+export function borrowingRouteParts(
+  sourceOfficeName: string | null | undefined,
+  targetOfficeName: string | null | undefined,
+): { source: string; target: string } {
+  return {
+    source: sourceOfficeName?.trim() || "—",
+    target: targetOfficeName?.trim() || "—",
+  };
+}
+
+/** `Kantor Asal → Kantor Peminjam`, for accessibility labels and plain text. */
 export function borrowingRouteLabel(
   sourceOfficeName: string | null | undefined,
   targetOfficeName: string | null | undefined,
 ): string {
-  const source = sourceOfficeName?.trim() || "—";
-  const target = targetOfficeName?.trim() || "—";
+  const { source, target } = borrowingRouteParts(sourceOfficeName, targetOfficeName);
   return `${source} → ${target}`;
 }
 

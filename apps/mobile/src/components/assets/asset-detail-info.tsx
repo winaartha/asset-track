@@ -12,6 +12,7 @@ import {
 import { formatDate } from "@/lib/subscription-format";
 import {
   fontFamilies,
+  fontSizes,
   radii,
   spacing,
   tabularNums,
@@ -57,12 +58,7 @@ function InfoRow({
   );
 }
 
-/**
- * Read-only identity, ownership vs physical location, and metadata cards for
- * Asset Detail (module 06, task 3.3). Condition and status stay as two separate
- * badges; ownership (`home_office`) and physical location (`current_office`)
- * never collapse into one field.
- */
+/** Read-only asset info. Ownership (`home_office`) and location (`current_office`) never merge. */
 export function AssetDetailInfo({ detail }: Props) {
   const { colors } = useTheme();
   const condition = conditionBadge(detail.condition);
@@ -149,8 +145,7 @@ export function AssetDetailInfo({ detail }: Props) {
           Kepemilikan & Lokasi Fisik
         </Text>
         <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-          Kantor pemilik aset dan lokasi fisik tempat aset berada saat ini
-          dicatat terpisah.
+          Kantor pemilik dan lokasi aset saat ini dicatat terpisah.
         </Text>
 
         <View style={styles.ownershipGrid}>
@@ -233,7 +228,7 @@ const styles = StyleSheet.create({
   },
   mono: {
     fontFamily: fontFamilies.monoMedium,
-    fontSize: 12.5,
+    fontSize: fontSizes.mono,
     lineHeight: 18,
   },
   metaFooter: {

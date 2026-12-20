@@ -11,7 +11,13 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, minTouchTarget, radii, spacing } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  minTouchTarget,
+  radii,
+  spacing,
+} from "@/theme/tokens";
 
 export type TextFieldProps = Omit<TextInputProps, "style"> & {
   label?: string;
@@ -29,10 +35,7 @@ export type TextFieldProps = Omit<TextInputProps, "style"> & {
 /** React Native 0.88 exposes the TextInput instance through this ref type. */
 export type TextFieldRef = ComponentRef<typeof TextInput>;
 
-/**
- * Form validation wrapper (style guide section 7, state 4): label, 44px input,
- * red border/background plus an inline message when invalid.
- */
+/** Text field with a 44px input and an inline error state. */
 export const TextField = forwardRef<TextFieldRef, TextFieldProps>(function TextField(
   {
     label,
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },
@@ -115,7 +118,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
     borderRadius: radii.sm,
     borderWidth: 1,
-    fontSize: 14,
+    fontSize: fontSizes.md,
     fontFamily: fontFamilies.body,
   },
   inputWithAccessory: {
@@ -129,7 +132,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   message: {
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     fontWeight: "500",
     fontFamily: fontFamilies.bodyMedium,
   },
