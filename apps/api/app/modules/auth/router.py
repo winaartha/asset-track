@@ -205,6 +205,7 @@ async def verify_email(
 @router.get(
     "/verify-email",
     response_class=HTMLResponse,
+    include_in_schema=False,
     summary="Verifikasi email lewat tautan klik email",
 )
 async def verify_email_link(
@@ -279,6 +280,7 @@ async def reset_password(
 @router.get(
     "/reset-password",
     response_class=HTMLResponse,
+    include_in_schema=False,
     summary="Halaman pembuka reset kata sandi dari tautan email",
 )
 async def reset_password_link(token: str = "") -> HTMLResponse:

@@ -125,9 +125,7 @@ class FakeEmailAdapter:
         *,
         body_html: str | None = None,
     ) -> bool:
-        self.sent.append(
-            {"to": to, "subject": subject, "text": body_text, "html": body_html or ""}
-        )
+        self.sent.append({"to": to, "subject": subject, "text": body_text, "html": body_html or ""})
         return True
 
     def last_token(self, *, purpose: str) -> str:
@@ -167,9 +165,7 @@ async def auth(
         async def override_bypass() -> AsyncIterator[AsyncSession]:
             async with maker() as session:
                 async with session.begin():
-                    await session.execute(
-                        text("SELECT set_config('app.bypass_rls', 'on', true)")
-                    )
+                    await session.execute(text("SELECT set_config('app.bypass_rls', 'on', true)"))
                     yield session
 
         async def override_db() -> AsyncIterator[AsyncSession]:
@@ -184,9 +180,7 @@ async def auth(
         reset_rate_limits()
 
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(
-            transport=transport, base_url="http://testserver"
-        ) as client:
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
             yield client, email, maker
 
         app.dependency_overrides.clear()
@@ -224,12 +218,8 @@ async def _verify(client: httpx.AsyncClient, email: FakeEmailAdapter) -> None:
     assert response.status_code == 200, response.text
 
 
-async def _login(
-    client: httpx.AsyncClient, *, email: str, password: str = PASSWORD
-) -> dict:
-    response = await client.post(
-        f"{AUTH}/login", json={"email": email, "password": password}
-    )
+async def _login(client: httpx.AsyncClient, *, email: str, password: str = PASSWORD) -> dict:
+    response = await client.post(f"{AUTH}/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -283,9 +273,7 @@ async def test_register_bootstraps_tenant_and_sends_verification(auth) -> None:
         assert company is not None
         assert company.name == "PT Acme Indonesia"
 
-        office = await session.scalar(
-            select(Office).where(Office.company_id == company.id)
-        )
+        office = await session.scalar(select(Office).where(Office.company_id == company.id))
         assert office is not None
         assert office.is_primary is True
         assert office.code == "MAIN"
@@ -462,9 +450,7 @@ async def test_suspended_company_blocks_access_immediately(auth) -> None:
     _payload, login = await _ready_user(client, email)
 
     async with maker() as session:
-        user = await session.scalar(
-            select(User).where(User.id == UUID(login["user"]["id"]))
-        )
+        user = await session.scalar(select(User).where(User.id == UUID(login["user"]["id"])))
         assert user is not None and user.company_id is not None
         company = await session.get(Company, user.company_id)
         assert company is not None
@@ -486,9 +472,7 @@ async def test_me_requires_bearer_token(auth) -> None:
     assert missing.status_code == 401
     assert missing.json()["error"]["code"] == "MISSING_TOKEN"
 
-    garbage = await client.get(
-        f"{AUTH}/me", headers={"Authorization": "Bearer not-a-jwt"}
-    )
+    garbage = await client.get(f"{AUTH}/me", headers={"Authorization": "Bearer not-a-jwt"})
     assert garbage.status_code == 401
     assert garbage.json()["error"]["code"] == "INVALID_TOKEN"
 
@@ -502,31 +486,23 @@ async def test_refresh_rotates_and_detects_reuse(auth) -> None:
     client, email, maker = auth
     _payload, login = await _ready_user(client, email)
 
-    refreshed = await client.post(
-        f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]}
-    )
+    refreshed = await client.post(f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]})
     assert refreshed.status_code == 200, refreshed.text
     rotated = refreshed.json()
     assert rotated["refresh_token"] != login["refresh_token"]
 
     # Replaying the already-rotated token revokes the whole family.
-    reused = await client.post(
-        f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]}
-    )
+    reused = await client.post(f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]})
     assert reused.status_code == 401
     assert reused.json()["error"]["code"] == "REFRESH_TOKEN_REUSED"
 
     # ... so the freshly rotated token can no longer be used either.
-    chained = await client.post(
-        f"{AUTH}/refresh", json={"refresh_token": rotated["refresh_token"]}
-    )
+    chained = await client.post(f"{AUTH}/refresh", json={"refresh_token": rotated["refresh_token"]})
     assert chained.status_code == 401
 
     async with maker() as session:
         active = await session.scalar(
-            select(func.count())
-            .select_from(RefreshToken)
-            .where(RefreshToken.revoked_at.is_(None))
+            select(func.count()).select_from(RefreshToken).where(RefreshToken.revoked_at.is_(None))
         )
     assert active == 0
 
@@ -535,9 +511,7 @@ async def test_logout_revokes_refresh_token_and_is_idempotent(auth) -> None:
     client, email, _maker = auth
     _payload, login = await _ready_user(client, email)
 
-    response = await client.post(
-        f"{AUTH}/logout", json={"refresh_token": login["refresh_token"]}
-    )
+    response = await client.post(f"{AUTH}/logout", json={"refresh_token": login["refresh_token"]})
     assert response.status_code == 204
     assert response.content == b""
 
@@ -546,9 +520,7 @@ async def test_logout_revokes_refresh_token_and_is_idempotent(auth) -> None:
     )
     assert after_logout.status_code == 401
 
-    unknown = await client.post(
-        f"{AUTH}/logout", json={"refresh_token": "unknown-token-value"}
-    )
+    unknown = await client.post(f"{AUTH}/logout", json={"refresh_token": "unknown-token-value"})
     assert unknown.status_code == 204
 
 
@@ -556,23 +528,17 @@ async def test_logout_revokes_the_whole_rotated_family(auth) -> None:
     client, email, _maker = auth
     _payload, login = await _ready_user(client, email)
 
-    rotated = await client.post(
-        f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]}
-    )
+    rotated = await client.post(f"{AUTH}/refresh", json={"refresh_token": login["refresh_token"]})
     assert rotated.status_code == 200, rotated.text
     rotated_token = rotated.json()["refresh_token"]
 
     # Logging out with the newest token must also keep the already-rotated
     # token dead (same family), and vice versa.
-    logout = await client.post(
-        f"{AUTH}/logout", json={"refresh_token": rotated_token}
-    )
+    logout = await client.post(f"{AUTH}/logout", json={"refresh_token": rotated_token})
     assert logout.status_code == 204
 
     for token in (login["refresh_token"], rotated_token):
-        response = await client.post(
-            f"{AUTH}/refresh", json={"refresh_token": token}
-        )
+        response = await client.post(f"{AUTH}/refresh", json={"refresh_token": token})
         assert response.status_code == 401
 
 
@@ -635,9 +601,7 @@ async def test_password_reset_email_link_opens_app_page_without_consuming_token(
     client, email, _maker = auth
     payload, _login_body = await _ready_user(client, email)
 
-    forgot = await client.post(
-        f"{AUTH}/forgot-password", json={"email": payload["email"]}
-    )
+    forgot = await client.post(f"{AUTH}/forgot-password", json={"email": payload["email"]})
     assert forgot.status_code == 202
     sent = email.sent[-1]
     assert sent["subject"] == "Reset kata sandi AssetTrack"
@@ -684,9 +648,7 @@ async def test_reset_password_revokes_sessions_and_rotates_hash(auth) -> None:
     client, email, _maker = auth
     payload, login = await _ready_user(client, email)
 
-    forgot = await client.post(
-        f"{AUTH}/forgot-password", json={"email": payload["email"]}
-    )
+    forgot = await client.post(f"{AUTH}/forgot-password", json={"email": payload["email"]})
     assert forgot.status_code == 202
     reset_token = email.last_token(purpose="password_reset")
 
@@ -733,9 +695,7 @@ async def test_reset_password_revokes_every_refresh_token_family(auth) -> None:
     assert rotated.status_code == 200, rotated.text
     rotated_a = rotated.json()["refresh_token"]
 
-    forgot = await client.post(
-        f"{AUTH}/forgot-password", json={"email": payload["email"]}
-    )
+    forgot = await client.post(f"{AUTH}/forgot-password", json={"email": payload["email"]})
     assert forgot.status_code == 202
     reset_token = email.last_token(purpose="password_reset")
 
@@ -752,16 +712,12 @@ async def test_reset_password_revokes_every_refresh_token_family(auth) -> None:
         rotated_a,
         session_b["refresh_token"],
     ):
-        response = await client.post(
-            f"{AUTH}/refresh", json={"refresh_token": token}
-        )
+        response = await client.post(f"{AUTH}/refresh", json={"refresh_token": token})
         assert response.status_code == 401
 
     async with maker() as session:
         active = await session.scalar(
-            select(func.count())
-            .select_from(RefreshToken)
-            .where(RefreshToken.revoked_at.is_(None))
+            select(func.count()).select_from(RefreshToken).where(RefreshToken.revoked_at.is_(None))
         )
     assert active == 0
 
@@ -790,9 +746,7 @@ async def test_change_password_rotates_credentials_and_keeps_current_session(aut
     )
     assert old_refresh.status_code == 401
 
-    rotated = await client.post(
-        f"{AUTH}/refresh", json={"refresh_token": body["refresh_token"]}
-    )
+    rotated = await client.post(f"{AUTH}/refresh", json={"refresh_token": body["refresh_token"]})
     assert rotated.status_code == 200, rotated.text
 
     # Old credentials no longer work; the new password does.
@@ -845,9 +799,7 @@ async def test_change_password_requires_authentication(auth) -> None:
 async def test_forgot_password_does_not_reveal_unknown_email(auth) -> None:
     client, email, _maker = auth
 
-    response = await client.post(
-        f"{AUTH}/forgot-password", json={"email": "nobody@example.com"}
-    )
+    response = await client.post(f"{AUTH}/forgot-password", json={"email": "nobody@example.com"})
     assert response.status_code == 202
     assert "Jika email terdaftar" in response.json()["message"]
     assert email.sent == []
