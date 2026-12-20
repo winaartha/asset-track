@@ -19,14 +19,10 @@ import { listOffices } from "@/lib/user-service";
 
 import { subscriptionRootKey } from "./use-subscription";
 
-/**
- * Default page size; the API caps `limit` at 100.
- */
+/** Default page size; the API caps `limit` at 100. */
 export const ASSETS_PAGE_SIZE = 20;
 
-/**
- * Prefix shared by every asset query; add/edit mutations can invalidate it.
- */
+/** Prefix shared by every asset query; add/edit mutations can invalidate it. */
 export const assetsRootKey = ["assets"] as const;
 
 export function assetsListKey(companyId: string | null, filters: AssetFilters) {
@@ -42,19 +38,9 @@ export function assetsListKey(companyId: string | null, filters: AssetFilters) {
   ] as const;
 }
 
-/**
- * Detail cache key; scoped by tenant and asset so another company never reuses it.
- */
-export function assetDetailKey(
-  companyId: string | null,
-  assetId: string | null,
-) {
-  return [
-    ...assetsRootKey,
-    companyId ?? "none",
-    "detail",
-    assetId ?? "none",
-  ] as const;
+/** Detail cache key; scoped by tenant and asset so another company never reuses it. */
+export function assetDetailKey(companyId: string | null, assetId: string | null) {
+  return [...assetsRootKey, companyId ?? "none", "detail", assetId ?? "none"] as const;
 }
 
 /**
@@ -81,13 +67,8 @@ export function useAssetList(
   });
 }
 
-/**
- * Full detail (photos + depreciation) for the Add/Edit form.
- */
-export function useAssetDetail(
-  companyId: string | null,
-  assetId: string | null,
-) {
+/** Full detail (photos + depreciation) for the Add/Edit form. */
+export function useAssetDetail(companyId: string | null, assetId: string | null) {
   return useQuery({
     queryKey: assetDetailKey(companyId, assetId),
     queryFn: () => getAsset(assetId as string),
@@ -111,18 +92,12 @@ export function useCreateAsset() {
   });
 }
 
-/**
- * Update an asset and seed the detail cache with the returned record.
- */
-export function useUpdateAsset(
-  companyId: string | null,
-  assetId: string | null,
-) {
+/** Update an asset and seed the detail cache with the returned record. */
+export function useUpdateAsset(companyId: string | null, assetId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: AssetUpdateRequest) =>
-      updateAsset(assetId as string, body),
+    mutationFn: (body: AssetUpdateRequest) => updateAsset(assetId as string, body),
     onSuccess: (asset) => {
       queryClient.setQueryData(assetDetailKey(companyId, asset.id), asset);
       void queryClient.invalidateQueries({ queryKey: assetsRootKey });
@@ -149,9 +124,7 @@ export function useAssetQrLookup(companyId: string | null) {
   });
 }
 
-/**
- * Offices available to the actor (already role-scoped by the backend).
- */
+/** Offices available to the actor (already role-scoped by the backend). */
 export function useAssetOffices(companyId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ["offices", companyId ?? "none"],
@@ -161,9 +134,7 @@ export function useAssetOffices(companyId: string | null, enabled: boolean) {
   });
 }
 
-/**
- * Categories for the company; shares the module 05 cache key.
- */
+/** Categories for the company; shares the module 05 cache key. */
 export function useAssetCategories(companyId: string | null) {
   return useQuery({
     queryKey: ["company", companyId ?? "none", "categories"],
