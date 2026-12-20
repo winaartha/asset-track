@@ -24,6 +24,7 @@ import { useBorrowingList } from "@/hooks/use-borrowings";
 import { useSubscriptionState } from "@/hooks/use-subscription";
 import { useTheme } from "@/hooks/use-theme";
 import type { BorrowingSummaryResponse } from "@/lib/api";
+import { borrowingDetailTarget } from "@/lib/borrowing-detail";
 import {
   BORROWING_TAB_OPTIONS,
   borrowingEmptyCopy,
@@ -312,7 +313,12 @@ function BorrowingListScreen({ session }: { session: Session }) {
       <FlatList<BorrowingSummaryResponse>
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <BorrowingCard borrowing={item} />}
+        renderItem={({ item }) => (
+          <BorrowingCard
+            borrowing={item}
+            onPress={() => router.push(borrowingDetailTarget(item.id))}
+          />
+        )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={emptyState}
