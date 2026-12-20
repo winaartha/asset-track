@@ -24,6 +24,7 @@ export default function RegisterScreen() {
       name: "",
       email: "",
       password: "",
+      confirm_password: "",
       company_name: "",
       office_name: "",
       office_code: "MAIN",
@@ -126,6 +127,24 @@ export default function RegisterScreen() {
             error={errors.password?.message}
             hint="Minimal 8 karakter, kombinasi huruf dan angka."
             placeholder="Buat kata sandi"
+            autoComplete="new-password"
+            textContentType="newPassword"
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="confirm_password"
+        render={({ field }) => (
+          <PasswordField
+            label="Konfirmasi Kata Sandi"
+            required
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.confirm_password?.message}
+            placeholder="Ulangi kata sandi"
             autoComplete="new-password"
             textContentType="newPassword"
           />

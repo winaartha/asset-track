@@ -14,6 +14,7 @@ const validRegistration = {
   name: "Budi Santoso",
   email: "owner@example.com",
   password: "Rahasia123",
+  confirm_password: "Rahasia123",
   company_name: "PT Acme Indonesia",
   office_name: "Kantor Pusat",
   office_code: "MAIN",
@@ -61,6 +62,28 @@ test("register validates office code characters and length", () => {
 
   const tooShort = registerSchema.safeParse({ ...validRegistration, office_code: "J" });
   assert.equal(tooShort.success, false);
+});
+
+test("register requires a matching password confirmation", () => {
+  const missing = registerSchema.safeParse({
+    ...validRegistration,
+    confirm_password: "",
+  });
+  assert.equal(missing.success, false);
+  if (!missing.success) {
+    assert.equal(missing.error.issues[0]?.path.join("."), "confirm_password");
+    assert.match(missing.error.issues[0]?.message ?? "", /wajib diisi/i);
+  }
+
+  const mismatch = registerSchema.safeParse({
+    ...validRegistration,
+    confirm_password: "Rahasia124",
+  });
+  assert.equal(mismatch.success, false);
+  if (!mismatch.success) {
+    assert.equal(mismatch.error.issues[0]?.path.join("."), "confirm_password");
+    assert.match(mismatch.error.issues[0]?.message ?? "", /tidak sama/i);
+  }
 });
 
 test("reset password requires matching confirmation", () => {

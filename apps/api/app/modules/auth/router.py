@@ -10,12 +10,14 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
+from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_bypass_rls_db
 from app.core.dependencies import CurrentUser
 from app.core.email import EmailAdapter, get_email_adapter
+from app.core.errors import InvalidTokenError
 from app.core.rate_limit import client_ip
 from app.db.models import Company, Office
 from app.modules.auth import service
@@ -27,6 +29,10 @@ from app.modules.auth.dependencies import (
 from app.modules.auth.emails import (
     build_password_reset_email,
     build_verification_email,
+)
+from app.modules.auth.pages import (
+    render_password_reset_page,
+    render_verification_page,
 )
 from app.modules.auth.schemas import (
     ChangePasswordRequest,
@@ -51,9 +57,17 @@ SessionDep = Annotated[AsyncSession, Depends(get_bypass_rls_db)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 EmailDep = Annotated[EmailAdapter, Depends(get_email_adapter)]
 
-GENERIC_RESET_MESSAGE = (
-    "Jika email terdaftar dan aktif, instruksi reset kata sandi telah dikirim."
-)
+GENERIC_RESET_MESSAGE = "Jika email terdaftar dan aktif, instruksi reset kata sandi telah dikirim."
+
+_HTML_HEADERS = {
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+def _html_response(html: str, *, status_code: int = status.HTTP_200_OK) -> HTMLResponse:
+    return HTMLResponse(content=html, status_code=status_code, headers=_HTML_HEADERS)
 
 
 async def _dispatch_email(
@@ -188,6 +202,27 @@ async def verify_email(
     return MessageResponse(message="Email berhasil diverifikasi. Anda dapat login sekarang.")
 
 
+@router.get(
+    "/verify-email",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    summary="Verifikasi email lewat tautan klik email",
+)
+async def verify_email_link(
+    session: SessionDep,
+    _rate_limit: VerifyEmailRateLimit,
+    token: str = "",
+) -> HTMLResponse:
+    try:
+        await service.verify_email(session, raw_token=token)
+    except InvalidTokenError:
+        return _html_response(
+            render_verification_page(verified=False, token=token),
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    return _html_response(render_verification_page(verified=True))
+
+
 @router.post(
     "/forgot-password",
     status_code=status.HTTP_202_ACCEPTED,
@@ -239,9 +274,22 @@ async def reset_password(
         raw_token=payload.token,
         new_password=payload.new_password,
     )
-    return MessageResponse(
-        message="Kata sandi berhasil diperbarui. Silakan login kembali."
-    )
+    return MessageResponse(message="Kata sandi berhasil diperbarui. Silakan login kembali.")
+
+
+@router.get(
+    "/reset-password",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    summary="Halaman pembuka reset kata sandi dari tautan email",
+)
+async def reset_password_link(token: str = "") -> HTMLResponse:
+    if not token.strip():
+        return _html_response(
+            render_password_reset_page(token=""),
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    return _html_response(render_password_reset_page(token=token))
 
 
 @router.post(

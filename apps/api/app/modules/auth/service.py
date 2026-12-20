@@ -362,9 +362,7 @@ async def refresh(
     if row.revoked_at is not None or row.expires_at <= now:
         # Reuse detection: revoke every still-active token in this rotation
         # chain, then reject. The client must log in again.
-        await _revoke_refresh_tokens(
-            session, user_id=row.user_id, family_id=row.family_id, now=now
-        )
+        await _revoke_refresh_tokens(session, user_id=row.user_id, family_id=row.family_id, now=now)
         await session.commit()
         raise UnauthorizedError(
             "Sesi telah berakhir. Silakan login kembali.",
@@ -373,9 +371,7 @@ async def refresh(
 
     user = await session.get(User, row.user_id)
     if user is None or not user.is_active or not user.is_email_verified:
-        await _revoke_refresh_tokens(
-            session, user_id=row.user_id, family_id=row.family_id, now=now
-        )
+        await _revoke_refresh_tokens(session, user_id=row.user_id, family_id=row.family_id, now=now)
         await session.commit()
         raise UnauthorizedError(
             "Sesi tidak lagi valid. Silakan login kembali.",
@@ -407,9 +403,7 @@ async def logout(session: AsyncSession, *, raw_refresh_token: str) -> None:
     )
     if row is None:
         return
-    await _revoke_refresh_tokens(
-        session, user_id=row.user_id, family_id=row.family_id, now=now
-    )
+    await _revoke_refresh_tokens(session, user_id=row.user_id, family_id=row.family_id, now=now)
     await session.commit()
 
 
@@ -418,13 +412,9 @@ async def logout(session: AsyncSession, *, raw_refresh_token: str) -> None:
 # --------------------------------------------------------------------------- #
 
 
-async def verify_email(
-    session: AsyncSession, *, raw_token: str
-) -> User:
+async def verify_email(session: AsyncSession, *, raw_token: str) -> User:
     now = datetime.now(UTC)
-    token = await _consume_token(
-        session, raw_token, AuthTokenPurpose.EMAIL_VERIFICATION, now=now
-    )
+    token = await _consume_token(session, raw_token, AuthTokenPurpose.EMAIL_VERIFICATION, now=now)
     user = await session.get(User, token.user_id)
     if user is None:
         raise InvalidTokenError()
@@ -496,9 +486,7 @@ async def reset_password(
     new_password: str,
 ) -> User:
     now = datetime.now(UTC)
-    token = await _consume_token(
-        session, raw_token, AuthTokenPurpose.PASSWORD_RESET, now=now
-    )
+    token = await _consume_token(session, raw_token, AuthTokenPurpose.PASSWORD_RESET, now=now)
     user = await session.get(User, token.user_id)
     if user is None:
         raise InvalidTokenError()
