@@ -1,0 +1,59 @@
+{
+  "companies": [
+    {
+      "key": "pro_company",
+      "name": "PT Nusantara Logistik",
+      "email": "corp@nusantara.example.com",
+      "phone": "+62-361-5550101",
+      "address": "Jl. Sunset Road No. 88, Kuta, Bali",
+      "plan_code": "pro",
+      "offices": [
+        {
+          "code": "HQ",
+          "name": "Kantor Pusat Denpasar",
+          "city": "Denpasar",
+          "address": "Jl. Sunset Road No. 88, Denpasar",
+          "is_primary": true
+        },
+        {
+          "code": "JKT",
+          "name": "Kantor Cabang Jakarta",
+          "city": "Jakarta Selatan",
+          "address": "Jl. Jend. Sudirman Kav. 52, Jakarta Selatan",
+          "is_primary": false
+        },
+        {
+          "code": "SBY",
+          "name": "Kantor Cabang Surabaya",
+          "city": "Surabaya",
+          "address": "Jl. Basuki Rahmat No. 120, Surabaya",
+          "is_primary": false
+        }
+      ],
+      "extra_categories": [
+        {
+          "name": "Perangkat Jaringan",
+          "description": "Router, switch, access point, dan firewall kantor"
+        }
+      ]
+    },
+    {
+      "key": "free_company",
+      "name": "CV Sinar Mandiri",
+      "email": "corp@sinarmandiri.example.com",
+      "phone": "+62-22-5550202",
+      "address": "Jl. Asia Afrika No. 45, Bandung",
+      "plan_code": "free",
+      "offices": [
+        {
+          "code": "MAIN",
+          "name": "Kantor Pusat Bandung",
+          "city": "Bandung",
+          "address": "Jl. Asia Afrika No. 45, Bandung",
+          "is_primary": true
+        }
+      ],
+      "extra_categories": []
+    }
+  ]
+}
