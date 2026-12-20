@@ -1,6 +1,7 @@
 # Tasks
 
 > **Jadwal Paralel (4 Developer + Schema-First)**:
+>
 > - **Wave 2 · Phase 0 (Schema-First Freeze)**: Task `1.1`–`1.2` (migrasi `0007`, ORM `Asset`/`AssetPhoto`/`AssetActivityLog`, RLS, indexes), Pydantic schemas + typed router skeletons `/api/v1/assets/*`, & `packages/api-client` codegen.
 > - **Part A1 (Wave 2 — Dev 1)**: Task `2.1`–`2.4` dan `4.1` bagian `AC-02`/kuota/upload (Backend Core Assets + MinIO + Activity Logs).
 > - **Part A2 (Wave 2 — Dev 4)**: Task `3.1`–`3.3` dan unit test validasi Zod (Mobile Asset List, Add/Edit Form, Asset Detail + QR preview/share).
@@ -30,4 +31,4 @@
 
 - [ ] 4.1 Tulis test pytest untuk `AC-01` (isolasi lookup QR lintas tenant, `[Part B · Dev 3]`), `AC-02` (penolakan kondisi `damaged` jadi `available`), kuota `max_assets`, dan validasi upload file invalid (`[Part A · Dev 1]`)
   - [x] Bagian Part A1: `AC-02`, kuota `max_assets`/Soft Lock, scope kantor, dan upload file invalid
-  - [ ] Bagian Part B: `AC-01` isolasi lookup QR lintas tenant
+  - [x] Bagian Part B: `AC-01` isolasi lookup QR lintas tenant
