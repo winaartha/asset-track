@@ -3,17 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
-import { minTouchTarget, radii } from "@/theme/tokens";
+import { fontSizes, minTouchTarget, radii } from "@/theme/tokens";
 import { useSession } from "@/store/auth";
 import { NotificationBadge } from "./notification-badge";
 
-/**
- * Header bell with the live unread badge.
- *
- * Mounted in the tab header so every primary screen links to the inbox. The
- * badge polls through `useUnreadCount`, whose query key is scoped to the active
- * user and company.
- */
+/** Header bell with the live unread badge; its query key is scoped to user and company. */
 export function NotificationHeaderButton() {
   const session = useSession();
   const { colors } = useTheme();
@@ -46,7 +40,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   icon: {
-    fontSize: 20,
+    fontSize: fontSizes.xl,
     lineHeight: 24,
   },
   badgeAnchor: {

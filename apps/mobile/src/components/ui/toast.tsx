@@ -14,6 +14,7 @@ import type { ToastItem, ToastTone } from "@/lib/toast";
 import { useToastStore } from "@/store/toast";
 import {
   fontFamilies,
+  fontSizes,
   minTouchTarget,
   radii,
   spacing,
@@ -120,10 +121,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
   );
 }
 
-/**
- * Renders the active global toasts above the navigator, respecting the top
- * safe-area inset. Toasts float over content so they never shift layout.
- */
+/** Global toasts above the navigator; they float over content so layout never shifts. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const toasts = useToastStore((state) => state.toasts);
   const dismiss = useToastStore((state) => state.dismiss);
@@ -191,14 +189,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    fontSize: 12,
+    fontSize: fontSizes.sm,
     fontWeight: "700",
     fontFamily: fontFamilies.bodySemi,
     letterSpacing: 0.2,
   },
   message: {
     color: TOAST_TEXT,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     lineHeight: 18,
     fontFamily: fontFamilies.bodyMedium,
@@ -216,7 +214,7 @@ const styles = StyleSheet.create({
   },
   closeLabel: {
     color: TOAST_MUTED,
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

@@ -20,10 +20,7 @@ type Props = {
   footer?: ReactNode;
 };
 
-/**
- * Shared shell for the four `(auth)` screens: safe area, keyboard handling,
- * centered card, and a single-column max width so the web build stays readable.
- */
+/** Shared `(auth)` shell with a max width so the web build stays readable. */
 export function AuthScreen({ title, subtitle, children, footer }: Props) {
   const { colors, isDark } = useTheme();
 

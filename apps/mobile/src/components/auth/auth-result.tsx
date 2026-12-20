@@ -2,7 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, radii, spacing, typography } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
 import { TextLink } from "./text-link";
 
@@ -16,10 +22,7 @@ type Props = {
   tone?: "success" | "info";
 };
 
-/**
- * Terminal state for a flow (registration sent, password changed, ...):
- * confirmation copy plus exactly one Primary CTA and one optional text link.
- */
+/** Flow end state: one Primary CTA and an optional text link. */
 export function AuthResult({
   title,
   message,
@@ -76,7 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconText: {
-    fontSize: 24,
+    fontSize: fontSizes.stat,
     fontWeight: "700",
     fontFamily: fontFamilies.display,
   },

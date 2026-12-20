@@ -9,7 +9,13 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies, minTouchTarget, radii, spacing } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  minTouchTarget,
+  radii,
+  spacing,
+} from "@/theme/tokens";
 
 export type ButtonVariant = "primary" | "danger" | "soft" | "outline" | "ghost";
 export type ButtonSize = "md" | "sm";
@@ -28,11 +34,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Shared button matching the style guide: 44px minimum touch target, 8px
- * radius, six semantic variants (only the ones used by the six UI states are
- * exposed).
- */
+/** Shared button with a 44px touch target and five semantic variants. */
 export function Button({
   label,
   onPress,
@@ -129,11 +131,11 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
   },
   label: {
-    fontSize: 14,
+    fontSize: fontSizes.md,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },
   labelSm: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
   },
 });

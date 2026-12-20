@@ -9,12 +9,7 @@ type Props = {
   border?: string;
 };
 
-/**
- * Compact pill for tier/lifecycle/entity badges (module 04 screens).
- *
- * Colors come from the token badge maps so light/dark and contrast stay
- * consistent; the border defaults to the fill when the map omits one.
- */
+/** Tier/lifecycle badge; the border defaults to the fill when the token map has none. */
 export function Badge({ label, color, bg, border }: Props) {
   return (
     <View style={[styles.badge, { backgroundColor: bg, borderColor: border ?? bg }]}>

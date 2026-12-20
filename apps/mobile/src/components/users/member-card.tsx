@@ -2,7 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
 import type { UserSummary } from "@/lib/api";
-import { radii, spacing, typography, fontFamilies } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 import { Button } from "@/components/ui";
 
 import { RoleBadge } from "./role-badge";
@@ -154,7 +160,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   statusLabel: {
-    fontSize: 11,
+    fontSize: fontSizes.xs,
     lineHeight: 15,
     fontWeight: "700",
     fontFamily: fontFamilies.bodyBold,

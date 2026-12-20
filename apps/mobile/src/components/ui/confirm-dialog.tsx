@@ -18,10 +18,7 @@ type Props = {
   onCancel: () => void;
 };
 
-/**
- * Confirmation dialog required before critical actions (style guide section 7,
- * state 5). Backdrop press and Android back both cancel unless `loading`.
- */
+/** Confirmation before critical actions. Backdrop press and Android back cancel unless `loading`. */
 export function ConfirmDialog({
   visible,
   title,

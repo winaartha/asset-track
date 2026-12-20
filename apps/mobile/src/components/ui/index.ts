@@ -1,10 +1,4 @@
-/**
- * Reusable UI primitives for the six mandatory screen states.
- *
- * See `docs/design/style-guide.html` section 7. All components resolve
- * light/dark colors through `useTheme()` and spacing/typography through
- * `@/theme/tokens`, so later modules should not re-implement these states.
- */
+/** Shared primitives for the six screen states; reuse them instead of re-implementing. */
 
 export { Button, type ButtonSize, type ButtonVariant } from "./button";
 export { ConfirmDialog } from "./confirm-dialog";

@@ -18,14 +18,7 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Checkout Simulator (module 04, task 3.2).
- *
- * The pending invoice is the only thing a real provider would return, so the
- * modal shows its amount/status and lets the owner fire the success or failed
- * callback. Exactly one primary CTA ("Simulasikan Bayar Sukses"); the failure
- * path is an outline button and closing is ghost.
- */
+/** Checkout simulator: shows the pending invoice and fires the success or failed callback. */
 export function CheckoutSimulatorModal({
   visible,
   invoice,

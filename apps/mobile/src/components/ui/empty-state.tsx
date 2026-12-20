@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontSizes, radii, spacing, typography } from "@/theme/tokens";
 import { Button } from "./button";
 
 type Props = {
@@ -15,10 +15,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Empty state: icon, informative title, short explanation and one optional
- * call to action (style guide section 7, state 2).
- */
+/** Empty state: icon, title, short explanation, and one optional action. */
 export function EmptyState({
   title,
   description,
@@ -72,7 +69,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   emoji: {
-    fontSize: 28,
+    fontSize: fontSizes.display,
     lineHeight: 34,
   },
   centered: {

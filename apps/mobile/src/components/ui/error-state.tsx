@@ -14,10 +14,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Error state: friendly message plus a mandatory Retry action, without
- * replacing the whole tab layout (style guide section 7, state 3).
- */
+/** Error state with a mandatory Retry action; it does not replace the tab layout. */
 export function ErrorState({
   title = "Gagal Memuat Data",
   message = "Periksa koneksi internet Anda lalu coba muat ulang.",

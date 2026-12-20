@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { radii, spacing, typography } from "@/theme/tokens";
+import { fontSizes, radii, spacing, typography } from "@/theme/tokens";
 import { Button } from "./button";
 
 export type LockTone = "entitlement" | "permission";
@@ -21,10 +21,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Permission / entitlement lock state (style guide section 7, state 6):
- * explains *why* a feature is locked and offers the next step.
- */
+/** Lock banner: explains why a feature is locked and offers the next step. */
 export function EntitlementLockBanner({
   title,
   message,
@@ -78,7 +75,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   icon: {
-    fontSize: 22,
+    fontSize: fontSizes.h1,
     lineHeight: 28,
   },
   content: {

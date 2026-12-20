@@ -8,12 +8,11 @@ import { NotificationBadge } from "@/components/notifications/notification-badge
 import { useTheme } from "@/hooks/use-theme";
 import { unreadCountValue, useUnreadCount } from "@/hooks/use-unread-count";
 import { useSession } from "@/store/auth";
-import { fontFamilies, radii, spacing } from "@/theme/tokens";
+import { fontFamilies, fontSizes, radii, spacing } from "@/theme/tokens";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 type TabMeta = { label: string; icon: IconName };
 
-/** Slot labels/icons from `docs/design/style-guide.html` section 08. */
 const TAB_META: Record<string, TabMeta> = {
   home: { label: "Home", icon: "home-outline" },
   assets: { label: "Aset", icon: "cube-outline" },
@@ -21,12 +20,7 @@ const TAB_META: Record<string, TabMeta> = {
   more: { label: "Menu", icon: "menu-outline" },
 };
 
-/**
- * Five-slot tab bar: Home, Aset, elevated QR scan FAB, Pinjam, Menu.
- *
- * The QR slot is intentionally not a route inside `(tabs)`: it pushes the
- * full-screen scanner presentation so the tab bar disappears while scanning.
- */
+/** The QR slot is not a route in `(tabs)`: it pushes the full-screen scanner so the tab bar hides. */
 export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useTheme();
   const session = useSession();
@@ -156,7 +150,7 @@ const styles = StyleSheet.create({
     right: -8,
   },
   label: {
-    fontSize: 11,
+    fontSize: fontSizes.xs,
     lineHeight: 14,
   },
   fab: {

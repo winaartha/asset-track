@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { fontFamilies } from "@/theme/tokens";
+import { fontFamilies, fontSizes } from "@/theme/tokens";
 
 type Props = {
   label: string;
@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   label: {
-    fontSize: 13,
+    fontSize: fontSizes.bodySm,
     fontWeight: "600",
     fontFamily: fontFamilies.bodySemi,
   },

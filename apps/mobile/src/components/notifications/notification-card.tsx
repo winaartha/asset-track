@@ -6,7 +6,14 @@ import {
   formatNotificationTime,
   notificationTypeMeta,
 } from "@/lib/notification-display";
-import { fontFamilies, minTouchTarget, radii, spacing, typography } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  minTouchTarget,
+  radii,
+  spacing,
+  typography,
+} from "@/theme/tokens";
 
 type Props = {
   notification: NotificationResponse;
@@ -15,11 +22,7 @@ type Props = {
   markingRead?: boolean;
 };
 
-/**
- * One inbox row: type icon, title, body preview, relative time and a per-item
- * "Tandai dibaca" action. Unread rows get a tinted surface plus a dot so the
- * state is not conveyed by colour alone.
- */
+/** Inbox row. Unread rows get a tinted surface plus a dot, so state is not color alone. */
 export function NotificationCard({
   notification,
   onPress,
@@ -124,7 +127,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   iconGlyph: {
-    fontSize: 18,
+    fontSize: fontSizes.h2,
     lineHeight: 22,
   },
   copy: {
@@ -139,7 +142,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: fontFamilies.bodySemi,
-    fontSize: 14.5,
+    fontSize: fontSizes.label,
     lineHeight: 20,
     fontWeight: "600",
   },
@@ -164,7 +167,7 @@ const styles = StyleSheet.create({
   },
   markLabel: {
     fontFamily: fontFamilies.bodySemi,
-    fontSize: 12.5,
+    fontSize: fontSizes.mono,
     lineHeight: 18,
     fontWeight: "600",
   },

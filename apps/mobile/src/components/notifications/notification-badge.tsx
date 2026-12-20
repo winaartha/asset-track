@@ -2,7 +2,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-na
 
 import { useTheme } from "@/hooks/use-theme";
 import { formatUnreadBadge } from "@/lib/notification-display";
-import { fontFamilies, radii, tabularNums } from "@/theme/tokens";
+import { fontFamilies, fontSizes, radii, tabularNums } from "@/theme/tokens";
 
 type Props = {
   count: number;
@@ -11,12 +11,7 @@ type Props = {
   label?: string;
 };
 
-/**
- * Unread counter pill used by the header bell, the Menu tab and the More row.
- *
- * Renders nothing at zero so callers can place it unconditionally. Counts above
- * 99 are capped by `formatUnreadBadge` to keep the pill narrow.
- */
+/** Unread counter pill. Renders nothing at zero; counts above 99 are capped. */
 export function NotificationBadge({ count, style, label }: Props) {
   const { colors } = useTheme();
   if (!Number.isFinite(count) || count <= 0) return null;
@@ -49,7 +44,7 @@ const styles = StyleSheet.create({
   text: {
     ...tabularNums,
     fontFamily: fontFamilies.bodyBold,
-    fontSize: 10,
+    fontSize: fontSizes.xxs,
     lineHeight: 13,
     fontWeight: "700",
   },

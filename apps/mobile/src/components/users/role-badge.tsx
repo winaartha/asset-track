@@ -8,10 +8,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * RBAC role badge (style guide section 03): one colour per role, from the
- * shared `roleBadge` token map.
- */
+/** Role badge, one color per role from the `roleBadge` token map. */
 export function RoleBadge({ role, style }: Props) {
   const token = roleBadge[role];
 
