@@ -59,6 +59,7 @@ import {
   type ReturnConditionKey,
 } from "@/lib/report-format";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import {
   borrowingStatusBadge,
   fontFamilies,
@@ -102,8 +103,6 @@ export default function ReportsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeExportFormat, setActiveExportFormat] =
     useState<ReportExportFormat | null>(null);
-  const [exportSuccess, setExportSuccess] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
   const [exportForbidden, setExportForbidden] = useState(false);
 
   const role = session?.role ?? "inventory_manager";
@@ -224,15 +223,11 @@ export default function ReportsScreen() {
 
   const handleSelectReport = (nextType: ReportType) => {
     setReportType(nextType);
-    setExportSuccess(null);
-    setExportError(null);
     setExportForbidden(false);
   };
 
   const handleResetFilters = () => {
     setFilters(EMPTY_REPORT_FILTERS);
-    setExportSuccess(null);
-    setExportError(null);
   };
 
   const handleRefresh = async () => {
@@ -250,14 +245,9 @@ export default function ReportsScreen() {
   };
 
   const handleExport = async (format: ReportExportFormat) => {
-    if (!dateValidation.valid) {
-      setExportError("Perbaiki format tanggal filter terlebih dahulu.");
-      return;
-    }
+    if (!dateValidation.valid) return;
 
     setActiveExportFormat(format);
-    setExportSuccess(null);
-    setExportError(null);
     setExportForbidden(false);
 
     try {
@@ -267,7 +257,7 @@ export default function ReportsScreen() {
         filters,
         reportLabel: selectedEntry.label,
       });
-      setExportSuccess(
+      toast.success(
         result.shared
           ? `Laporan ${format.toUpperCase()} siap dibagikan (${result.fileName}).`
           : `Laporan ${format.toUpperCase()} berhasil diunduh (${result.fileName}).`,
@@ -275,14 +265,6 @@ export default function ReportsScreen() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) {
         setExportForbidden(true);
-        setExportError(null);
-      } else {
-        setExportError(
-          getErrorMessage(
-            cause,
-            `Ekspor ${format.toUpperCase()} gagal diproses.`,
-          ),
-        );
       }
     } finally {
       setActiveExportFormat(null);
@@ -426,10 +408,6 @@ export default function ReportsScreen() {
           />
         </View>
 
-        {exportSuccess ? (
-          <FormMessage tone="success" message={exportSuccess} />
-        ) : null}
-        {exportError ? <FormMessage message={exportError} /> : null}
       </View>
 
       {/* Paywall banner for Free Tier export or 403 export */}

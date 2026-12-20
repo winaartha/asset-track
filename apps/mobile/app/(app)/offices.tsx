@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/auth/form-message";
 import {
   Button,
   ConfirmDialog,
@@ -85,8 +84,6 @@ function OfficeManagementScreen({
   const quotaKey = ["offices", companyId, "quota"] as const;
   const [mode, setMode] = useState<OfficeScreenMode>("list");
   const [selectedOfficeId, setSelectedOfficeId] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [deactivationError, setDeactivationError] = useState<string | null>(null);
   const [confirmDeactivation, setConfirmDeactivation] = useState(false);
   const [serverLockCode, setServerLockCode] = useState<"quota" | "soft-lock" | null>(null);
 
@@ -147,10 +144,15 @@ function OfficeManagementScreen({
       };
       return updateOffice(officeId, body);
     },
+    meta: {
+      toast: {
+        success: "Data kantor berhasil disimpan.",
+        error: "Kantor gagal disimpan.",
+      },
+    },
     onSuccess: async (office) => {
       queryClient.setQueryData(officeDetailKey(office.id), office);
       officeForm.reset(officeToForm(office));
-      setFormError(null);
       setServerLockCode(null);
       setSelectedOfficeId(office.id);
       setMode("detail");
@@ -160,7 +162,6 @@ function OfficeManagementScreen({
       }
     },
     onError: (error: unknown) => {
-      setFormError(getErrorMessage(error, "Kantor gagal disimpan."));
       if (error instanceof ApiError && error.code === "OFFICE_QUOTA_EXCEEDED") {
         setServerLockCode("quota");
         void quotaQuery.refetch();
@@ -173,9 +174,14 @@ function OfficeManagementScreen({
 
   const deactivateMutation = useMutation({
     mutationFn: deactivateOffice,
+    meta: {
+      toast: {
+        success: "Kantor berhasil dinonaktifkan.",
+        error: "Kantor gagal dinonaktifkan.",
+      },
+    },
     onSuccess: async () => {
       setConfirmDeactivation(false);
-      setDeactivationError(null);
       setMode("list");
       setSelectedOfficeId(null);
       await queryClient.invalidateQueries({ queryKey: officesKey });
@@ -183,8 +189,8 @@ function OfficeManagementScreen({
         await queryClient.invalidateQueries({ queryKey: quotaKey });
       }
     },
-    onError: (error: unknown) => {
-      setDeactivationError(getErrorMessage(error, "Kantor gagal dinonaktifkan."));
+    onError: () => {
+      setConfirmDeactivation(false);
     },
   });
 
@@ -214,20 +220,17 @@ function OfficeManagementScreen({
   const beginCreate = () => {
     setSelectedOfficeId(null);
     setServerLockCode(null);
-    setFormError(null);
     officeForm.reset(EMPTY_OFFICE);
     setMode("create");
   };
 
   const openOfficeDetail = (officeId: string) => {
     setSelectedOfficeId(officeId);
-    setDeactivationError(null);
     setMode("detail");
   };
 
   const beginEdit = (office: OfficeResponse) => {
     officeForm.reset(officeToForm(office));
-    setFormError(null);
     setMode("edit");
   };
 
@@ -324,7 +327,7 @@ function OfficeManagementScreen({
                   ? "Pembuatan Kantor Terkunci"
                   : "Kuota Kantor Penuh"
               }
-              message={serverLockCode ? formError ?? quotaLockMessage : quotaLockMessage}
+              message={quotaLockMessage}
               actionLabel="Upgrade Paket"
               onAction={() => router.push("/(app)/subscription")}
             />
@@ -434,7 +437,6 @@ function OfficeManagementScreen({
             variant="outline"
             size="sm"
             onPress={() => {
-              setDeactivationError(null);
               setMode("list");
             }}
           />
@@ -475,19 +477,13 @@ function OfficeManagementScreen({
                 <Button
                   label="Nonaktifkan Kantor"
                   variant="danger"
-                  onPress={() => {
-                    setDeactivationError(null);
-                    setConfirmDeactivation(true);
-                  }}
+                  onPress={() => setConfirmDeactivation(true)}
                   loading={deactivateMutation.isPending}
                   disabled={deactivateMutation.isPending}
                   fullWidth
                 />
               ) : null}
             </View>
-          ) : null}
-          {deactivationError && !confirmDeactivation ? (
-            <FormMessage message={deactivationError} />
           ) : null}
         </>
       );
@@ -639,8 +635,6 @@ function OfficeManagementScreen({
               )}
             />
 
-            {formError && serverLockCode === null ? <FormMessage message={formError} /> : null}
-
             {(editing || !createBlocked) ? (
               <Button
                 label={editing ? "Simpan Perubahan" : "Simpan Kantor"}
@@ -673,17 +667,13 @@ function OfficeManagementScreen({
       <ConfirmDialog
         visible={confirmDeactivation}
         title="Nonaktifkan kantor?"
-        message={
-          deactivationError ??
-          "Kantor tidak dapat dinonaktifkan jika masih menjadi kantor utama atau memiliki user, aset, maupun pinjaman aktif."
-        }
+        message="Kantor tidak dapat dinonaktifkan jika masih menjadi kantor utama atau memiliki user, aset, maupun pinjaman aktif."
         confirmLabel="Ya, Nonaktifkan"
         destructive
         loading={deactivateMutation.isPending}
         onCancel={() => {
           if (!deactivateMutation.isPending) {
             setConfirmDeactivation(false);
-            setDeactivationError(null);
           }
         }}
         onConfirm={() => {

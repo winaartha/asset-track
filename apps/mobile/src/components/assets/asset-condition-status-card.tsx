@@ -25,8 +25,6 @@ type Props = {
   detail: AssetDetailResponse;
   role: Role;
   busy: boolean;
-  feedbackError?: string | null;
-  feedbackSuccess?: string | null;
   onRequestUpdate: (request: {
     body: AssetUpdateRequest;
     currentStatus: AssetStatusValue;
@@ -45,8 +43,6 @@ export function AssetConditionStatusCard({
   detail,
   role,
   busy,
-  feedbackError,
-  feedbackSuccess,
   onRequestUpdate,
 }: Props) {
   const { colors } = useTheme();
@@ -163,10 +159,6 @@ export function AssetConditionStatusCard({
       ) : null}
 
       {localError ? <FormMessage message={localError} /> : null}
-      {feedbackError ? <FormMessage message={feedbackError} /> : null}
-      {feedbackSuccess ? (
-        <FormMessage tone="success" message={feedbackSuccess} />
-      ) : null}
 
       <Button
         label="Simpan Kondisi & Status"

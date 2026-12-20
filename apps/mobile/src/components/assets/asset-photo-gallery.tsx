@@ -24,6 +24,7 @@ import {
 } from "@/lib/asset-form";
 import { assetDetailErrorText } from "@/lib/asset-detail";
 import { getErrorMessage } from "@/lib/error-message";
+import { toast } from "@/store/toast";
 import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type Props = {
@@ -76,7 +77,6 @@ export function AssetPhotoGallery({
     null,
   );
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const orderedPhotos = [...photos].sort(
     (left, right) =>
@@ -129,7 +129,6 @@ export function AssetPhotoGallery({
 
     setUploading(true);
     setPhotoError(null);
-    setSuccessMessage(null);
 
     let uploaded = 0;
     let lastError: unknown = null;
@@ -145,12 +144,15 @@ export function AssetPhotoGallery({
       }
 
       if (lastError) {
-        setPhotoError(photoActionError(lastError, "Sebagian foto gagal diunggah."));
-      } else if (validationError) {
-        setPhotoError(validationError);
+        toast.error(
+          photoActionError(lastError, "Sebagian foto gagal diunggah."),
+        );
       }
       if (uploaded > 0) {
-        setSuccessMessage(`${uploaded} foto berhasil diunggah.`);
+        toast.success(`${uploaded} foto berhasil diunggah.`);
+      }
+      if (validationError) {
+        setPhotoError(validationError);
       }
     } finally {
       setUploading(false);
@@ -160,7 +162,6 @@ export function AssetPhotoGallery({
   const pickPhotos = async (source: PhotoPickSource): Promise<void> => {
     if (locked || busy) return;
     setPhotoError(null);
-    setSuccessMessage(null);
 
     if (limitReached) {
       setPhotoError(
@@ -213,15 +214,14 @@ export function AssetPhotoGallery({
     const photoId = confirmDelete.id;
     setDeletingId(photoId);
     setPhotoError(null);
-    setSuccessMessage(null);
 
     try {
       await deleteMutation.mutateAsync(photoId);
       setConfirmDelete(null);
-      setSuccessMessage("Foto berhasil dihapus.");
+      toast.success("Foto berhasil dihapus.");
     } catch (error) {
       setConfirmDelete(null);
-      setPhotoError(photoActionError(error, "Foto gagal dihapus."));
+      toast.error(photoActionError(error, "Foto gagal dihapus."));
     } finally {
       setDeletingId(null);
     }
@@ -261,9 +261,6 @@ export function AssetPhotoGallery({
       ) : null}
 
       {photoError ? <FormMessage message={photoError} /> : null}
-      {successMessage ? (
-        <FormMessage tone="success" message={successMessage} />
-      ) : null}
 
       {orderedPhotos.length === 0 ? (
         <EmptyState

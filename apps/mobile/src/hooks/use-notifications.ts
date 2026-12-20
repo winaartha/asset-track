@@ -57,6 +57,12 @@ export function useMarkNotificationRead() {
 
   return useMutation({
     mutationFn: (notificationId: string) => markNotificationRead(notificationId),
+    meta: {
+      toast: {
+        success: "Notifikasi ditandai sudah dibaca.",
+        error: "Notifikasi gagal ditandai sudah dibaca.",
+      },
+    },
     onSuccess: (updated) => {
       queryClient.setQueriesData<NotificationPages>(
         { queryKey: notificationsListRootKey },
@@ -82,6 +88,12 @@ export function useMarkAllNotificationsRead() {
 
   return useMutation({
     mutationFn: () => markAllNotificationsRead(),
+    meta: {
+      toast: {
+        success: "Semua notifikasi ditandai sudah dibaca.",
+        error: "Notifikasi gagal ditandai sudah dibaca.",
+      },
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: notificationsRootKey });
     },

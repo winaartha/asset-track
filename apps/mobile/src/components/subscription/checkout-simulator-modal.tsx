@@ -13,7 +13,6 @@ type Props = {
   planName: string;
   /** A callback simulation is in flight: both outcomes are disabled. */
   loading: boolean;
-  error: string | null;
   onSimulateSuccess: () => void;
   onSimulateFailure: () => void;
   onClose: () => void;
@@ -32,7 +31,6 @@ export function CheckoutSimulatorModal({
   invoice,
   planName,
   loading,
-  error,
   onSimulateSuccess,
   onSimulateFailure,
   onClose,
@@ -85,16 +83,6 @@ export function CheckoutSimulatorModal({
                 </Text>
               ) : null}
             </View>
-
-            {error ? (
-              <Text
-                accessibilityRole="alert"
-                accessibilityLiveRegion="assertive"
-                style={[typography.bodySm, { color: colors.danger }]}
-              >
-                {error}
-              </Text>
-            ) : null}
 
             <View style={styles.actions}>
               <Button

@@ -5,13 +5,13 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
 import { registerCompany } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { registerSchema, type RegisterFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 
 export default function RegisterScreen() {
   const {
@@ -31,12 +31,9 @@ export default function RegisterScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-
     try {
       await registerCompany({
         name: values.name.trim(),
@@ -47,8 +44,9 @@ export default function RegisterScreen() {
         office_code: values.office_code.trim().toUpperCase(),
       });
       setRegisteredEmail(values.email.trim());
+      toast.success("Perusahaan berhasil didaftarkan. Cek email untuk verifikasi.");
     } catch (error) {
-      setFormError(getErrorMessage(error, "Registrasi gagal. Silakan coba lagi."));
+      toast.error(getErrorMessage(error, "Registrasi gagal. Silakan coba lagi."));
     }
   });
 
@@ -188,8 +186,6 @@ export default function RegisterScreen() {
           />
         )}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       <Button
         label="Daftar"

@@ -62,14 +62,10 @@ export default function PlansScreen() {
   const [formPlan, setFormPlan] = useState<PlanResponse | null>(null);
   const [errors, setErrors] = useState<PlanFormErrors>({});
   const [confirmSave, setConfirmSave] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const plans = plansQuery.data ?? [];
 
   const startEdit = (plan: PlanResponse) => {
-    setActionError(null);
-    setSuccessMessage(null);
     setErrors({});
     setFormPlan(plan);
     setForm(planToForm(plan));
@@ -101,18 +97,15 @@ export default function PlansScreen() {
 
   const save = () => {
     if (!form || !formPlan) return;
-    setActionError(null);
     updatePlan.mutate(
       { planId: formPlan.id, body: buildPlanUpdatePayload(form) },
       {
-        onSuccess: (updated) => {
+        onSuccess: () => {
           setConfirmSave(false);
-          setSuccessMessage(`Konfigurasi paket ${updated.name} berhasil diperbarui.`);
           cancelEdit();
         },
-        onError: (error) => {
+        onError: () => {
           setConfirmSave(false);
-          setActionError(getErrorMessage(error, "Konfigurasi paket gagal disimpan."));
         },
       },
     );
@@ -218,12 +211,6 @@ export default function PlansScreen() {
           />
         ))}
 
-        {actionError ? (
-          <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.danger }]}>
-            {actionError}
-          </Text>
-        ) : null}
-
         <View style={styles.actions}>
           <Button
             label="Simpan Perubahan"
@@ -257,20 +244,6 @@ export default function PlansScreen() {
   } else {
     content = (
       <>
-        {actionError ? (
-          <Text accessibilityRole="alert" style={[typography.bodySm, { color: colors.danger }]}>
-            {actionError}
-          </Text>
-        ) : null}
-        {successMessage ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[typography.bodySm, { color: colors.success }]}
-          >
-            {successMessage}
-          </Text>
-        ) : null}
-
         {plans.map((plan) => {
           const tier = tierBadge(plan.code);
           return (

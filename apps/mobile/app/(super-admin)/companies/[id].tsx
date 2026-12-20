@@ -43,6 +43,7 @@ import {
   type PlanCode,
   type SubscriptionOverrideStatus,
 } from "@/lib/super-admin-format";
+import { toast } from "@/store/toast";
 import { radii, spacing, tabularNums, typography } from "@/theme/tokens";
 
 type SoftLockChoice = "keep" | "on" | "off";
@@ -77,8 +78,6 @@ export default function CompanyDetailScreen() {
   const simulateMutation = useSimulateBilling(companyId);
 
   const [confirm, setConfirm] = useState<ConfirmState>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [planCode, setPlanCode] = useState<PlanCode | null>(null);
   const [subscriptionStatus, setSubscriptionStatus] =
@@ -91,11 +90,6 @@ export default function CompanyDetailScreen() {
   const detail = detailQuery.data;
   const busy = statusMutation.isPending || overrideMutation.isPending || simulateMutation.isPending;
 
-  const resetMessages = () => {
-    setActionError(null);
-    setSuccessMessage(null);
-  };
-
   const resetOverrideForm = () => {
     setPlanCode(null);
     setSubscriptionStatus(null);
@@ -105,21 +99,13 @@ export default function CompanyDetailScreen() {
 
   const handleConfirm = () => {
     if (!confirm) return;
-    resetMessages();
 
     if (confirm.kind === "status") {
       statusMutation.mutate(
         { companyId: companyId ?? "", body: { status: confirm.nextStatus } },
         {
-          onSuccess: () => {
-            setConfirm(null);
-            setSuccessMessage(
-              confirm.nextStatus === "suspended"
-                ? "Perusahaan ditangguhkan. Seluruh permintaan tenant kini ditolak."
-                : "Perusahaan diaktifkan kembali.",
-            );
-          },
-          onError: (error) => setActionError(getErrorMessage(error, "Status perusahaan gagal diubah.")),
+          onSuccess: () => setConfirm(null),
+          onError: () => setConfirm(null),
         },
       );
       return;
@@ -130,9 +116,8 @@ export default function CompanyDetailScreen() {
         onSuccess: () => {
           setConfirm(null);
           resetOverrideForm();
-          setSuccessMessage("Override langganan berhasil disimpan.");
         },
-        onError: (error) => setActionError(getErrorMessage(error, "Override langganan gagal disimpan.")),
+        onError: () => setConfirm(null),
       });
       return;
     }
@@ -140,19 +125,13 @@ export default function CompanyDetailScreen() {
     simulateMutation.mutate(
       { action: confirm.action, grace_days_offset: 0 },
       {
-        onSuccess: () => {
-          setConfirm(null);
-          setSuccessMessage(
-            `Simulasi "${describeSimulation(confirm.action)}" berhasil dijalankan.`,
-          );
-        },
-        onError: (error) => setActionError(getErrorMessage(error, "Simulasi billing gagal dijalankan.")),
+        onSuccess: () => setConfirm(null),
+        onError: () => setConfirm(null),
       },
     );
   };
 
   const beginOverride = () => {
-    resetMessages();
     const payload = buildOverridePayload({
       plan_code: planCode,
       status: subscriptionStatus,
@@ -161,7 +140,7 @@ export default function CompanyDetailScreen() {
     });
 
     if (Object.keys(payload).length === 0) {
-      setActionError("Pilih minimal satu perubahan sebelum menyimpan override.");
+      toast.info("Pilih minimal satu perubahan sebelum menyimpan override.");
       return;
     }
     setConfirm({ kind: "override", payload });
@@ -294,9 +273,6 @@ export default function CompanyDetailScreen() {
           />
         ) : null}
 
-        {actionError ? <Message tone="danger">{actionError}</Message> : null}
-        {successMessage ? <Message tone="success">{successMessage}</Message> : null}
-
         <View
           style={[
             styles.card,
@@ -394,7 +370,6 @@ export default function CompanyDetailScreen() {
           <Button
             label="Jalankan Simulasi"
             onPress={() => {
-              resetMessages();
               setConfirm({ kind: "simulate", action: simulationAction });
             }}
             variant="soft"
@@ -474,24 +449,6 @@ export default function CompanyDetailScreen() {
   );
 }
 
-function Message({ tone, children }: { tone: "danger" | "success"; children: string }) {
-  const { colors } = useTheme();
-  const tones =
-    tone === "danger"
-      ? { fg: colors.danger, bg: colors.dangerBg, border: colors.dangerBorder }
-      : { fg: colors.success, bg: colors.successBg, border: colors.successBorder };
-
-  return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={[styles.message, { backgroundColor: tones.bg, borderColor: tones.border }]}
-    >
-      <Text style={[typography.bodySm, { color: tones.fg }]}>{children}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
@@ -520,11 +477,6 @@ const styles = StyleSheet.create({
   },
   quotaList: {
     gap: spacing.md,
-  },
-  message: {
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    padding: spacing.md,
   },
   invoiceRow: {
     flexDirection: "row",

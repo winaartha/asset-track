@@ -5,12 +5,12 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
 import { requestPasswordReset } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { forgotPasswordSchema, type ForgotPasswordFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 
 export default function ForgotPasswordScreen() {
   const {
@@ -23,17 +23,15 @@ export default function ForgotPasswordScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [requestedEmail, setRequestedEmail] = useState<string | null>(null);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-
     try {
       await requestPasswordReset(values.email.trim());
       setRequestedEmail(values.email.trim());
+      toast.success("Permintaan reset kata sandi berhasil dikirim.");
     } catch (error) {
-      setFormError(getErrorMessage(error, "Permintaan reset gagal. Silakan coba lagi."));
+      toast.error(getErrorMessage(error, "Permintaan reset gagal. Silakan coba lagi."));
     }
   });
 
@@ -81,8 +79,6 @@ export default function ForgotPasswordScreen() {
           />
         )}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       <Button
         label="Kirim Tautan Reset"

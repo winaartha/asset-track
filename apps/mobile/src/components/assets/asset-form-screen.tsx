@@ -81,6 +81,7 @@ import {
   type AssetFormValues,
 } from "@/lib/validation/asset";
 import { useSession } from "@/store/auth";
+import { toast } from "@/store/toast";
 import { radii, spacing, typography } from "@/theme/tokens";
 
 type PickedPhoto = {
@@ -301,7 +302,6 @@ function AssetForm({
   const [pickedPhotos, setPickedPhotos] = useState<PickedPhoto[]>([]);
   const [removedPhotoIds, setRemovedPhotoIds] = useState<string[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [quotaBanner, setQuotaBanner] = useState<{
     title: string;
     message: string;
@@ -469,16 +469,28 @@ function AssetForm({
     void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
   };
 
-  const finish = (assetId: string) => {
+  const finish = (
+    assetId: string,
+    successMessage = editing
+      ? "Aset berhasil diperbarui."
+      : "Aset berhasil dibuat.",
+  ) => {
+    toast.success(successMessage);
     invalidateAssetCaches(assetId);
     router.replace("/(app)/(tabs)/assets");
   };
 
   const handleAssetError = (error: unknown) => {
+    const fallback = editing
+      ? "Aset gagal diperbarui."
+      : "Aset gagal disimpan.";
+    const errorMessage = getErrorMessage(error, fallback);
+
     if (error instanceof ApiError) {
       const banner = assetWriteErrorBanner(error);
       if (banner) {
         setQuotaBanner(banner);
+        toast.error(errorMessage);
         return;
       }
 
@@ -496,21 +508,21 @@ function AssetForm({
               });
             }
           }
+          toast.error(errorMessage);
           return;
         }
       }
 
       const field = assetErrorField(error.code);
       if (field) {
-        if (field === "home_office_id" && !canChooseOffice) {
-          setSubmitError(error.message);
-          return;
+        if (field !== "home_office_id" || canChooseOffice) {
+          setError(field, { type: "server", message: error.message });
         }
-        setError(field, { type: "server", message: error.message });
+        toast.error(errorMessage);
         return;
       }
     }
-    setSubmitError(getErrorMessage(error, "Aset gagal disimpan."));
+    toast.error(errorMessage);
   };
 
   const addPickedAssets = (assets: ImagePicker.ImagePickerAsset[]) => {
@@ -659,7 +671,7 @@ function AssetForm({
         uploadResult.failed.length === 0
       ) {
         setRecovery(null);
-        finish(recovery.assetId);
+        finish(recovery.assetId, "Perubahan foto aset berhasil disimpan.");
         return;
       }
 
@@ -673,6 +685,7 @@ function AssetForm({
           [deleteResult.message, uploadResult.message].filter(Boolean).join(" "),
         ),
       });
+      toast.error("Sebagian foto masih gagal diproses.");
     } finally {
       submittingRef.current = false;
       setBusy(false);
@@ -682,7 +695,6 @@ function AssetForm({
   const persistAsset = async (values: AssetFormValues) => {
     if (submittingRef.current || recovery || createLocked) return;
     submittingRef.current = true;
-    setSubmitError(null);
     setQuotaBanner(null);
     setPhotoError(null);
     setBusy(true);
@@ -699,16 +711,18 @@ function AssetForm({
           return;
         }
 
+        const partialMessage = recoveryMessage(
+          uploadResult.failed.length,
+          0,
+          uploadResult.message,
+        );
         setRecovery({
           assetId: asset.id,
           failedUploads: uploadResult.failed,
           failedDeletes: [],
-          message: recoveryMessage(
-            uploadResult.failed.length,
-            0,
-            uploadResult.message,
-          ),
+          message: partialMessage,
         });
+        toast.error("Data aset sudah tersimpan, tetapi sebagian foto gagal diproses.");
         setPickedPhotos([]);
         return;
       }
@@ -738,16 +752,18 @@ function AssetForm({
         return;
       }
 
+      const partialMessage = recoveryMessage(
+        uploadResult.failed.length,
+        deleteResult.failed.length,
+        [deleteResult.message, uploadResult.message].filter(Boolean).join(" "),
+      );
       setRecovery({
         assetId: asset.id,
         failedUploads: uploadResult.failed,
         failedDeletes: deleteResult.failed,
-        message: recoveryMessage(
-          uploadResult.failed.length,
-          deleteResult.failed.length,
-          [deleteResult.message, uploadResult.message].filter(Boolean).join(" "),
-        ),
+        message: partialMessage,
       });
+      toast.error("Data aset sudah tersimpan, tetapi sebagian foto gagal diproses.");
       setPickedPhotos([]);
     } catch (error) {
       handleAssetError(error);
@@ -759,7 +775,6 @@ function AssetForm({
 
   const submitForm = handleSubmit((values) => {
     if (submittingRef.current || recovery || createLocked) return;
-    setSubmitError(null);
     setQuotaBanner(null);
     setPhotoError(null);
 
@@ -997,8 +1012,6 @@ function AssetForm({
             onAction={() => router.push("/(app)/subscription")}
           />
         ) : null}
-
-        {submitError ? <FormMessage message={submitError} /> : null}
 
         <View
           style={[

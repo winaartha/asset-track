@@ -5,13 +5,13 @@ import { Controller, useForm } from "react-hook-form";
 
 import { AuthResult } from "@/components/auth/auth-result";
 import { AuthScreen } from "@/components/auth/auth-screen";
-import { FormMessage } from "@/components/auth/form-message";
 import { PasswordField } from "@/components/auth/password-field";
 import { TextLink } from "@/components/auth/text-link";
 import { Button, TextField } from "@/components/ui";
 import { resetPassword } from "@/lib/auth-service";
 import { getErrorMessage } from "@/lib/error-message";
 import { resetPasswordSchema, type ResetPasswordFormValues } from "@/lib/validation/auth";
+import { toast } from "@/store/toast";
 
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -36,20 +36,18 @@ export default function ResetPasswordScreen() {
     mode: "onTouched",
   });
 
-  const [formError, setFormError] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
-
     try {
       await resetPassword({
         token: values.token.trim(),
         new_password: values.password,
       });
       setCompleted(true);
+      toast.success("Kata sandi berhasil diatur ulang. Silakan masuk.");
     } catch (error) {
-      setFormError(getErrorMessage(error, "Reset kata sandi gagal. Silakan coba lagi."));
+      toast.error(getErrorMessage(error, "Reset kata sandi gagal. Silakan coba lagi."));
     }
   });
 
@@ -134,8 +132,6 @@ export default function ResetPasswordScreen() {
           />
         )}
       />
-
-      {formError ? <FormMessage message={formError} /> : null}
 
       <Button
         label="Simpan Kata Sandi Baru"
