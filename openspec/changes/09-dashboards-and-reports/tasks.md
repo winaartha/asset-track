@@ -13,7 +13,7 @@
 
 ## 2. Mobile Dashboard & Reports Screens (`apps/mobile`)
 
-- [ ] 2.1 Bangun layar Dashboard pada tab Home `(app)/(tabs)` mengikuti wireframe `docs/design/style-guide.html` Bagian 08 (Office Dashboard & Company Dashboard switcher sesuai role, badge role aktif, kartu KPI `tabular-nums`, kartu permintaan pinjaman butuh persetujuan dengan badge `Pending`, ringkasan nilai buku, grafik/bar distribusi kantor, Quota Meter Card, serta `LoadingState`/`ErrorState`)
+- [x] 2.1 Bangun layar Dashboard pada tab Home `(app)/(tabs)` mengikuti wireframe `docs/design/style-guide.html` Bagian 08 (Office Dashboard & Company Dashboard switcher sesuai role, badge role aktif, kartu KPI `tabular-nums`, kartu permintaan pinjaman butuh persetujuan dengan badge `Pending`, ringkasan nilai buku, grafik/bar distribusi kantor, Quota Meter Card, serta `LoadingState`/`ErrorState`)
 - [ ] 2.2 Bangun layar Reports di Menu/More (pemilih 10 jenis laporan, filter parameter, preview tabel/kartu dengan `tabular-nums` dan disclaimer penyusutan, tombol Export CSV & PDF menggunakan `expo-file-system` + `expo-sharing`, `EntitlementLockBanner` untuk Free Tier, serta `LoadingState`/`EmptyState`/`ErrorState` dari `@/components/ui`)
 
 ## 3. Verification & Testing
