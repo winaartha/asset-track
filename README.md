@@ -43,10 +43,10 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
   1. [`01-platform-foundation`](openspec/changes/archive/2026-12-05-01-platform-foundation/proposal.md) *(archived)* — Monorepo, Docker Compose, FastAPI core, PostgreSQL RLS, Expo base
   2. [`02-auth-and-rbac`](openspec/changes/archive/2026-12-14-02-auth-and-rbac/proposal.md) *(archived)* — Autentikasi JWT/Refresh, verifikasi/reset email, RBAC, undangan user
   3. [`03-notifications-center`](openspec/changes/archive/2026-12-16-03-notifications-center/proposal.md) *(archived)* — In-App & Email Notification Dispatcher
-  4. [`04-subscription-billing-and-super-admin`](openspec/changes/04-subscription-billing-and-super-admin/proposal.md) — Entitlement Guard, 3 tier paket, Billing Simulator, Soft Lock, Super Admin
+  4. [`04-subscription-billing-and-super-admin`](openspec/changes/archive/2026-12-20-04-subscription-billing-and-super-admin/proposal.md) *(archived)* — Entitlement Guard, 3 tier paket, Billing Simulator, Soft Lock, Super Admin
   5. [`05-organization-and-offices`](openspec/changes/archive/2026-12-16-05-organization-and-offices/proposal.md) *(archived)* — Profil perusahaan, kategori aset dinamis, manajemen kantor
-  6. [`06-asset-management-and-qr`](openspec/changes/06-asset-management-and-qr/proposal.md) — CRUD aset, foto S3/MinIO, kondisi vs status, activity log, QR scanner
-  7. [`07-asset-depreciation`](openspec/changes/07-asset-depreciation/proposal.md) — Kalkulator penyusutan Straight-Line pro-rata harian dinamis
+  6. [`06-asset-management-and-qr`](openspec/changes/archive/2026-12-20-06-asset-management-and-qr/proposal.md) *(archived)* — CRUD aset, foto S3/MinIO, kondisi vs status, activity log, QR scanner
+  7. [`07-asset-depreciation`](openspec/changes/archive/2026-12-20-07-asset-depreciation/proposal.md) *(archived)* — Kalkulator penyusutan Straight-Line pro-rata harian dinamis
   8. [`08-inter-office-borrowing`](openspec/changes/08-inter-office-borrowing/proposal.md) — Peminjaman multi-aset antarkantor, resolusi konflik, dan pengembalian
   9. [`09-dashboards-and-reports`](openspec/changes/09-dashboards-and-reports/proposal.md) — Office/Company Dashboard dan 10 laporan (Export CSV & PDF)
 

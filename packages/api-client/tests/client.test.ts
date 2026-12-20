@@ -637,3 +637,76 @@ test("assets, depreciation, and super-admin helpers hit the expected routes", as
     ],
   );
 });
+
+test("the generated declaration includes Wave 3 borrowings, dashboard, and reports endpoints", () => {
+  const schema = readFileSync(new URL("../src/generated/schema.d.ts", import.meta.url), "utf8");
+
+  for (const path of [
+    "/api/v1/borrowings",
+    "/api/v1/borrowings/run-lifecycle",
+    "/api/v1/borrowings/{borrowing_id}",
+    "/api/v1/borrowings/{borrowing_id}/approve",
+    "/api/v1/borrowings/{borrowing_id}/reject",
+    "/api/v1/borrowings/{borrowing_id}/cancel",
+    "/api/v1/borrowings/{borrowing_id}/mark-ready",
+    "/api/v1/borrowings/{borrowing_id}/confirm-receive",
+    "/api/v1/borrowings/{borrowing_id}/request-extension",
+    "/api/v1/borrowings/{borrowing_id}/approve-extension",
+    "/api/v1/borrowings/{borrowing_id}/request-return",
+    "/api/v1/borrowings/{borrowing_id}/confirm-return",
+    "/api/v1/dashboard/office",
+    "/api/v1/dashboard/company",
+    "/api/v1/reports/{report_type}",
+  ]) {
+    assert.match(schema, new RegExp(`"${path}"`));
+  }
+
+  assert.match(schema, /BorrowingDetailResponse: \{/);
+  assert.match(schema, /OfficeDashboardResponse: \{/);
+  assert.match(schema, /CompanyDashboardResponse: \{/);
+  assert.match(schema, /ReportPreviewResponse: \{/);
+});
+
+test("borrowings, dashboard, and reports helpers hit the expected routes", async () => {
+  const calls: Array<{ method: string; path: string; body?: unknown; options?: unknown }> = [];
+  const http = {
+    async get<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "GET", path, options });
+      return {} as T;
+    },
+    async post<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "POST", path, body, options });
+      return {} as T;
+    },
+    async patch<T>(path: string, body?: unknown, options?: unknown): Promise<T> {
+      calls.push({ method: "PATCH", path, body, options });
+      return {} as T;
+    },
+    async delete<T>(path: string, options?: unknown): Promise<T> {
+      calls.push({ method: "DELETE", path, options });
+      return {} as T;
+    },
+  };
+
+  const api = createApiClient(http);
+  await api.borrowings.list({ direction: "incoming", limit: 20, offset: 0 });
+  await api.borrowings.approve("req-1", { notes: "OK" });
+  await api.borrowings.confirmReturn("req-1", {
+    items: [{ borrowing_item_id: "item-1", condition: "good" }],
+  });
+  await api.dashboard.office({ office_id: "office-1" });
+  await api.dashboard.company();
+  await api.reports.preview("depreciation", { office_id: "office-1" });
+
+  assert.deepEqual(
+    calls.map((c) => [c.method, c.path]),
+    [
+      ["GET", "/borrowings"],
+      ["POST", "/borrowings/req-1/approve"],
+      ["POST", "/borrowings/req-1/confirm-return"],
+      ["GET", "/dashboard/office"],
+      ["GET", "/dashboard/company"],
+      ["GET", "/reports/depreciation"],
+    ],
+  );
+});

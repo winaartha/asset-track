@@ -833,6 +833,333 @@ class AssetActivityLog(TenantModel):
     )
 
 
+class BorrowingRequestStatus(enum.StrEnum):
+    """Header lifecycle status for ``borrowing_requests`` (module 08)."""
+
+    PENDING_APPROVAL = "pending_approval"
+    APPROVED = "approved"
+    READY_FOR_HANDOVER = "ready_for_handover"
+    BORROWED = "borrowed"
+    PARTIALLY_RETURNED = "partially_returned"
+    OVERDUE = "overdue"
+    RETURN_REQUESTED = "return_requested"
+    COMPLETED = "completed"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+BORROWING_REQUEST_STATUS_ENUM = Enum(
+    BorrowingRequestStatus,
+    name="borrowing_request_status",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=_enum_values,
+)
+
+
+class BorrowingItemStatus(enum.StrEnum):
+    """Per-asset line item lifecycle status for ``borrowing_items``."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    READY_FOR_HANDOVER = "ready_for_handover"
+    BORROWED = "borrowed"
+    RETURN_REQUESTED = "return_requested"
+    RETURNED_GOOD = "returned_good"
+    RETURNED_DAMAGED = "returned_damaged"
+    LOST = "lost"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+BORROWING_ITEM_STATUS_ENUM = Enum(
+    BorrowingItemStatus,
+    name="borrowing_item_status",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=_enum_values,
+)
+
+
+class BorrowingReturnCondition(enum.StrEnum):
+    """Physical inspection outcome recorded on item return."""
+
+    GOOD = "good"
+    DAMAGED = "damaged"
+    LOST = "lost"
+
+
+BORROWING_RETURN_CONDITION_ENUM = Enum(
+    BorrowingReturnCondition,
+    name="borrowing_return_condition",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=_enum_values,
+)
+
+
+class BorrowingExtensionStatus(enum.StrEnum):
+    """Review status for borrowing due-date extension requests."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+BORROWING_EXTENSION_STATUS_ENUM = Enum(
+    BorrowingExtensionStatus,
+    name="borrowing_extension_status",
+    native_enum=True,
+    validate_strings=True,
+    values_callable=_enum_values,
+)
+
+
+class BorrowingRequest(TenantModel):
+    """Inter-office multi-asset borrowing header (module 08)."""
+
+    __tablename__ = "borrowing_requests"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    request_code: Mapped[str] = mapped_column(String(50), nullable=False)
+    source_office_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("offices.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    target_office_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("offices.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    received_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status: Mapped[BorrowingRequestStatus] = mapped_column(
+        BORROWING_REQUEST_STATUS_ENUM,
+        nullable=False,
+        server_default=text("'pending_approval'"),
+    )
+    requested_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    expected_return_date: Mapped[date] = mapped_column(Date, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    handover_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    ready_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    received_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    expires_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "source_office_id <> target_office_id",
+            name="ck_borrowing_requests_distinct_offices",
+        ),
+        CheckConstraint(
+            "expected_return_date >= requested_start_date",
+            name="ck_borrowing_requests_date_order",
+        ),
+        Index(
+            "uq_borrowing_requests_company_code",
+            "company_id",
+            "request_code",
+            unique=True,
+        ),
+        Index(
+            "ix_borrowing_requests_company_source_status",
+            "company_id",
+            "source_office_id",
+            "status",
+        ),
+        Index(
+            "ix_borrowing_requests_company_target_status",
+            "company_id",
+            "target_office_id",
+            "status",
+        ),
+        Index(
+            "ix_borrowing_requests_company_status_return_date",
+            "company_id",
+            "status",
+            "expected_return_date",
+        ),
+    )
+
+
+class BorrowingItem(TenantModel):
+    """Per-asset line item under a borrowing request (supports partial return)."""
+
+    __tablename__ = "borrowing_items"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    borrowing_request_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("borrowing_requests.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    asset_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("assets.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    status: Mapped[BorrowingItemStatus] = mapped_column(
+        BORROWING_ITEM_STATUS_ENUM,
+        nullable=False,
+        server_default=text("'pending'"),
+    )
+    return_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    return_requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    returned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    return_confirmed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    return_condition: Mapped[BorrowingReturnCondition | None] = mapped_column(
+        BORROWING_RETURN_CONDITION_ENUM,
+        nullable=True,
+    )
+    return_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index(
+            "uq_borrowing_items_request_asset",
+            "borrowing_request_id",
+            "asset_id",
+            unique=True,
+        ),
+        Index(
+            "uq_borrowing_items_active_asset",
+            "asset_id",
+            unique=True,
+            postgresql_where=text(
+                "status IN ('approved', 'ready_for_handover', 'borrowed', 'return_requested')"
+            ),
+        ),
+        Index(
+            "ix_borrowing_items_company_request",
+            "company_id",
+            "borrowing_request_id",
+        ),
+        Index(
+            "ix_borrowing_items_company_asset_status",
+            "company_id",
+            "asset_id",
+            "status",
+        ),
+    )
+
+
+class BorrowingExtension(TenantModel):
+    """Requested due-date extensions for an active borrowing request."""
+
+    __tablename__ = "borrowing_extensions"
+
+    id: Mapped[uuid.UUID] = uuid_pk_column()
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("companies.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    borrowing_request_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("borrowing_requests.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    previous_expected_return_date: Mapped[date] = mapped_column(Date, nullable=False)
+    requested_expected_return_date: Mapped[date] = mapped_column(Date, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[BorrowingExtensionStatus] = mapped_column(
+        BORROWING_EXTENSION_STATUS_ENUM,
+        nullable=False,
+        server_default=text("'pending'"),
+    )
+    review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "requested_expected_return_date > previous_expected_return_date",
+            name="ck_borrowing_extensions_later_date",
+        ),
+        Index(
+            "ix_borrowing_extensions_company_request",
+            "company_id",
+            "borrowing_request_id",
+            "created_at",
+        ),
+    )
+
+
 __all__ = [
     "Asset",
     "AssetActivityLog",
@@ -842,6 +1169,13 @@ __all__ = [
     "AssetPhoto",
     "AuthToken",
     "AuthTokenPurpose",
+    "BorrowingExtension",
+    "BorrowingExtensionStatus",
+    "BorrowingItem",
+    "BorrowingItemStatus",
+    "BorrowingRequest",
+    "BorrowingRequestStatus",
+    "BorrowingReturnCondition",
     "Company",
     "Invoice",
     "Notification",

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   assetConditionBadge,
   assetStatusBadge,
+  borrowingStatusBadge,
   darkColors,
   fontFamilies,
   lightColors,
@@ -135,4 +136,28 @@ test("RBAC badges and typography/font tokens are wired for the tab shell", () =>
   assert.equal(typography.body.fontFamily, fontFamilies.body);
   assert.equal(typography.mono.fontFamily, fontFamilies.monoMedium);
   assert.deepEqual(tabularNums.fontVariant, ["tabular-nums"]);
+});
+
+test("borrowing status badges cover all workflow states with style guide tones", () => {
+  assert.deepEqual(Object.keys(borrowingStatusBadge).sort(), [
+    "approved",
+    "borrowed",
+    "cancelled",
+    "completed",
+    "expired",
+    "overdue",
+    "partially_returned",
+    "pending_approval",
+    "ready_for_handover",
+    "rejected",
+    "return_requested",
+  ]);
+  assert.equal(borrowingStatusBadge.pending_approval.color, palette.warning);
+  assert.equal(borrowingStatusBadge.approved.color, palette.primary);
+  assert.equal(borrowingStatusBadge.ready_for_handover.color, palette.info);
+  assert.equal(borrowingStatusBadge.borrowed.color, palette.info);
+  assert.equal(borrowingStatusBadge.partially_returned.color, palette.purple);
+  assert.equal(borrowingStatusBadge.overdue.color, palette.danger);
+  assert.equal(borrowingStatusBadge.completed.color, palette.success);
+  assert.equal(borrowingStatusBadge.rejected.color, palette.neutral);
 });
