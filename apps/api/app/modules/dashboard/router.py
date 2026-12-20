@@ -8,8 +8,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
 from app.core.dependencies import TenantSession, require_roles
-from app.core.errors import AppError
 from app.db.models import User, UserRole
+from app.modules.dashboard import service
 from app.modules.dashboard.schemas import (
     CompanyDashboardResponse,
     OfficeDashboardResponse,
@@ -40,31 +40,22 @@ CompanyDashboardViewer = Annotated[
 ]
 
 
-def _not_implemented() -> AppError:
-    return AppError(
-        "Endpoint dashboard belum diimplementasikan.",
-        status_code=501,
-        code="NOT_IMPLEMENTED",
-    )
-
-
 @router.get(
     "/office",
     response_model=OfficeDashboardResponse,
     summary="Metrik Office Dashboard untuk satu kantor",
 )
 async def get_office_dashboard(
-    _actor: OfficeDashboardViewer,
-    _session: TenantSession,
+    actor: OfficeDashboardViewer,
+    session: TenantSession,
     office_id: UUID | None = Query(
         default=None,
         description=(
-            "Wajib atau opsional untuk level perusahaan; "
-            "diabaikan/divalidasi untuk level kantor."
+            "Wajib atau opsional untuk level perusahaan; diabaikan/divalidasi untuk level kantor."
         ),
     ),
 ) -> OfficeDashboardResponse:
-    raise _not_implemented()
+    return await service.get_office_dashboard(session, actor=actor, office_id=office_id)
 
 
 @router.get(
@@ -73,10 +64,10 @@ async def get_office_dashboard(
     summary="Metrik Company Dashboard lintas seluruh kantor dan nilai penyusutan",
 )
 async def get_company_dashboard(
-    _actor: CompanyDashboardViewer,
-    _session: TenantSession,
+    actor: CompanyDashboardViewer,
+    session: TenantSession,
 ) -> CompanyDashboardResponse:
-    raise _not_implemented()
+    return await service.get_company_dashboard(session, actor=actor)
 
 
 __all__ = ["router"]

@@ -7,7 +7,7 @@
 
 ## 1. Dashboard & Reports API (`apps/api`)
 
-- [ ] 1.1 Implementasi endpoint `GET /api/v1/dashboard/office` dan `GET /api/v1/dashboard/company` terintegrasi dengan `DepreciationCalculatorService`, `borrowings`, dan kuota `subscriptions`
+- [x] 1.1 Implementasi endpoint `GET /api/v1/dashboard/office` dan `GET /api/v1/dashboard/company` terintegrasi dengan `DepreciationCalculatorService`, `borrowings`, dan kuota `subscriptions`
 - [ ] 1.2 Implementasi `ReportQueryService` untuk seluruh 10 jenis laporan (`all_assets`, `assets_by_office`, `asset_conditions`, `borrowing_history`, `return_history`, `physical_movements`, `lost_or_damaged`, `activity_logs`, `depreciation`, `book_value`) dengan scope RBAC & entitlement
 - [ ] 1.3 Implementasi presenter `CSV` dan `ReportLab PDF` pada `/api/v1/reports/{report_type}` (wajib Paid Tier untuk export)
 
