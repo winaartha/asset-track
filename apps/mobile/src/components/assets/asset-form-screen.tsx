@@ -24,6 +24,7 @@ import { FormMessage } from "@/components/auth/form-message";
 import { ChoiceChips, type ChoiceOption } from "@/components/users/choice-chips";
 import {
   Button,
+  ConfirmDialog,
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
@@ -43,6 +44,10 @@ import { subscriptionRootKey, useSubscriptionState } from "@/hooks/use-subscript
 import { useTheme } from "@/hooks/use-theme";
 import type { AssetDetailResponse, AssetPhotoResponse } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import {
+  needsTerminalStatusConfirmation,
+  statusChangeConfirmCopy,
+} from "@/lib/asset-detail";
 import {
   ASSET_PHOTO_MAX_COUNT,
   EMPTY_ASSET_FORM_VALUES,
@@ -302,6 +307,8 @@ function AssetForm({
     message: string;
   } | null>(null);
   const [recovery, setRecovery] = useState<RecoveryState | null>(null);
+  const [pendingTerminalSubmit, setPendingTerminalSubmit] =
+    useState<AssetFormValues | null>(null);
   const [busy, setBusy] = useState(false);
   const photoIdRef = useRef(0);
   // `busy` state lags behind a rapid double tap; the ref closes that window so
@@ -672,7 +679,7 @@ function AssetForm({
     }
   };
 
-  const submitForm = handleSubmit(async (values) => {
+  const persistAsset = async (values: AssetFormValues) => {
     if (submittingRef.current || recovery || createLocked) return;
     submittingRef.current = true;
     setSubmitError(null);
@@ -748,7 +755,43 @@ function AssetForm({
       submittingRef.current = false;
       setBusy(false);
     }
+  };
+
+  const submitForm = handleSubmit((values) => {
+    if (submittingRef.current || recovery || createLocked) return;
+    setSubmitError(null);
+    setQuotaBanner(null);
+    setPhotoError(null);
+
+    // Critical status changes (`retired`/`lost`, entering or leaving a terminal
+    // state) go through ConfirmDialog before the PATCH/POST runs.
+    if (
+      needsTerminalStatusConfirmation(
+        detail?.operational_status,
+        values.operational_status,
+      )
+    ) {
+      setPendingTerminalSubmit(values);
+      return;
+    }
+
+    void persistAsset(values);
   });
+
+  const confirmTerminalSubmit = async () => {
+    const values = pendingTerminalSubmit;
+    if (!values || busy) return;
+    await persistAsset(values);
+    setPendingTerminalSubmit(null);
+  };
+
+  const terminalConfirmCopy = pendingTerminalSubmit
+    ? statusChangeConfirmCopy(
+        detail?.operational_status ?? null,
+        pendingTerminalSubmit.operational_status,
+        detail?.asset_name,
+      )
+    : null;
 
   if (officePending) {
     return (
@@ -1531,6 +1574,21 @@ function AssetForm({
           fullWidth
         />
       </ScrollView>
+
+      {terminalConfirmCopy ? (
+        <ConfirmDialog
+          visible={pendingTerminalSubmit !== null}
+          title={terminalConfirmCopy.title}
+          message={terminalConfirmCopy.message}
+          confirmLabel={terminalConfirmCopy.confirmLabel}
+          destructive={terminalConfirmCopy.destructive}
+          loading={busy}
+          onConfirm={() => void confirmTerminalSubmit()}
+          onCancel={() => {
+            if (!busy) setPendingTerminalSubmit(null);
+          }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

@@ -31,6 +31,7 @@ import {
 import { useSubscriptionState } from "@/hooks/use-subscription";
 import { useTheme } from "@/hooks/use-theme";
 import type { AssetSummaryResponse } from "@/lib/api";
+import { assetDetailHref } from "@/lib/asset-detail";
 import {
   ASSET_CONDITION_KEYS,
   ASSET_STATUS_KEYS,
@@ -364,7 +365,12 @@ function AssetListScreen({ session }: { session: Session }) {
       <FlatList<AssetSummaryResponse>
         data={assets}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <AssetCard asset={item} />}
+        renderItem={({ item }) => (
+          <AssetCard
+            asset={item}
+            onPress={() => router.push(assetDetailHref(item.id))}
+          />
+        )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
         ListEmptyComponent={emptyState}

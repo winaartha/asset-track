@@ -44,7 +44,9 @@ apps/mobile/
 │   │   ├── invite-member.tsx
 │   │   ├── assets/
 │   │   │   ├── new.tsx           # form tambah aset (modul 06)
-│   │   │   └── [id]/edit.tsx     # form edit aset (modul 06)
+│   │   │   └── [id]/
+│   │   │       ├── index.tsx     # detail aset + QR + riwayat (modul 06, task 3.3)
+│   │   │       └── edit.tsx      # form edit aset (modul 06)
 │   │   ├── company.tsx         # Profil Perusahaan (modul 05)
 │   │   ├── offices.tsx         # Kantor Cabang (modul 05)
 │   │   ├── notifications.tsx   # Pusat Notifikasi (modul 03)
@@ -55,7 +57,7 @@ apps/mobile/
 │       └── companies.tsx
 ├── src/
 │   ├── components/
-│   │   ├── assets/             # kartu, badge, filter, dan form aset (modul 06)
+│   │   ├── assets/             # kartu, badge, filter, form, detail, galeri, QR, riwayat aset (modul 06)
 │   │   ├── auth/               # AuthScreen, AuthResult, PasswordField, links
 │   │   ├── navigation/         # AppTabBar (5 slot + QR FAB)
 │   │   ├── placeholder-screen.tsx
@@ -329,6 +331,33 @@ dengan React Hook Form + Zod:
 Plugin `expo-image-picker` di `app.json` menambahkan teks izin kamera/foto
 (iOS) dan memblokir izin mikrofon yang tidak dipakai.
 
+## Asset Detail (task 3.3)
+
+`app/(app)/assets/[id]/index.tsx` (`AssetDetailScreen`) dapat dibuka dari
+kartu daftar aset maupun deep link `assettrack://assets/<uuid>`:
+
+| Bagian | Implementasi |
+|---|---|
+| Informasi & badge | `AssetDetailInfo` menampilkan nama, kode/kategori `JetBrains Mono`, badge kondisi ber-titik solid dan badge status terpisah, atribut identitas, serta kartu kepemilikan vs lokasi fisik (`home_office` vs `current_office`) |
+| Galeri foto | `AssetPhotoGallery` memvalidasi JPEG/PNG/WebP, maks 5 foto / 5 MB, lalu upload/hapus langsung ke API; konfirmasi `ConfirmDialog` sebelum hapus foto; aset terarsip menjadi read-only |
+| Ubah kondisi/status | `AssetConditionStatusCard` memakai ulang matriks dan aturan role form; transisi ke/dari status terminal (`retired`/`lost`) melewati `ConfirmDialog`. Form edit juga memakai konfirmasi yang sama sebelum menyimpan perubahan status terminal |
+| Arsip | Tombol **Arsipkan Aset** meminta konfirmasi `ConfirmDialog` (soft delete). Aset `borrowed` dinonaktifkan dengan penjelasan; aset terarsip menampilkan banner info dan semua mutasi dikunci |
+| Penyusutan | `DepreciationCard` membaca snapshot `AssetDetailResponse.depreciation` (metode, harga perolehan, residu, umur ekonomis, penyusutan tahunan/bulanan, akumulasi, nilai buku, catatan berhenti, disclaimer) dan siap dipakai ulang oleh modul 07 (koordinasi Dev 3) |
+| QR Code | `AssetQrCard` merender `qr_payload` menjadi SVG (`qrcode` + `react-native-svg`). Di native, **Simpan Gambar** menulis SVG ke penyimpanan aplikasi (`expo-file-system`) dan **Bagikan Gambar** membuka share sheet (`expo-sharing`); di web keduanya mengunduh file. Tidak mengklaim simpan ke galeri foto karena `expo-media-library` belum terpasang |
+| Riwayat aktivitas | Tab **Riwayat Aktivitas** memakai `useAssetActivityLogs()` (`useInfiniteQuery`, 20 baris/halaman, urut terbaru) dari `GET /assets/{id}/activity-logs`; tombol *Muat Lebih Banyak* menambahkan halaman tanpa mengubah baris lama |
+| State wajib | `LoadingState`, `ErrorState` + coba lagi/kembali, empty state galeri/riwayat, `FormMessage` untuk error/sukses, serta `EntitlementLockBanner` tone permission untuk role yang tidak berhak |
+
+Helper murni di `src/lib/asset-detail.ts` (format aksi/aktor/waktu riwayat,
+aturan arsip, konfirmasi status terminal, validasi cepat kondisi/status,
+pemetaan error, parsing payload QR, nama file QR SVG, dan ringkasan penyusutan)
+diuji Node di `tests/asset-detail.test.ts`.
+
+**Integrasi scanner (Dev 3, task 3.4)** — `assetDetailHrefFromQrPayload(payload)`
+di `src/lib/asset-detail.ts` memetakan payload `assettrack://assets/<uuid>` ke
+route `/(app)/assets/<uuid>` sehingga scanner cukup memanggil helper tersebut
+lalu `router.push(...)` setelah lookup `by-qr` berhasil. Shell `scan.tsx` belum
+diubah karena kamera tetap lingkup task 3.4.
+
 ## Pusat Notifikasi (task 3.1)
 
 `app/(app)/notifications.tsx` adalah inbox per pengguna dari endpoint
@@ -357,8 +386,9 @@ optimistis lalu menginvalidasi badge unread.
 | `asset` | `(app)/(tabs)/assets` |
 | `subscription` | `(app)/subscription` |
 
-Detail aset/peminjaman baru dibangun pada modul `06`/`08`; sampai saat itu
-tautan diarahkan ke layar daftarnya (bukan 404). Tipe referensi yang tidak
+Detail aset kini tersedia di `(app)/assets/[id]` (modul 06); tautan notifikasi
+tetap diarahkan ke layar daftarnya, sedangkan detail peminjaman menyusul modul
+`08` (bukan 404). Tipe referensi yang tidak
 dikenal atau `reference_id` kosong menghasilkan `null`, sehingga kartu hanya
 ditandai dibaca tanpa navigasi. `src/lib/notification-display.ts` menyediakan
 label/ikon tipe, badge `99+`, dan waktu relatif berbahasa Indonesia yang
@@ -421,6 +451,7 @@ Route group tidak tampil di URL, jadi pola tautannya:
 | `assettrack://accept-invitation?token=…` | `(auth)/accept-invitation` |
 | `assettrack://home` | `(app)/(tabs)/home` |
 | `assettrack://assets` | `(app)/(tabs)/assets` |
+| `assettrack://assets/<uuid>` | `(app)/assets/[id]` (Asset Detail) |
 | `assettrack://borrowings` | `(app)/(tabs)/borrowings` |
 | `assettrack://more` | `(app)/(tabs)/more` |
 | `assettrack://scan` | `(app)/scan` |

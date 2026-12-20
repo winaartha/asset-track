@@ -57,6 +57,7 @@ export default function AppLayout() {
         options={{ title: "Ringkasan Penyusutan" }}
       />
       <Stack.Screen name="assets/new" options={{ title: "Tambah Aset" }} />
+      <Stack.Screen name="assets/[id]/index" options={{ title: "Detail Aset" }} />
       <Stack.Screen name="assets/[id]/edit" options={{ title: "Edit Aset" }} />
     </Stack>
   );
