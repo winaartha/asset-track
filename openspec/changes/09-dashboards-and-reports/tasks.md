@@ -18,4 +18,4 @@
 
 ## 3. Verification & Testing
 
-- [ ] 3.1 Tulis integration test pytest untuk `AC-09` (10 laporan + validasi output CSV & PDF pada Paid Tier vs penolakan `403` pada Free Tier) serta isolasi cakupan laporan `office_admin`
+- [x] 3.1 Tulis integration test pytest untuk `AC-09` (10 laporan + validasi output CSV & PDF pada Paid Tier vs penolakan `403` pada Free Tier) serta isolasi cakupan laporan `office_admin`
