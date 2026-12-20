@@ -57,8 +57,23 @@ export default function AppLayout() {
         options={{ title: "Ringkasan Penyusutan" }}
       />
       <Stack.Screen name="assets/new" options={{ title: "Tambah Aset" }} />
-      <Stack.Screen name="assets/[id]/index" options={{ title: "Detail Aset" }} />
+      <Stack.Screen
+        name="assets/[id]/index"
+        options={{ title: "Detail Aset" }}
+      />
       <Stack.Screen name="assets/[id]/edit" options={{ title: "Edit Aset" }} />
+      <Stack.Screen
+        name="borrowings/new"
+        options={{ title: "Ajukan Peminjaman" }}
+      />
+      <Stack.Screen
+        name="borrowings/[id]/index"
+        options={{ title: "Detail Peminjaman" }}
+      />
+      <Stack.Screen
+        name="borrowings/[id]/receive"
+        options={{ title: "Scan Serah Terima" }}
+      />
     </Stack>
   );
 }
