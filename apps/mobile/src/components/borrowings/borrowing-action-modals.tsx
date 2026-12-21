@@ -10,6 +10,7 @@ import {
 } from "react-native";
 
 import { Button, TextField } from "@/components/ui";
+import { useBottomInset } from "@/hooks/use-bottom-inset";
 import { useTheme } from "@/hooks/use-theme";
 import type {
   BorrowingItemResponse,
@@ -342,6 +343,7 @@ export function PartialReturnModal({
   onClose,
 }: PartialReturnModalProps) {
   const { colors } = useTheme();
+  const bottomInset = useBottomInset();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -386,7 +388,11 @@ export function PartialReturnModal({
         <View
           style={[
             styles.sheetCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: bottomInset,
+            },
           ]}
         >
           <View style={styles.sheetHeader}>
@@ -514,6 +520,7 @@ export function ReturnInspectionModal({
   onClose,
 }: ReturnInspectionModalProps) {
   const { colors } = useTheme();
+  const bottomInset = useBottomInset();
   const [conditions, setConditions] = useState<
     Record<string, BorrowingReturnCondition>
   >({});
@@ -554,7 +561,11 @@ export function ReturnInspectionModal({
         <View
           style={[
             styles.sheetCard,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: bottomInset,
+            },
           ]}
         >
           <Text style={[typography.h2, { color: colors.textPrimary }]}>
