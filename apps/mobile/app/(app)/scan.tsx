@@ -17,6 +17,7 @@ import {
 import { Button, EntitlementLockBanner } from "@/components/ui";
 import { useAssetQrLookup } from "@/hooks/use-assets";
 import { assetDetailTarget } from "@/lib/asset-detail";
+import { useBottomInset } from "@/hooks/use-bottom-inset";
 import {
   NOT_ASSET_QR_FEEDBACK,
   parseAssetQrPayload,
@@ -58,6 +59,7 @@ type ScanPhase =
  */
 export default function ScanScreen() {
   const session = useSession();
+  const bottomInset = useBottomInset(spacing.xl);
   const [permission, requestPermission] = useCameraPermissions();
   const { mutate: lookupAsset, reset: resetLookup } = useAssetQrLookup(
     session?.companyId ?? null,
@@ -173,7 +175,7 @@ export default function ScanScreen() {
 
         <StatusPill phase={phase} />
 
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, { paddingBottom: bottomInset }]}>
           {phase.kind === "rejected" ? (
             <FeedbackCard
               title={phase.feedback.title}

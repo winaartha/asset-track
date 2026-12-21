@@ -17,6 +17,7 @@ import {
 } from "react-native";
 
 import { Button, EntitlementLockBanner, TextField } from "@/components/ui";
+import { useBottomInset } from "@/hooks/use-bottom-inset";
 import { useTheme } from "@/hooks/use-theme";
 import type { BorrowingItemResponse } from "@/lib/api";
 import { parseAssetQrPayload } from "@/lib/qr-scan";
@@ -46,6 +47,7 @@ export function BorrowingQrReceiveModal({
   onClose,
 }: Props) {
   const { colors } = useTheme();
+  const bottomInset = useBottomInset();
   const [permission, requestPermission] = useCameraPermissions();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannedIds, setScannedIds] = useState<string[]>([]);
@@ -118,7 +120,11 @@ export function BorrowingQrReceiveModal({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              paddingBottom: bottomInset,
+            },
           ]}
         >
           <View style={styles.sheetHeader}>

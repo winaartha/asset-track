@@ -1,4 +1,5 @@
 import { Redirect, Stack } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/use-theme";
 import { isSuperAdmin } from "@/lib/session";
@@ -9,6 +10,7 @@ import { fontFamilies, fontSizes } from "@/theme/tokens";
 export default function AppLayout() {
   const session = useSession();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   if (!session) {
     return <Redirect href="/(auth)/login" />;
@@ -27,11 +29,20 @@ export default function AppLayout() {
         headerTintColor: colors.textPrimary,
         headerTitleStyle: { fontFamily: fontFamilies.display, fontSize: fontSizes.header },
         headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: {
+          backgroundColor: colors.background,
+          paddingBottom: insets.bottom,
+        },
         animation: "slide_from_right",
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background, paddingBottom: 0 },
+        }}
+      />
       <Stack.Screen name="users" options={{ title: "Anggota & Undangan" }} />
       <Stack.Screen
         name="invite-member"
