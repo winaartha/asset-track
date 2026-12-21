@@ -155,12 +155,12 @@ export function AssetConditionStatusCard({
 
       <Button
         label="Simpan Kondisi & Status"
-        variant="outline"
-        size="sm"
+        variant="primary"
+        size="md"
+        fullWidth
         disabled={busy || statusLocked || !dirty}
         loading={busy}
         onPress={save}
-        style={styles.saveButton}
       />
     </View>
   );
@@ -172,8 +172,5 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radii.md,
     borderWidth: 1,
-  },
-  saveButton: {
-    alignSelf: "flex-start",
   },
 });

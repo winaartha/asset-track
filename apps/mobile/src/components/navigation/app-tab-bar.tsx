@@ -108,7 +108,7 @@ export function AppTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
             },
           ]}
         >
-          <Ionicons name="barcode-outline" size={22} color={colors.onPrimary} />
+          <Ionicons name="qr-code-outline" size={22} color={colors.onPrimary} />
         </View>
         <Text style={[styles.label, { color: colors.textSecondary }]}>Scan</Text>
       </Pressable>
