@@ -18,9 +18,10 @@ import {
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
-  TextField,
+  SearchField,
 } from "@/components/ui";
 import { useBorrowingList } from "@/hooks/use-borrowings";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSubscriptionState } from "@/hooks/use-subscription";
 import { useTheme } from "@/hooks/use-theme";
 import type { BorrowingSummaryResponse } from "@/lib/api";
@@ -59,8 +60,9 @@ function BorrowingListScreen({ session }: { session: Session }) {
   const companyId = session.companyId;
 
   const [tab, setTab] = useState<BorrowingTabKey>("incoming");
-  const [draftSearch, setDraftSearch] = useState("");
-  const [search, setSearch] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebouncedValue(searchText, 350);
+  const search = debouncedSearch.trim();
 
   const list = useBorrowingList(companyId, tab, search);
   const subscriptionQuery = useSubscriptionState(companyId, Boolean(companyId));
@@ -108,13 +110,8 @@ function BorrowingListScreen({ session }: { session: Session }) {
           BORROWING_TAB_OPTIONS.find((opt) => opt.value === tab)?.label.toLowerCase() ?? ""
         }`;
 
-  const applySearch = () => {
-    setSearch(draftSearch.trim());
-  };
-
   const resetSearch = () => {
-    setDraftSearch("");
-    setSearch("");
+    setSearchText("");
   };
 
   const openSubscription = () => {
@@ -276,16 +273,11 @@ function BorrowingListScreen({ session }: { session: Session }) {
         })}
       </View>
 
-      <TextField
+      <SearchField
         label="Cari permintaan"
-        value={draftSearch}
-        onChangeText={setDraftSearch}
-        onSubmitEditing={applySearch}
+        value={searchText}
+        onChangeText={setSearchText}
         placeholder="Kode request, kantor, atau alasan"
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        hint="Tekan enter untuk mencari."
       />
 
       {hasSearch ? (

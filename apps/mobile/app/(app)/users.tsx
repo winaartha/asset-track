@@ -13,12 +13,13 @@ import {
   FilterOverlayModal,
   FilterTriggerButton,
   LoadingState,
-  TextField,
+  SearchField,
   type ActiveFilterPill,
   type FilterOverlaySection,
 } from "@/components/ui";
 import { ChangeRoleModal } from "@/components/users/change-role-modal";
 import { MemberCard } from "@/components/users/member-card";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError } from "@/lib/api-error";
 import type { OfficeSummary, UserSummary } from "@/lib/api";
@@ -84,7 +85,8 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [draftSearch, setDraftSearch] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebouncedValue(searchText, 350);
   const [filters, setFilters] = useState<Filters>({
     search: "",
     role: "all",
@@ -93,6 +95,13 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftRole, setDraftRole] = useState<FilterRole>("all");
   const [draftStatus, setDraftStatus] = useState<FilterStatus>("all");
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    setFilters((current) =>
+      current.search === trimmed ? current : { ...current, search: trimmed },
+    );
+  }, [debouncedSearch]);
 
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [roleTarget, setRoleTarget] = useState<UserSummary | null>(null);
@@ -172,10 +181,6 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     { value: "active" as const, label: "Aktif" },
     { value: "inactive" as const, label: "Nonaktif" },
   ];
-
-  const applySearch = () => {
-    setFilters((current) => ({ ...current, search: draftSearch.trim() }));
-  };
 
   const openFilterModal = () => {
     setDraftRole(filters.role);
@@ -365,15 +370,11 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
 
         <View style={styles.searchRow}>
           <View style={styles.searchField}>
-            <TextField
+            <SearchField
               label="Cari anggota"
-              value={draftSearch}
-              onChangeText={setDraftSearch}
-              onSubmitEditing={applySearch}
+              value={searchText}
+              onChangeText={setSearchText}
               placeholder="Nama atau email"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
             />
           </View>
           <View style={styles.filterButtonSlot}>

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -20,7 +20,7 @@ import {
   FilterOverlayModal,
   FilterTriggerButton,
   LoadingState,
-  TextField,
+  SearchField,
   type ActiveFilterPill,
   type FilterOverlayOption,
   type FilterOverlaySection,
@@ -30,6 +30,7 @@ import {
   useAssetList,
   useAssetOffices,
 } from "@/hooks/use-assets";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useSubscriptionState } from "@/hooks/use-subscription";
 import { useTheme } from "@/hooks/use-theme";
 import type { AssetSummaryResponse } from "@/lib/api";
@@ -85,12 +86,20 @@ function AssetListScreen({ session }: { session: Session }) {
   const { colors } = useTheme();
   const companyId = session.companyId;
 
-  const [draftSearch, setDraftSearch] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebouncedValue(searchText, 350);
   const [filters, setFilters] = useState<AssetFilters>({ ...EMPTY_ASSET_FILTERS });
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftModalFilters, setDraftModalFilters] = useState<AssetFilters>({
     ...EMPTY_ASSET_FILTERS,
   });
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    setFilters((current) =>
+      current.search === trimmed ? current : { ...current, search: trimmed },
+    );
+  }, [debouncedSearch]);
 
   const list = useAssetList(companyId, filters);
   // `inventory_manager` is office-scoped and cannot read the office directory;
@@ -163,12 +172,8 @@ function AssetListScreen({ session }: { session: Session }) {
         ? `${total} aset cocok dengan filter`
         : `${total} aset terdaftar`;
 
-  const applySearch = () => {
-    setFilters((current) => ({ ...current, search: draftSearch.trim() }));
-  };
-
   const resetFilters = () => {
-    setDraftSearch("");
+    setSearchText("");
     setFilters({ ...EMPTY_ASSET_FILTERS });
   };
 
@@ -395,15 +400,11 @@ function AssetListScreen({ session }: { session: Session }) {
 
       <View style={styles.searchRow}>
         <View style={styles.searchField}>
-          <TextField
+          <SearchField
             label="Cari aset"
-            value={draftSearch}
-            onChangeText={setDraftSearch}
-            onSubmitEditing={applySearch}
+            value={searchText}
+            onChangeText={setSearchText}
             placeholder="Nama, kode, atau nomor seri"
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
           />
         </View>
         <FilterTriggerButton

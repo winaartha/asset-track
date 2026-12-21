@@ -15,6 +15,7 @@ export {
 } from "./filter-overlay-modal";
 export type { IconName } from "./icon-name";
 export { LoadingState } from "./loading-state";
+export { SearchField, type SearchFieldProps } from "./search-field";
 export { Skeleton } from "./skeleton";
 export { TextField, type TextFieldProps } from "./text-field";
 export { ToastProvider } from "./toast";
