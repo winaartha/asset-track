@@ -54,6 +54,7 @@ export default function AppLayout() {
       <Stack.Screen name="offices" options={{ title: "Kantor Cabang" }} />
       <Stack.Screen name="notifications" options={{ title: "Notifikasi" }} />
       <Stack.Screen name="subscription" options={{ title: "Langganan" }} />
+      <Stack.Screen name="invoices" options={{ title: "Riwayat Invoice" }} />
       <Stack.Screen name="reports" options={{ title: "Laporan" }} />
       <Stack.Screen
         name="depreciation"
