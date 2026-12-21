@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
@@ -43,6 +44,7 @@ export function FilterOverlayModal({
   onClose,
 }: FilterOverlayModalProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Modal
@@ -53,6 +55,7 @@ export function FilterOverlayModal({
     >
       <View style={styles.root}>
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Tutup filter"
           onPress={onClose}
           style={[styles.backdrop, { backgroundColor: colors.overlay }]}
@@ -125,7 +128,15 @@ export function FilterOverlayModal({
             ))}
           </ScrollView>
 
-          <View style={[styles.footer, { borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.footer,
+              {
+                borderColor: colors.border,
+                paddingBottom: Math.max(spacing.lg, insets.bottom + spacing.sm),
+              },
+            ]}
+          >
             <View style={styles.footerBtn}>
               <Button label="Reset" variant="outline" onPress={onReset} fullWidth />
             </View>
@@ -204,6 +215,7 @@ export function ActiveFilterPills({ pills, onResetAll }: ActiveFilterPillsProps)
           key={pill.key}
           accessibilityRole="button"
           accessibilityLabel={`Hapus filter ${pill.label}`}
+          hitSlop={6}
           onPress={pill.onRemove}
           style={({ pressed }) => [
             styles.activePill,
@@ -221,8 +233,12 @@ export function ActiveFilterPills({ pills, onResetAll }: ActiveFilterPillsProps)
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Reset semua filter"
+        hitSlop={6}
         onPress={onResetAll}
-        style={styles.resetPill}
+        style={({ pressed }) => [
+          styles.resetPill,
+          { opacity: pressed ? 0.65 : 1 },
+        ]}
       >
         <Text style={[typography.caption, { color: colors.textMuted }]}>Reset</Text>
       </Pressable>
@@ -254,8 +270,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   closeButton: {
-    width: 32,
-    height: 32,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -275,11 +291,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
     borderWidth: 1,
   },
   footer: {
@@ -315,16 +331,19 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   activePill: {
+    minHeight: 36,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
     borderRadius: radii.full,
     borderWidth: 1,
   },
   resetPill: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 4,
+    minHeight: 36,
+    justifyContent: "center",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
 });
