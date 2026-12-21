@@ -41,10 +41,17 @@ export default function CompaniesScreen() {
   }, [debouncedSearch]);
 
   const companiesQuery = useCompanyList(filters);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const companies = companiesQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const total = companiesQuery.data?.pages[0]?.total ?? 0;
   const filtersActive =
     filters.search.length > 0 || filters.status !== "all" || filters.plan_code !== "all";
+
+  useEffect(() => {
+    if (companiesQuery.isSuccess) {
+      setHasLoaded(true);
+    }
+  }, [companiesQuery.isSuccess]);
 
   const resetFilters = () => {
     setSearchText("");
@@ -92,7 +99,7 @@ export default function CompaniesScreen() {
         <Button label="Reset Filter" onPress={resetFilters} variant="ghost" size="sm" />
       ) : null}
 
-      {companies.length > 0 ? (
+      {!companiesQuery.isPending && !companiesQuery.isError ? (
         <Text style={[typography.caption, tabularNums, { color: colors.textMuted }]}>
           {companies.length} dari {total} perusahaan
         </Text>
@@ -100,15 +107,42 @@ export default function CompaniesScreen() {
     </View>
   );
 
-  let body: ReactNode;
+  let listEmpty: ReactNode;
 
   if (companiesQuery.isPending) {
+    listEmpty = <LoadingState rows={3} label="Memuat daftar perusahaan" />;
+  } else if (companiesQuery.isError) {
+    listEmpty = (
+      <ErrorState
+        title="Daftar perusahaan gagal dimuat"
+        message={getErrorMessage(companiesQuery.error, "Data perusahaan belum dapat ditampilkan.")}
+        onRetry={() => void companiesQuery.refetch()}
+        retrying={companiesQuery.isFetching}
+      />
+    );
+  } else {
+    listEmpty = (
+      <EmptyState
+        icon="business-outline"
+        title={filtersActive ? "Tidak ada perusahaan yang cocok" : "Belum ada perusahaan"}
+        description={
+          filtersActive
+            ? "Ubah kata kunci atau filter di atas untuk melihat perusahaan lain."
+            : "Perusahaan yang mendaftar muncul di sini dengan status langganannya."
+        }
+      />
+    );
+  }
+
+  let body: ReactNode;
+
+  if (!hasLoaded && !filtersActive && companiesQuery.isPending) {
     body = (
       <View style={styles.state}>
         <LoadingState rows={5} label="Memuat daftar perusahaan" />
       </View>
     );
-  } else if (companiesQuery.isError && companies.length === 0) {
+  } else if (!hasLoaded && !filtersActive && companiesQuery.isError && companies.length === 0) {
     body = (
       <View style={styles.state}>
         <ErrorState
@@ -116,22 +150,6 @@ export default function CompaniesScreen() {
           message={getErrorMessage(companiesQuery.error, "Data perusahaan belum dapat ditampilkan.")}
           onRetry={() => void companiesQuery.refetch()}
           retrying={companiesQuery.isFetching}
-        />
-      </View>
-    );
-  } else if (companies.length === 0) {
-    body = (
-      <View style={styles.state}>
-        <EmptyState
-          icon="business-outline"
-          title={filtersActive ? "Tidak ada perusahaan yang cocok" : "Belum ada perusahaan"}
-          description={
-            filtersActive
-              ? "Ubah kata kunci atau filter untuk melihat perusahaan lain."
-              : "Perusahaan yang mendaftar muncul di sini dengan status langganannya."
-          }
-          actionLabel={filtersActive ? "Reset Filter" : undefined}
-          onAction={filtersActive ? resetFilters : undefined}
         />
       </View>
     );
@@ -153,6 +171,7 @@ export default function CompaniesScreen() {
         )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={header}
+        ListEmptyComponent={listEmpty}
         ListFooterComponent={
           companiesQuery.hasNextPage ? (
             <Button
