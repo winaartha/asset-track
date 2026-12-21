@@ -39,7 +39,7 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
 
 - **Product Requirements Document (PRD)**: [`prd.md`](prd.md)
 - **Peta Induk SDD & Matriks Keterlacakan**: [`docs/sdd/README.md`](docs/sdd/README.md)
-- **Modul Spesifikasi OpenSpec (`openspec/changes/`)** *(disusun sesuai urutan pengerjaan)*:
+- **Modul Spesifikasi OpenSpec (`openspec/changes/archive/` → `openspec/specs/`)** *(disusun sesuai urutan pengerjaan; seluruh 9 modul sudah selesai dan diarsipkan)*:
   1. [`01-platform-foundation`](openspec/changes/archive/2026-12-05-01-platform-foundation/proposal.md) *(archived)* — Monorepo, Docker Compose, FastAPI core, PostgreSQL RLS, Expo base
   2. [`02-auth-and-rbac`](openspec/changes/archive/2026-12-14-02-auth-and-rbac/proposal.md) *(archived)* — Autentikasi JWT/Refresh, verifikasi/reset email, RBAC, undangan user
   3. [`03-notifications-center`](openspec/changes/archive/2026-12-16-03-notifications-center/proposal.md) *(archived)* — In-App & Email Notification Dispatcher
@@ -47,16 +47,18 @@ Spesifikasi produk dan rancangan teknis dipecah ke dalam dokumen berikut:
   5. [`05-organization-and-offices`](openspec/changes/archive/2026-12-16-05-organization-and-offices/proposal.md) *(archived)* — Profil perusahaan, kategori aset dinamis, manajemen kantor
   6. [`06-asset-management-and-qr`](openspec/changes/archive/2026-12-20-06-asset-management-and-qr/proposal.md) *(archived)* — CRUD aset, foto S3/MinIO, kondisi vs status, activity log, QR scanner
   7. [`07-asset-depreciation`](openspec/changes/archive/2026-12-20-07-asset-depreciation/proposal.md) *(archived)* — Kalkulator penyusutan Straight-Line pro-rata harian dinamis
-  8. [`08-inter-office-borrowing`](openspec/changes/08-inter-office-borrowing/proposal.md) — Peminjaman multi-aset antarkantor, resolusi konflik, dan pengembalian
-  9. [`09-dashboards-and-reports`](openspec/changes/09-dashboards-and-reports/proposal.md) — Office/Company Dashboard dan 10 laporan (Export CSV & PDF)
+  8. [`08-inter-office-borrowing`](openspec/changes/archive/2026-12-20-08-inter-office-borrowing/proposal.md) *(archived)* — Peminjaman multi-aset antarkantor, resolusi konflik, dan pengembalian
+  9. [`09-dashboards-and-reports`](openspec/changes/archive/2026-12-20-09-dashboards-and-reports/proposal.md) *(archived)* — Office/Company Dashboard dan 10 laporan (Export CSV & PDF)
 
 ---
 
 ## Status Proyek
 
-Saat ini berada pada tahap **Perencanaan & Desain Selesai** (`PRD` dan `9 modul OpenSpec SDD` tervalidasi dengan `openspec validate --all --strict`) dan siap memasuki tahap implementasi dimulai dari modul **`01-platform-foundation`**.
+Seluruh **9 modul implementasi (`01` s.d. `09`)** serta penyempurnaan UI/auth pasca-integrasi sudah **selesai, teruji, dan diarsipkan** ke dalam `openspec/specs/` (`17` spec tervalidasi ketat dengan `openspec validate --all --strict`):
 
-Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (`1.2`), role RLS `app_user` (`1.3`), backend FastAPI dengan RLS + error envelope + storage/email/health (`2.1`–`2.4`), serta fondasi mobile Expo Router, state management, HTTP client, dan komponen UI reusable (`3.1`–`3.4`) sudah tersedia. Task `4.1` menambahkan integration test RLS terhadap PostgreSQL nyata dan task `4.2` menyediakan skrip verifikasi kesiapan fondasi. **Modul `01-platform-foundation` selesai**; langkah berikutnya adalah modul `02-auth-and-rbac`.
+- **Backend (`apps/api`)**: 14 modul domain FastAPI, 8 revisi migrasi Alembic (`20261208_0001` s.d. `20261220_0008`) dengan PostgreSQL Row-Level Security (RLS), generator CSV & ReportLab PDF, serta CLI operasional (`seed_super_admin.py`, `seed_dummy_data.py`, `run_billing_cycle.py`, `run_borrowing_lifecycle.py`).
+- **API Client (`packages/api-client`)**: klien TypeScript hasil codegen OpenAPI (`61` path, `107` schema).
+- **Mobile (`apps/mobile`)**: aplikasi Expo Router lengkap (Auth + klik tautan verifikasi/reset, Home Dashboard, Aset & QR Scanner, Peminjaman Antarkantor, Penyusutan, Langganan & Riwayat Invoice terpisah, 10 Laporan & Ekspor CSV/PDF, Notifikasi, Super Admin Console, Global Toast, Filter Overlay Modal, dan logo/ikon vektor AssetTrack).
 
 ---
 
@@ -66,19 +68,24 @@ Skeleton monorepo (task `1.1`), infrastruktur Docker Compose (`1.2`), role RLS `
 asset-track/
 ├── apps/
 │   ├── api/              # FastAPI Modular Monolith (Python 3.12+)
-│   │   └── scripts/export_openapi.py  # dump /openapi.json tanpa server
+│   │   ├── alembic/      # 8 revisi migrasi PostgreSQL + RLS
+│   │   └── scripts/      # export_openapi, seed_super_admin, seed_dummy_data, cron job
 │   └── mobile/           # React Native + Expo + TypeScript (Expo Router)
+│       └── assets/images/# logo.png & logo_with_name.png
 ├── packages/
 │   └── api-client/       # Tipe & endpoint client hasil codegen OpenAPI
 ├── docker/
-│   └── postgres/init/    # Script SQL init PostgreSQL (task 1.3)
+│   └── postgres/init/    # Script SQL init PostgreSQL (role app_user NOBYPASSRLS)
 ├── scripts/
 │   ├── generate-api-client.mjs   # Entry point `npm run generate:api-client`
 │   ├── run-api.mjs               # Launcher dev API lintas OS
 │   ├── verify-auth-emails.mjs    # Verifikasi e2e email auth via Mailpit
 │   └── verify-foundation.mjs     # Verifikasi kesiapan infrastruktur fondasi
-├── docs/                 # Style guide & dokumen SDD
-├── openspec/             # Spesifikasi SDD modular (9 modul)
+├── docs/
+│   ├── design/           # Style guide UI
+│   ├── sdd/              # Peta induk SDD & matriks keterlacakan
+│   └── testing/          # Panduan QA & fixture JSON/CSV (`dummy-data.md`)
+├── openspec/             # Spesifikasi SDD terarsip (01–09) & specs aktif (17 spec)
 ├── docker-compose.yml    # PostgreSQL 16, MinIO, Mailpit, Redis
 ├── .env.example          # Template environment (salin menjadi `.env`)
 ├── prd.md
@@ -158,6 +165,18 @@ Skenario yang diverifikasi:
 Setiap run memakai email dan perusahaan unik, sehingga data lama tidak
 tersentuh. Opsi `--api-url`, `--mailpit-url`, `--timeout`, dan `--wait` dapat
 diberikan setelah `--` (mis. `npm run verify:auth-emails -- --wait=60`).
+
+## Dummy Data QA & Akses Jaringan Lokal (LAN)
+
+Untuk mengisi database lokal Docker dengan akun seluruh 5 role (`super_admin`, `company_owner`, `company_admin`, `office_admin`, `inventory_manager`), tenant paket `Pro` & `Free`, aset, transaksi peminjaman, dan invoice contoh, ikuti panduan di [`docs/testing/dummy-data.md`](docs/testing/dummy-data.md):
+
+```bash
+cd apps/api
+.venv/Scripts/python.exe -m alembic upgrade head
+.venv/Scripts/python.exe scripts/seed_dummy_data.py
+```
+
+Jika menguji dari perangkat fisik dalam satu jaringan lokal (Wi-Fi/LAN), sesuaikan IP host pada `.env` dan `apps/mobile/.env` (`EXPO_PUBLIC_API_URL`, `APP_BASE_URL`, `S3_ENDPOINT_URL`), buka port `8000,8081,9000` di Firewall host, lalu restart API dan Expo (`npm run dev:mobile -- -c`).
 
 ## Skrip Root
 

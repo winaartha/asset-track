@@ -2,92 +2,81 @@
 
 Aplikasi **React Native + Expo + TypeScript** (Expo Router) untuk AssetTrack.
 
-Proyek Expo sudah menyiapkan Expo Router, tiga route group utama, deep link
-scheme `assettrack://`, TanStack Query, Zustand (auth + tema), token di secure
-storage, HTTP client dengan bearer token + single-flight refresh, dan komponen
-enam UI state wajib. Modul `02-auth-and-rbac` melengkapi layar autentikasi
-(task `3.1`), rotasi refresh token (task `3.2`), manajemen anggota (task `3.3`),
-serta shell tab 5-slot dan Profile & Settings (task `3.4`).
-
-Modul `02-auth-and-rbac` task `3.1` mengganti placeholder route `(auth)` dengan
-layar Login, Register (perusahaan + kantor pertama), Verifikasi Email, Lupa Kata
-Sandi, dan Reset Kata Sandi. Form memakai React Hook Form + Zod, pesan error
-inline dari `TextField`, satu Primary CTA per layar, serta `LoadingState` /
-`ErrorState` untuk proses verifikasi.
+Seluruh modul mobile `01` s.d. `09` beserta penyempurnaan UI/UX (`#160`–`#165`) sudah terimplementasi: autentikasi & deep-link verifikasi/reset, Home Dashboard (Office & Company), Asset List + Form + Detail + QR Scanner, Penyusutan, Peminjaman Antarkantor, Pusat Notifikasi, Manajemen Anggota & Kantor, Langganan & Riwayat Invoice, 10 Laporan & Ekspor CSV/PDF, Super Admin Console, Global Toast, Filter Overlay Modal berkategori, serta logo dan ikon vektor `@expo/vector-icons`.
 
 ## Struktur
 
 ```
 apps/mobile/
 ├── app/                        # file-based routes (Expo Router)
-│   ├── _layout.tsx             # AppProviders + gate hidrasi sesi
+│   ├── _layout.tsx             # SafeAreaProvider, AppProviders, ToastProvider, Stack root (fade)
 │   ├── index.tsx               # entry: redirect sesuai role sesi
 │   ├── +not-found.tsx
-│   ├── (auth)/                 # publik
+│   ├── (auth)/                 # publik (animation: fade)
 │   │   ├── _layout.tsx
 │   │   ├── login.tsx
-│   │   ├── register.tsx
+│   │   ├── register.tsx        # form daftar + konfirmasi password
 │   │   ├── forgot-password.tsx
 │   │   ├── verify-email.tsx
-│   │   └── reset-password.tsx
-│   ├── (app)/                  # pengguna tenant (company/office)
+│   │   ├── reset-password.tsx
+│   │   └── accept-invitation.tsx
+│   ├── (app)/                  # pengguna tenant (company/office, slide_from_right)
 │   │   ├── _layout.tsx         # guard + stack detail (di atas tab bar)
 │   │   ├── (tabs)/             # shell tab 5-slot
 │   │   │   ├── _layout.tsx
-│   │   │   ├── home.tsx
-│   │   │   ├── assets.tsx
-│   │   │   ├── borrowings.tsx
-│   │   │   └── more.tsx
-│   │   ├── profile.tsx         # Profile & Settings
-│   │   ├── scan.tsx            # QR scanner (modal)
-│   │   ├── users.tsx
+│   │   │   ├── home.tsx        # Office & Company Dashboard (modul 09)
+│   │   │   ├── assets.tsx      # Asset List + FilterOverlayModal
+│   │   │   ├── borrowings.tsx  # Borrowing List & History (modul 08)
+│   │   │   └── more.tsx        # Direktori menu role-aware
+│   │   ├── profile.tsx         # Identitas, navigasi ganti password, tema ber-ikon, tombol Logout
+│   │   ├── change-password.tsx # Layar terpisah Ubah Kata Sandi (#163)
+│   │   ├── scan.tsx            # QR scanner modal (slide_from_bottom)
+│   │   ├── users.tsx           # Anggota & Undangan + FilterOverlayModal
 │   │   ├── invite-member.tsx
 │   │   ├── assets/
-│   │   │   ├── new.tsx           # form tambah aset (modul 06)
+│   │   │   ├── new.tsx         # form tambah aset (modul 06)
 │   │   │   └── [id]/
-│   │   │       ├── index.tsx     # detail aset + QR + riwayat (modul 06, task 3.3)
-│   │   │       └── edit.tsx      # form edit aset (modul 06)
-│   │   ├── company.tsx         # Profil Perusahaan (modul 05)
+│   │   │       ├── index.tsx   # detail aset + QR + penyusutan + riwayat (modul 06–07)
+│   │   │       └── edit.tsx    # form edit aset (modul 06)
+│   │   ├── borrowings/
+│   │   │   ├── new.tsx         # ajukan peminjaman multi-aset (modul 08)
+│   │   │   └── [id].tsx        # detail & aksi workflow peminjaman (modul 08)
+│   │   ├── depreciation.tsx    # ringkasan penyusutan & nilai buku (modul 07)
+│   │   ├── company.tsx         # Profil Perusahaan & Kategori (modul 05)
 │   │   ├── offices.tsx         # Kantor Cabang (modul 05)
 │   │   ├── notifications.tsx   # Pusat Notifikasi (modul 03)
-│   │   ├── subscription.tsx    # Langganan (modul 04)
-│   │   └── reports.tsx         # placeholder modul 09
-│   └── (super-admin)/          # kondisional: hanya super_admin
+│   │   ├── subscription.tsx    # Langganan & Upgrade Simulator (modul 04)
+│   │   ├── invoices.tsx        # Layar terpisah Riwayat Invoice (#164)
+│   │   └── reports.tsx         # 10 Laporan + filter + Ekspor CSV/PDF (modul 09)
+│   └── (super-admin)/          # kondisional: hanya super_admin (slide_from_right)
 │       ├── _layout.tsx
-│       └── companies.tsx
+│       ├── companies.tsx
+│       ├── companies/[id].tsx
+│       └── plans.tsx
+├── assets/images/              # logo.png (app icon/splash) & logo_with_name.png (Auth)
 ├── src/
 │   ├── components/
-│   │   ├── assets/             # kartu, badge, filter, form, detail, galeri, QR, riwayat aset (modul 06)
-│   │   ├── auth/               # AuthScreen, AuthResult, PasswordField, links
-│   │   ├── navigation/         # AppTabBar (5 slot + QR FAB)
-│   │   ├── placeholder-screen.tsx
-│   │   └── ui/                 # 6 UI state components + Button/Skeleton
+│   │   ├── assets/             # kartu, badge, form, detail, galeri, QR, riwayat aset
+│   │   ├── auth/               # AuthScreen (logo_with_name), AuthResult, PasswordField (ikon mata)
+│   │   ├── borrowings/         # kartu, modal aksi workflow, dan modal QR receive
+│   │   ├── dashboard/          # kartu KPI tabular-nums, distribusi kantor, pending, nilai buku, kuota
+│   │   ├── navigation/         # AppTabBar (5 slot ikon vektor @expo/vector-icons + Barcode Scan FAB)
+│   │   ├── notifications/      # badge unread & item notifikasi
+│   │   ├── offices/            # kartu & modal CRUD kantor cabang
+│   │   ├── reports/            # preview tabel/kartu & disclaimer penyusutan
+│   │   ├── subscription/       # QuotaMeter, badge tier/invoice, checkout simulator modal
+│   │   ├── ui/                 # 6 UI state + Button, Skeleton, ToastProvider, FilterOverlayModal
+│   │   └── users/              # MemberCard, RoleBadge, ChoiceChips (ber-ikon), ChangeRoleModal
 │   ├── constants/env.ts        # EXPO_PUBLIC_API_URL (build-time)
-│   ├── hooks/
-│   │   ├── use-me.ts           # GET /auth/me (perusahaan & kantor)
-│   │   └── use-theme.ts        # palet aktif (mode + preferensi OS)
-│   ├── lib/
-│   │   ├── api.ts              # endpoint typed dari @asset-track/api-client
-│   │   ├── api-client.ts       # instance HTTP client aplikasi
-│   │   ├── api-error.ts        # ApiError + parsing error envelope
-│   │   ├── auth-service.ts     # login/register/verify/reset/change-password
-│   │   ├── error-message.ts    # pesan ramah dari ApiError
-│   │   ├── http.ts             # fetch wrapper (token, refresh, query)
-│   │   ├── key-value.ts        # kontrak storage + memori
-│   │   ├── menu-access.ts      # gating role untuk menu More
-│   │   ├── runtime.ts          # singleton tokenStore
-│   │   ├── session.ts          # tipe Session/Role + validasi
-│   │   ├── storage.ts          # SecureStore (native) / localStorage (web)
-│   │   ├── token-refresh.ts    # single-flight rotasi refresh token
-│   │   ├── token-store.ts      # simpan access & refresh token
-│   │   └── validation/auth.ts  # skema Zod form (auth)
+│   ├── hooks/                  # use-assets, use-borrowings, use-dashboard, use-depreciation, use-me, use-notifications, use-reports, use-subscription, use-super-admin, use-theme, use-unread-count
+│   ├── lib/                    # api-client, api, formatters, services, toast, session, validation/
 │   ├── providers/              # AppProviders (QueryClient + MutationCache toast, hidrasi auth)
 │   ├── store/                  # auth-store, auth (hooks), theme-store, toast
 │   └── theme/
 │       ├── fonts.ts            # aset @expo-google-fonts yang dimuat root
-│       └── tokens.ts           # warna, spacing, tipografi, badge, tabular-nums
-├── tests/                      # unit test Node (`npm test`)
-├── app.json                    # Expo config (scheme: assettrack)
+│       └── tokens.ts           # warna, spacing, tipografi, badge (termasuk 9 status borrowing), tabular-nums
+├── tests/                      # unit test Node (`npm test`, 224 test)
+├── app.json                    # Expo config (scheme: assettrack, logo/splash/favicon)
 ├── tsconfig.json
 ├── tsconfig.test.json          # typecheck untuk tests/
 └── package.json
@@ -225,37 +214,23 @@ kembali.
 
 | Slot | Route | Isi |
 |---|---|---|
-| Home | `(tabs)/home.tsx` | Sapaan, nama perusahaan/kantor dari `/auth/me`, badge role, akses cepat |
-| Aset | `(tabs)/assets.tsx` | Asset List dengan pencarian, filter kantor/kategori/kondisi/status, kartu dual-badge, dan pagination |
-| **QR FAB** | `(app)/scan.tsx` | Tombol tengah elevated, membuka scanner QR kamera menuju Asset Detail |
-| Pinjam | `(tabs)/borrowings.tsx` | Placeholder peminjaman (modul 08) |
+| Home | `(tabs)/home.tsx` | Office & Company Dashboard switcher sesuai role, KPI `tabular-nums`, pending borrowing, nilai buku, distribusi kantor, dan Quota Meter |
+| Aset | `(tabs)/assets.tsx` | Asset List dengan pencarian, `FilterOverlayModal` berkategori, `ActiveFilterPills`, kartu dual-badge, dan pagination |
+| **Barcode Scan FAB** | `(app)/scan.tsx` | Tombol tengah elevated ber-ikon barcode (`barcode-outline`), membuka scanner QR kamera menuju Asset Detail |
+| Pinjam | `(tabs)/borrowings.tsx` | Daftar & riwayat peminjaman antarkantor (tab Masuk / Keluar / Aktif / Riwayat, banner Free Tier / Soft Lock) |
 | Menu | `(tabs)/more.tsx` | Direktori role-aware seluruh area tenant |
 
 Menu **More** hanya menampilkan pintu masuk yang sesuai role
 (`src/lib/menu-access.ts`): manajemen perusahaan untuk `company_owner`/
 `company_admin`, kantor & laporan untuk `company_owner`/`company_admin`/
-`office_admin`, langganan hanya `company_owner`, notifikasi & profil untuk semua
-role tenant, dan Anggota memakai matriks `canManageUsers` yang sama dengan layar
-Users. Modul yang belum dibangun tetap punya route placeholder agar tautan tidak
-menemui 404.
+`office_admin`, langganan hanya `company_owner`, ringkasan penyusutan untuk
+semua role kecuali `super_admin`, notifikasi & profil untuk semua role tenant,
+dan Anggota memakai matriks `canManageUsers` yang sama dengan layar Users.
 
-### Profile & Settings
+### Profile, Ganti Password, & Logout
 
-`app/(app)/profile.tsx` berisi:
-
-- Identitas akun + badge role, nama perusahaan, kantor (kode), dan status email
-  dari `GET /auth/me` via `useMe()`; state `LoadingState`/`ErrorState` dengan
-  retry.
-- **Ubah kata sandi** — `current_password`, kata sandi baru, konfirmasi; validasi
-  Zod (`changePasswordSchema`) mencerminkan kebijakan backend. Sukses memakai
-  endpoint `POST /auth/change-password`, yang memverifikasi kata sandi lama,
-  mencabut refresh token perangkat lain, dan mengembalikan token baru untuk
-  sesi ini (pengguna tidak ter-logout). Sukses/gagal dilaporkan lewat global
-  toast; validasi field tetap inline.
-- **Tampilan** — pemilih `Light` / `Dark` / `System` yang menulis ke
-  `useThemeStore`; seluruh root Stack dan StatusBar langsung ikut berubah.
-- **Keluar** — `ConfirmDialog`, lalu `signOut()` dan redirect ke
-  `/(auth)/login`.
+- **`app/(app)/profile.tsx`**: identitas akun + badge role, baris navigasi **Ubah Kata Sandi** (`/(app)/change-password`), pemilih tema `Light` / `Dark` / `System` ber-ikon (`sunny-outline` / `moon-outline` / `phone-portrait-outline`), dan tombol **Logout** mandiri dengan `ConfirmDialog`.
+- **`app/(app)/change-password.tsx`**: layar terpisah berisi `current_password`, kata sandi baru, dan konfirmasi; validasi Zod (`changePasswordSchema`), memanggil `POST /auth/change-password`, mencabut refresh token perangkat lain, memperbarui token sesi ini, dan melaporkan hasil via global toast.
 
 ## Manajemen Anggota (task 3.3)
 
@@ -508,20 +483,26 @@ Route group tidak tampil di URL, jadi pola tautannya:
 | `assettrack://assets` | `(app)/(tabs)/assets` |
 | `assettrack://assets/<uuid>` | `(app)/assets/[id]` (Asset Detail) |
 | `assettrack://borrowings` | `(app)/(tabs)/borrowings` |
+| `assettrack://borrowings/new` | `(app)/borrowings/new` |
+| `assettrack://borrowings/<uuid>` | `(app)/borrowings/[id]` |
 | `assettrack://more` | `(app)/(tabs)/more` |
 | `assettrack://scan` | `(app)/scan` |
 | `assettrack://profile` | `(app)/profile` |
+| `assettrack://change-password` | `(app)/change-password` |
 | `assettrack://users` | `(app)/users` |
 | `assettrack://invite-member` | `(app)/invite-member` |
 | `assettrack://notifications` | `(app)/notifications` |
 | `assettrack://subscription` | `(app)/subscription` |
+| `assettrack://invoices` | `(app)/invoices` |
+| `assettrack://depreciation` | `(app)/depreciation` |
 | `assettrack://reports` | `(app)/reports` |
 | `assettrack://company` | `(app)/company` |
 | `assettrack://offices` | `(app)/offices` |
 | `assettrack://companies` | `(super-admin)/companies` |
+| `assettrack://companies/<uuid>` | `(super-admin)/companies/[id]` |
+| `assettrack://plans` | `(super-admin)/plans` |
 
-Scheme didaftarkan di `app.json` (`"scheme": "assettrack"`) dan dipakai untuk
-QR Code serta notifikasi pada modul berikutnya.
+Scheme didaftarkan di `app.json` (`"scheme": "assettrack"`) bersama aset logo di `assets/images/` (`logo.png`, `logo_with_name.png`).
 
 ### Guard rute
 
@@ -536,13 +517,9 @@ sehingga deep link langsung ke layar privat tetap aman:
 
 ## Catatan
 
-- Shell tab `3.4` sudah aktif. Aset (modul 06), Langganan (modul 04),
-  Perusahaan/Kantor (modul 05), dan Notifikasi sudah menjadi layar nyata;
-  Pinjam dan Laporan masih placeholder modul 08/09, jadi tautan Menu tidak
-  pernah berakhir di 404.
-- Profile & Settings memakai endpoint `POST /auth/change-password`; setelah
-  sukses perangkat ini tetap login dengan token baru, sedangkan refresh token
-  perangkat lain dicabut.
+- Seluruh layar utama modul `01`–`09` sudah aktif (Auth, Home Dashboard, Aset + QR Scanner, Peminjaman Antarkantor, Penyusutan, Notifikasi, Anggota, Perusahaan & Kantor, Langganan & Riwayat Invoice, Laporan + Ekspor CSV/PDF, dan Super Admin Console).
+- Layanan ubah kata sandi (`app/(app)/change-password.tsx`) memakai endpoint `POST /auth/change-password`; setelah sukses perangkat ini tetap login dengan token baru, sedangkan refresh token perangkat lain dicabut.
+- Daftar Anggota (`users.tsx`) dan Daftar Aset (`(tabs)/assets.tsx`) memakai `FilterOverlayModal` popup berkategori dan `ActiveFilterPills` untuk menjaga ruang daftar tetap lega.
 
 ## Test
 
@@ -574,6 +551,11 @@ emulator, dan menguji kode yang sama dengan yang dibundel Metro:
   ke rute aman dan fallback `null` untuk referensi tak dikenal.
 - `tests/theme-tokens.test.ts` — badge role (`rbacRoleBadge`), `fontFamily`
   tipografi, dan helper `tabularNums`.
+- `tests/borrowing-detail.test.ts`, `tests/borrowing-format.test.ts`, `tests/borrowing-validation.test.ts` — workflow status peminjaman, aturan role approve/handover/return, validasi tanggal & inspeksi kembali.
+- `tests/company-validation.test.ts`, `tests/office-validation.test.ts` — validasi profil perusahaan, kategori aset, dan kantor cabang.
+- `tests/dashboard-format.test.ts`, `tests/depreciation-format.test.ts`, `tests/report-format.test.ts` — kalkulasi distribusi kantor, KPI nilai buku, disclaimer penyusutan, katalog 10 laporan, filter query, dan metadata ekspor CSV/PDF.
+- `tests/qr-scan.test.ts`, `tests/query-cache-reset.test.ts` — parsing payload QR (`assettrack://assets/<uuid>`) dan pembersihan cache TanStack Query saat ganti user/sign-out.
+- `tests/subscription-format.test.ts`, `tests/super-admin-format.test.ts` — quota meter, periode billing/Soft Lock, badge invoice, dan override/paket Super Admin.
 - `tests/toast.test.ts` — aturan toast (auto-dismiss, sticky error, dedupe,
   batas 3), kontrak `meta.toast`, dan store toast.
 

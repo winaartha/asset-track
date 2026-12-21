@@ -2,26 +2,25 @@
 
 Backend **FastAPI Modular Monolith** untuk AssetTrack (Python 3.12+).
 
-Kerangka proyek (task `2.1`), engine sesi tenant-aware + helper RLS (task `2.2`),
-format error baku + pagination (task `2.3`), serta adapter storage/email dan
-endpoint health (task `2.4`) sudah tersedia. Modul `2.x` selesai; berikutnya
-fondasi mobile (task `3.x`).
+Seluruh modul backend dari fondasi platform hingga dasbor & laporan (`01`–`09`), delapan revisi migrasi Alembic dengan PostgreSQL RLS, serta skrip CLI operasional & QA sudah tersedia dan teruji terhadap PostgreSQL nyata.
 
 ## Struktur
 
 ```
 apps/api/
-â”œâ”€â”€ app/
-â”‚   â”œâ”€â”€ main.py          # entrypoint FastAPI (create_app + lifespan)
-â”‚   â”œâ”€â”€ core/
-â”‚   â”‚   â”œâ”€â”€ config.py    # pydantic-settings (runtime & migration DB URL)
-â”‚   â”‚   â””â”€â”€ database.py  # async engine + get_tenant_db()/get_bypass_rls_db()
-â”‚   â”œâ”€â”€ db/              # Base/TenantModel + helper RLS untuk Alembic
-â”‚   â””â”€â”€ modules/         # domain modules; router.py mengagregasi APIRouter
-â”œâ”€â”€ alembic/             # migrasi (env.py async, URL dari settings)
-â”œâ”€â”€ alembic.ini
-â”œâ”€â”€ tests/               # pytest (unit + integrasi RLS)
-â””â”€â”€ pyproject.toml
+├── app/
+│   ├── main.py          # entrypoint FastAPI (create_app + lifespan)
+│   ├── core/            # config, database/RLS, security, storage, email, pagination, entitlements
+│   ├── db/              # Base/TenantModel, seeds paket, bootstrap super_admin, helper RLS
+│   └── modules/         # 14 domain modules:
+│       ├── health/      ├── auth/         ├── users/       ├── invitations/
+│       ├── notifications/ ├── subscriptions/ ├── super_admin/ ├── companies/
+│       ├── offices/     ├── assets/       ├── depreciation/ ├── borrowings/
+│       ├── dashboard/   └── reports/
+├── alembic/versions/    # 8 revisi migrasi (20261208_0001 s.d. 20261220_0008)
+├── scripts/             # export_openapi, seed_super_admin, seed_dummy_data, run_billing_cycle, run_borrowing_lifecycle
+├── tests/               # pytest (unit + integrasi RLS live PostgreSQL)
+└── pyproject.toml
 ```
 
 ## RLS & Konteks Tenant
@@ -677,7 +676,30 @@ $env:TEST_MIGRATION_DATABASE_URL=$env:MIGRATION_DATABASE_URL
 ```
 
 Tanpa `TEST_MIGRATION_DATABASE_URL` test live di-skip; satu test statis tetap
-memastikan model ORM menandai tepat lima tabel tenant (`offices`,
-`asset_categories`, `subscriptions`, `user_invitations`, `notifications`)
-dengan `__rls__ = True`. Kontrak skema `notifications` (kolom, index komposit,
-RLS, dan downgrade) juga diuji di `tests/test_notifications_schema.py`.
+memastikan model ORM menandai tabel tenant dengan `__rls__ = True`. Kontrak skema
+`notifications` (kolom, index komposit, RLS, dan downgrade) juga diuji di
+`tests/test_notifications_schema.py`.
+
+### Revisi Migrasi Lanjutan (0006–0008)
+
+| Revisi | Modul | Ringkasan Skema |
+| --- | --- | --- |
+| `20261215_0006_subscription_billing_schema.py` | Modul 04 | Kolom siklus billing (`grace_period_ends_at`, `pending_downgrade_plan_id`), tabel `invoices` + RLS tenant |
+| `20261216_0007_assets_schema.py` | Modul 06 | Tabel `assets`, `asset_photos`, dan `asset_activity_logs` (*append-only* via trigger DB) + RLS tenant |
+| `20261220_0008_borrowing_schema.py` | Modul 08 | Tabel `borrowing_requests`, `borrowing_items` (partial unique lock `uq_borrowing_items_active_asset`), `borrowing_extensions` + RLS tenant |
+
+### Modul Domain Lanjutan (04–09) & Skrip CLI
+
+- **Langganan & Super Admin** (`subscriptions/`, `super_admin/`): entitlement guard (`EntitlementService`), simulator checkout/pembayaran invoice, evaluasi Soft Lock & Grace Period 7 hari, serta konsol Super Admin lintas tenant.
+- **Perusahaan, Kantor, Aset & Penyusutan** (`companies/`, `offices/`, `assets/`, `depreciation/`): profil perusahaan, kategori aset dinamis, kuota kantor, CRUD aset + foto S3/MinIO, pemisahan kondisi fisik vs status operasional, QR lookup terisolasi tenant, serta kalkulator penyusutan *Straight-Line* pro-rata harian.
+- **Peminjaman Antarkantor** (`borrowings/`): pengajuan multi-aset, persetujuan atomik (`SELECT ... FOR UPDATE ORDER BY asset_id`) dengan auto-reject konflik, handover/confirm receive, perpanjangan, pengembalian parsial & inspeksi kondisi, serta penghentian penyusutan otomatis saat aset `lost`.
+- **Dashboard & 10 Laporan** (`dashboard/`, `reports/`): metrik *Office Dashboard* & *Company Dashboard* (dengan disclaimer penyusutan), serta 10 jenis laporan (`JSON` preview, ekspor `CSV`, dan PDF landscape A4 via **ReportLab** dengan gating Free/Paid Tier dan isolasi kantor `office_admin`).
+
+Skrip CLI di `apps/api/scripts/` (jalankan dari `apps/api`):
+
+```powershell
+.venv\Scripts\python scripts/seed_dummy_data.py        # seed idempoten 2 tenant QA (Pro & Free), 9 user, 12 aset, 4 borrowing, 2 invoice
+.venv\Scripts\python scripts/run_billing_cycle.py      # evaluasi Grace Period 7 hari & scheduled downgrade
+.venv\Scripts\python scripts/run_borrowing_lifecycle.py # tandai expired/overdue & kirim reminder H-1/H-0
+.venv\Scripts\python scripts/export_openapi.py         # ekspor /openapi.json tanpa menyalakan server
+```
