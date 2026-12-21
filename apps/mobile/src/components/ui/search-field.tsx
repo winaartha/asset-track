@@ -50,7 +50,13 @@ export function SearchField({
               { opacity: pressed ? 0.65 : 1 },
             ]}
           >
-            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            <Ionicons
+              name="close-circle"
+              size={18}
+              color={colors.textMuted}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            />
           </Pressable>
         ) : undefined
       }

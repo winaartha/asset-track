@@ -251,14 +251,6 @@ const styles = StyleSheet.create({
   heading: {
     gap: spacing.xs,
   },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: spacing.sm,
-  },
-  searchField: {
-    flex: 1,
-  },
   row: {
     flexDirection: "row",
     alignItems: "center",
