@@ -118,9 +118,6 @@ export default function MoreScreen() {
             <Text style={[typography.h2, { color: colors.textPrimary }]}>
               {session.user.name ?? "Pengguna"}
             </Text>
-            <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              {session.user.email ?? "—"}
-            </Text>
           </View>
           <RoleBadge role={session.role} />
         </View>
