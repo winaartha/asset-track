@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CheckoutSimulatorModal } from "@/components/subscription/checkout-simulator-modal";
 import { Badge } from "@/components/subscription/badge";
@@ -9,7 +9,6 @@ import { QuotaMeter } from "@/components/subscription/quota-meter";
 import {
   Button,
   ConfirmDialog,
-  EmptyState,
   EntitlementLockBanner,
   ErrorState,
   LoadingState,
@@ -18,7 +17,6 @@ import { useTheme } from "@/hooks/use-theme";
 import {
   useCancelSubscription,
   useCheckout,
-  useInvoiceList,
   useScheduleDowngrade,
   useSimulateCallback,
   useSubscriptionPlans,
@@ -32,7 +30,6 @@ import {
   formatCurrency,
   formatDate,
   formatDateRange,
-  invoiceBadge,
   nextPlanCode,
   periodSummary,
   planFeatures,
@@ -80,7 +77,6 @@ function SubscriptionManagement({
 
   const stateQuery = useSubscriptionState(companyId, hasCompanyScope);
   const plansQuery = useSubscriptionPlans(hasCompanyScope);
-  const invoicesQuery = useInvoiceList(companyId, hasCompanyScope && canReadInvoices);
 
   const checkoutMutation = useCheckout();
   const simulateMutation = useSimulateCallback();
@@ -89,7 +85,6 @@ function SubscriptionManagement({
 
   const state = stateQuery.data;
   const plans = plansQuery.data ?? [];
-  const invoices = invoicesQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   const handleUpgrade = (plan: PlanResponse) => {
     checkoutMutation.mutate(
@@ -183,9 +178,8 @@ function SubscriptionManagement({
         )}
         onRetry={() => {
           void stateQuery.refetch();
-          if (canReadInvoices) void invoicesQuery.refetch();
         }}
-        retrying={stateQuery.isFetching || invoicesQuery.isFetching}
+        retrying={stateQuery.isFetching}
       />
     );
   } else {
@@ -347,44 +341,32 @@ function SubscriptionManagement({
               title="Riwayat Invoice Terkunci"
               message="Hanya Company Owner dan Company Admin yang bisa melihat riwayat tagihan."
             />
-          ) : invoicesQuery.isPending ? (
-            <LoadingState rows={3} label="Memuat riwayat invoice" />
-          ) : invoicesQuery.isError && invoices.length === 0 ? (
-            <ErrorState
-              title="Riwayat invoice gagal dimuat"
-              message={getErrorMessage(invoicesQuery.error, "Tagihan belum dapat ditampilkan.")}
-              onRetry={() => void invoicesQuery.refetch()}
-              retrying={invoicesQuery.isFetching}
-            />
-          ) : invoices.length === 0 ? (
-            <EmptyState
-              icon="receipt-outline"
-              title="Belum ada invoice"
-              description="Invoice muncul setelah Anda checkout upgrade paket."
-            />
           ) : (
-            <>
-              <View
-                style={[
-                  styles.card,
-                  styles.invoiceList,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                {invoices.map((invoice) => (
-                  <InvoiceRow key={invoice.id} invoice={invoice} />
-                ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Buka Riwayat Invoice"
+              onPress={() => router.push("/(app)/invoices")}
+              style={({ pressed }) => [
+                styles.navCard,
+                {
+                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <View style={[styles.navIcon, { backgroundColor: colors.primarySoft }]}>
+                <Ionicons name="receipt-outline" size={20} color={colors.primary} />
               </View>
-              {invoicesQuery.hasNextPage ? (
-                <Button
-                  label={invoicesQuery.isFetchingNextPage ? "Memuat…" : "Muat Lebih Banyak"}
-                  onPress={() => void invoicesQuery.fetchNextPage()}
-                  variant="outline"
-                  loading={invoicesQuery.isFetchingNextPage}
-                  disabled={invoicesQuery.isFetchingNextPage}
-                />
-              ) : null}
-            </>
+              <View style={styles.navCopy}>
+                <Text style={[typography.body, { color: colors.textPrimary }]}>
+                  Riwayat Invoice
+                </Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  Lihat daftar tagihan dan status pembayaran perusahaan
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
           )}
         </View>
 
@@ -530,31 +512,6 @@ function PlanComparisonCard({
   );
 }
 
-function InvoiceRow({ invoice }: { invoice: InvoiceResponse }) {
-  const { colors } = useTheme();
-  const badge = invoiceBadge(invoice.status);
-
-  return (
-    <View style={[styles.invoiceRow, { borderColor: colors.border }]}>
-      <View style={styles.invoiceCopy}>
-        <Text style={[typography.bodySm, { color: colors.textPrimary }]}>
-          Paket {invoice.plan_code}
-        </Text>
-        <Text style={[typography.caption, { color: colors.textMuted }]}>
-          {formatDate(invoice.paid_at ?? invoice.created_at)}
-          {invoice.external_reference ? ` • ${invoice.external_reference}` : ""}
-        </Text>
-      </View>
-      <View style={styles.invoiceAmount}>
-        <Text style={[typography.bodySm, tabularNums, { color: colors.textPrimary }]}>
-          {formatCurrency(invoice.amount, invoice.currency)}
-        </Text>
-        <Badge label={badge.label} color={badge.color} bg={badge.bg} border={badge.border} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
@@ -607,23 +564,23 @@ const styles = StyleSheet.create({
   features: {
     gap: 2,
   },
-  invoiceList: {
-    paddingVertical: 0,
-  },
-  invoiceRow: {
+  navCard: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.md,
   },
-  invoiceCopy: {
+  navIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  navCopy: {
     flex: 1,
     gap: 2,
-  },
-  invoiceAmount: {
-    alignItems: "flex-end",
-    gap: spacing.xs,
   },
 });
