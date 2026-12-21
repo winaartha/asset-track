@@ -10,18 +10,20 @@ import {
 } from "react-native";
 
 import { AssetCard } from "@/components/assets/asset-card";
-import {
-  FilterChipRow,
-  type FilterChipOption,
-} from "@/components/assets/filter-chip-row";
 import { FormMessage } from "@/components/auth/form-message";
 import {
+  ActiveFilterPills,
   Button,
   EmptyState,
   EntitlementLockBanner,
   ErrorState,
+  FilterOverlayModal,
+  FilterTriggerButton,
   LoadingState,
   TextField,
+  type ActiveFilterPill,
+  type FilterOverlayOption,
+  type FilterOverlaySection,
 } from "@/components/ui";
 import {
   useAssetCategories,
@@ -54,7 +56,7 @@ import { spacing, tabularNums, typography } from "@/theme/tokens";
 type ConditionFilter = "all" | AssetConditionKey;
 type StatusFilter = "all" | AssetStatusKey;
 
-const CONDITION_OPTIONS: readonly FilterChipOption<ConditionFilter>[] = [
+const CONDITION_OPTIONS: readonly FilterOverlayOption[] = [
   { value: "all", label: "Semua" },
   ...ASSET_CONDITION_KEYS.map((key) => ({
     value: key,
@@ -62,7 +64,7 @@ const CONDITION_OPTIONS: readonly FilterChipOption<ConditionFilter>[] = [
   })),
 ];
 
-const STATUS_OPTIONS: readonly FilterChipOption<StatusFilter>[] = [
+const STATUS_OPTIONS: readonly FilterOverlayOption[] = [
   { value: "all", label: "Semua" },
   ...ASSET_STATUS_KEYS.map((key) => ({
     value: key,
@@ -85,6 +87,10 @@ function AssetListScreen({ session }: { session: Session }) {
 
   const [draftSearch, setDraftSearch] = useState("");
   const [filters, setFilters] = useState<AssetFilters>({ ...EMPTY_ASSET_FILTERS });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftModalFilters, setDraftModalFilters] = useState<AssetFilters>({
+    ...EMPTY_ASSET_FILTERS,
+  });
 
   const list = useAssetList(companyId, filters);
   // `inventory_manager` is office-scoped and cannot read the office directory;
@@ -104,7 +110,7 @@ function AssetListScreen({ session }: { session: Session }) {
     [list.data],
   );
 
-  const officeOptions = useMemo<readonly FilterChipOption<string>[]>(
+  const officeOptions = useMemo<readonly FilterOverlayOption[]>(
     () => [
       { value: "all", label: "Semua" },
       ...(officesQuery.data ?? []).map((office) => ({
@@ -115,7 +121,7 @@ function AssetListScreen({ session }: { session: Session }) {
     [officesQuery.data],
   );
 
-  const categoryOptions = useMemo<readonly FilterChipOption<string>[]>(
+  const categoryOptions = useMemo<readonly FilterOverlayOption[]>(
     () => [
       { value: "all", label: "Semua" },
       ...(categoriesQuery.data ?? []).map((category) => ({
@@ -141,6 +147,11 @@ function AssetListScreen({ session }: { session: Session }) {
   }
 
   const activeFilterCount = countActiveAssetFilters(filters);
+  const categoryFilterCount =
+    (filters.homeOfficeId ? 1 : 0) +
+    (filters.categoryId ? 1 : 0) +
+    (filters.condition ? 1 : 0) +
+    (filters.status ? 1 : 0);
   const hasFilters = hasActiveAssetFilters(filters);
   const total = list.data?.pages[0]?.total ?? 0;
 
@@ -160,6 +171,116 @@ function AssetListScreen({ session }: { session: Session }) {
     setDraftSearch("");
     setFilters({ ...EMPTY_ASSET_FILTERS });
   };
+
+  const openFilterModal = () => {
+    setDraftModalFilters({ ...filters });
+    setFilterOpen(true);
+  };
+
+  const applyFilterModal = () => {
+    setFilters((current) => ({
+      ...draftModalFilters,
+      search: current.search,
+    }));
+    setFilterOpen(false);
+  };
+
+  const resetCategoryFilters = () => {
+    setDraftModalFilters((current) => ({
+      ...EMPTY_ASSET_FILTERS,
+      search: current.search,
+    }));
+    setFilters((current) => ({
+      ...EMPTY_ASSET_FILTERS,
+      search: current.search,
+    }));
+    setFilterOpen(false);
+  };
+
+  const filterSections: FilterOverlaySection[] = [
+    ...(canFilterByOffice
+      ? [
+          {
+            key: "office",
+            title: "Kantor",
+            options: officeOptions,
+            value: draftModalFilters.homeOfficeId ?? "all",
+            onChange: (value: string) =>
+              setDraftModalFilters((current) => ({
+                ...current,
+                homeOfficeId: value === "all" ? null : value,
+              })),
+          },
+        ]
+      : []),
+    {
+      key: "category",
+      title: "Kategori Aset",
+      options: categoryOptions,
+      value: draftModalFilters.categoryId ?? "all",
+      onChange: (value: string) =>
+        setDraftModalFilters((current) => ({
+          ...current,
+          categoryId: value === "all" ? null : value,
+        })),
+    },
+    {
+      key: "condition",
+      title: "Kondisi",
+      options: CONDITION_OPTIONS,
+      value: draftModalFilters.condition ?? "all",
+      onChange: (value: string) =>
+        setDraftModalFilters((current) => ({
+          ...current,
+          condition: value === "all" ? null : (value as AssetConditionKey),
+        })),
+    },
+    {
+      key: "status",
+      title: "Status Operasional",
+      options: STATUS_OPTIONS,
+      value: draftModalFilters.status ?? "all",
+      onChange: (value: string) =>
+        setDraftModalFilters((current) => ({
+          ...current,
+          status: value === "all" ? null : (value as AssetStatusKey),
+        })),
+    },
+  ];
+
+  const activePills: ActiveFilterPill[] = [];
+  if (filters.homeOfficeId) {
+    const label =
+      officeOptions.find((o) => o.value === filters.homeOfficeId)?.label ?? "Kantor";
+    activePills.push({
+      key: "office",
+      label: `Kantor: ${label}`,
+      onRemove: () => setFilters((current) => ({ ...current, homeOfficeId: null })),
+    });
+  }
+  if (filters.categoryId) {
+    const label =
+      categoryOptions.find((c) => c.value === filters.categoryId)?.label ?? "Kategori";
+    activePills.push({
+      key: "category",
+      label: `Kategori: ${label}`,
+      onRemove: () => setFilters((current) => ({ ...current, categoryId: null })),
+    });
+  }
+  if (filters.condition) {
+    activePills.push({
+      key: "condition",
+      label: `Kondisi: ${conditionBadge(filters.condition).label}`,
+      onRemove: () => setFilters((current) => ({ ...current, condition: null })),
+    });
+  }
+  if (filters.status) {
+    activePills.push({
+      key: "status",
+      label: `Status: ${operationalStatusBadge(filters.status).label}`,
+      onRemove: () => setFilters((current) => ({ ...current, status: null })),
+    });
+  }
 
   const openSubscription = () => {
     router.push("/(app)/subscription");
@@ -272,86 +393,29 @@ function AssetListScreen({ session }: { session: Session }) {
         />
       ) : null}
 
-      <TextField
-        label="Cari aset"
-        value={draftSearch}
-        onChangeText={setDraftSearch}
-        onSubmitEditing={applySearch}
-        placeholder="Nama, kode, atau nomor seri"
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        hint="Tekan enter untuk mencari."
-      />
-
-      <View style={styles.filters}>
-        {canFilterByOffice ? (
-          <FilterChipRow
-            label="Kantor"
-            options={officeOptions}
-            value={filters.homeOfficeId ?? "all"}
-            onChange={(value) =>
-              setFilters((current) => ({
-                ...current,
-                homeOfficeId: value === "all" ? null : value,
-              }))
-            }
+      <View style={styles.searchRow}>
+        <View style={styles.searchField}>
+          <TextField
+            label="Cari aset"
+            value={draftSearch}
+            onChangeText={setDraftSearch}
+            onSubmitEditing={applySearch}
+            placeholder="Nama, kode, atau nomor seri"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
           />
-        ) : null}
-        <FilterChipRow
-          label="Kategori"
-          options={categoryOptions}
-          value={filters.categoryId ?? "all"}
-          onChange={(value) =>
-            setFilters((current) => ({
-              ...current,
-              categoryId: value === "all" ? null : value,
-            }))
-          }
-        />
-        <FilterChipRow
-          label="Kondisi"
-          options={CONDITION_OPTIONS}
-          value={filters.condition ?? "all"}
-          onChange={(value) =>
-            setFilters((current) => ({
-              ...current,
-              condition: value === "all" ? null : value,
-            }))
-          }
-        />
-        <FilterChipRow
-          label="Status"
-          options={STATUS_OPTIONS}
-          value={filters.status ?? "all"}
-          onChange={(value) =>
-            setFilters((current) => ({
-              ...current,
-              status: value === "all" ? null : value,
-            }))
-          }
+        </View>
+        <FilterTriggerButton
+          activeCount={categoryFilterCount}
+          onPress={openFilterModal}
         />
       </View>
 
-      {activeFilterCount > 0 ? (
-        <View style={styles.filterSummary}>
-          <Text
-            style={[
-              typography.caption,
-              tabularNums,
-              { color: colors.textMuted },
-            ]}
-          >
-            {activeFilterCount} filter aktif
-          </Text>
-          <Button
-            label="Reset filter"
-            variant="ghost"
-            size="sm"
-            onPress={resetFilters}
-          />
-        </View>
-      ) : null}
+      <ActiveFilterPills
+        pills={activePills}
+        onResetAll={resetCategoryFilters}
+      />
     </View>
   );
 
@@ -388,6 +452,15 @@ function AssetListScreen({ session }: { session: Session }) {
           />
         }
       />
+
+      <FilterOverlayModal
+        visible={filterOpen}
+        title="Filter Aset"
+        sections={filterSections}
+        onApply={applyFilterModal}
+        onReset={resetCategoryFilters}
+        onClose={() => setFilterOpen(false)}
+      />
     </View>
   );
 }
@@ -423,14 +496,13 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  filters: {
-    gap: spacing.xs,
-  },
-  filterSummary: {
+  searchRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    alignItems: "flex-end",
     gap: spacing.sm,
+  },
+  searchField: {
+    flex: 1,
   },
   separator: {
     height: spacing.md,

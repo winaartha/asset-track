@@ -5,6 +5,14 @@ export { ConfirmDialog } from "./confirm-dialog";
 export { EmptyState } from "./empty-state";
 export { EntitlementLockBanner, type LockTone } from "./entitlement-lock-banner";
 export { ErrorState } from "./error-state";
+export {
+  ActiveFilterPills,
+  FilterOverlayModal,
+  FilterTriggerButton,
+  type ActiveFilterPill,
+  type FilterOverlayOption,
+  type FilterOverlaySection,
+} from "./filter-overlay-modal";
 export type { IconName } from "./icon-name";
 export { LoadingState } from "./loading-state";
 export { Skeleton } from "./skeleton";
