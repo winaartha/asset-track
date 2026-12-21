@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FilterChipRow } from "@/components/assets/filter-chip-row";
 import {
   CompanyDashboardView,
   DashboardScopeSwitcher,
   DashboardShortcuts,
   OfficeDashboardView,
 } from "@/components/dashboard/dashboard-views";
+import { OfficeDropdown } from "@/components/dashboard/office-dropdown";
 import { RoleBadge } from "@/components/users/role-badge";
 import { useAssetOffices } from "@/hooks/use-assets";
 import { useCompanyDashboard, useOfficeDashboard } from "@/hooks/use-dashboard";
@@ -123,12 +123,21 @@ export default function HomeScreen() {
         ]}
       >
         <View style={styles.heroCopy}>
-          <Text style={[typography.h1, { color: colors.textPrimary }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={[typography.h1, { color: colors.textPrimary }]}
+          >
             {effectiveScope === "company"
               ? "Company Dashboard"
               : "Office Dashboard"}
           </Text>
-          <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[typography.bodySm, { color: colors.textSecondary }]}
+          >
             {officeSubtitle}
           </Text>
         </View>
@@ -140,7 +149,7 @@ export default function HomeScreen() {
           <DashboardScopeSwitcher scope={effectiveScope} onChange={setScope} />
 
           {effectiveScope === "office" && officePickerOptions.length > 0 ? (
-            <FilterChipRow
+            <OfficeDropdown
               label="Kantor"
               options={officePickerOptions}
               value={activeOfficeId ?? ""}
@@ -176,8 +185,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   hero: {
+    minHeight: 92,
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.md,
     borderRadius: radii.lg,
     borderWidth: 1,
