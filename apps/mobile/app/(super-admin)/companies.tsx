@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Badge } from "@/components/subscription/badge";
-import { Button, EmptyState, ErrorState, LoadingState, TextField } from "@/components/ui";
+import { Button, EmptyState, ErrorState, LoadingState, SearchField } from "@/components/ui";
 import { ChoiceChips } from "@/components/users/choice-chips";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useTheme } from "@/hooks/use-theme";
 import { useCompanyList, type CompanyListFilters } from "@/hooks/use-super-admin";
 import type { SuperAdminCompanySummary } from "@/lib/api";
@@ -28,8 +29,16 @@ const DEFAULT_FILTERS: CompanyListFilters = {
 /** Super Admin tenant list. Only company metadata is shown. */
 export default function CompaniesScreen() {
   const { colors } = useTheme();
-  const [draftSearch, setDraftSearch] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const debouncedSearch = useDebouncedValue(searchText, 350);
   const [filters, setFilters] = useState<CompanyListFilters>(DEFAULT_FILTERS);
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    setFilters((current) =>
+      current.search === trimmed ? current : { ...current, search: trimmed },
+    );
+  }, [debouncedSearch]);
 
   const companiesQuery = useCompanyList(filters);
   const companies = companiesQuery.data?.pages.flatMap((page) => page.items) ?? [];
@@ -37,12 +46,8 @@ export default function CompaniesScreen() {
   const filtersActive =
     filters.search.length > 0 || filters.status !== "all" || filters.plan_code !== "all";
 
-  const applySearch = () => {
-    setFilters((current) => ({ ...current, search: draftSearch.trim() }));
-  };
-
   const resetFilters = () => {
-    setDraftSearch("");
+    setSearchText("");
     setFilters(DEFAULT_FILTERS);
   };
 
@@ -62,20 +67,12 @@ export default function CompaniesScreen() {
         accessibilityHint="Membuka editor konfigurasi paket Free, Pro, dan Enterprise"
       />
 
-      <View style={styles.searchRow}>
-        <TextField
-          label="Cari perusahaan"
-          placeholder="Nama atau email"
-          value={draftSearch}
-          onChangeText={setDraftSearch}
-          onSubmitEditing={applySearch}
-          returnKeyType="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-          containerStyle={styles.searchField}
-        />
-        <Button label="Cari" onPress={applySearch} size="sm" />
-      </View>
+      <SearchField
+        label="Cari perusahaan"
+        placeholder="Nama atau email"
+        value={searchText}
+        onChangeText={setSearchText}
+      />
 
       <ChoiceChips
         label="Status perusahaan"
@@ -253,14 +250,6 @@ const styles = StyleSheet.create({
   },
   heading: {
     gap: spacing.xs,
-  },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: spacing.sm,
-  },
-  searchField: {
-    flex: 1,
   },
   row: {
     flexDirection: "row",
