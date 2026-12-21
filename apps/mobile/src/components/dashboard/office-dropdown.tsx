@@ -48,7 +48,13 @@ export function OfficeDropdown({
         ]}
       >
         <View style={styles.triggerLeft}>
-          <Ionicons name="business-outline" size={18} color={colors.primary} />
+          <Ionicons
+            name="business-outline"
+            size={18}
+            color={colors.primary}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
@@ -57,7 +63,13 @@ export function OfficeDropdown({
             {selectedLabel}
           </Text>
         </View>
-        <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
+        <Ionicons
+          name="chevron-down"
+          size={18}
+          color={colors.textSecondary}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
       </Pressable>
 
       <Modal
@@ -92,9 +104,18 @@ export function OfficeDropdown({
                 accessibilityRole="button"
                 accessibilityLabel="Tutup pilihan kantor"
                 onPress={() => setOpen(false)}
-                style={styles.closeBtn}
+                style={({ pressed }) => [
+                  styles.closeBtn,
+                  { opacity: pressed ? 0.65 : 1 },
+                ]}
               >
-                <Ionicons name="close" size={20} color={colors.textSecondary} />
+                <Ionicons
+                  name="close"
+                  size={20}
+                  color={colors.textSecondary}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                />
               </Pressable>
             </View>
 
@@ -138,7 +159,13 @@ export function OfficeDropdown({
                       {option.label}
                     </Text>
                     {selected ? (
-                      <Ionicons name="checkmark" size={20} color={colors.primary} />
+                      <Ionicons
+                        name="checkmark"
+                        size={20}
+                        color={colors.primary}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                      />
                     ) : null}
                   </Pressable>
                 );
