@@ -58,7 +58,7 @@ export default function ProfileScreen() {
 
   if (!session) return null;
 
-  const companyName = me.data?.company?.name ?? "—";
+  const companyName = me.data?.company?.name ?? "-";
   const officeName = me.data?.office?.name;
   const officeCode = me.data?.office?.code;
 
@@ -75,7 +75,7 @@ export default function ProfileScreen() {
               {session.user.name ?? "Pengguna"}
             </Text>
             <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-              {session.user.email ?? "—"}
+              {session.user.email ?? "-"}
             </Text>
           </View>
           <RoleBadge role={session.role} />
@@ -118,14 +118,14 @@ export default function ProfileScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={styles.section}>
         <Text style={[typography.h3, { color: colors.textPrimary }]}>Keamanan</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Ubah Kata Sandi"
           onPress={() => router.push("/(app)/change-password")}
           style={({ pressed }) => [
-            styles.navRow,
+            styles.navCard,
             {
               backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
               borderColor: colors.border,
@@ -210,13 +210,16 @@ const styles = StyleSheet.create({
   infoRow: {
     gap: 2,
   },
-  navRow: {
+  section: {
+    gap: spacing.sm,
+  },
+  navCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    padding: spacing.md,
+    padding: spacing.lg,
   },
   navIcon: {
     width: 36,
