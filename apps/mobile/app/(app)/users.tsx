@@ -4,15 +4,19 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { FormMessage } from "@/components/auth/form-message";
 import {
+  ActiveFilterPills,
   Button,
   ConfirmDialog,
   EmptyState,
   EntitlementLockBanner,
   ErrorState,
+  FilterOverlayModal,
+  FilterTriggerButton,
   LoadingState,
   TextField,
+  type ActiveFilterPill,
+  type FilterOverlaySection,
 } from "@/components/ui";
-import { ChoiceChips } from "@/components/users/choice-chips";
 import { ChangeRoleModal } from "@/components/users/change-role-modal";
 import { MemberCard } from "@/components/users/member-card";
 import { useTheme } from "@/hooks/use-theme";
@@ -86,6 +90,9 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     role: "all",
     status: "all",
   });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftRole, setDraftRole] = useState<FilterRole>("all");
+  const [draftStatus, setDraftStatus] = useState<FilterStatus>("all");
 
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [roleTarget, setRoleTarget] = useState<UserSummary | null>(null);
@@ -170,13 +177,59 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
     setFilters((current) => ({ ...current, search: draftSearch.trim() }));
   };
 
-  const applyRoleFilter = (value: FilterRole) => {
-    setFilters((current) => ({ ...current, role: value }));
+  const openFilterModal = () => {
+    setDraftRole(filters.role);
+    setDraftStatus(filters.status);
+    setFilterOpen(true);
   };
 
-  const applyStatusFilter = (value: FilterStatus) => {
-    setFilters((current) => ({ ...current, status: value }));
+  const applyFilterModal = () => {
+    setFilters((current) => ({ ...current, role: draftRole, status: draftStatus }));
+    setFilterOpen(false);
   };
+
+  const resetFilterModal = () => {
+    setDraftRole("all");
+    setDraftStatus("all");
+    setFilters((current) => ({ ...current, role: "all", status: "all" }));
+    setFilterOpen(false);
+  };
+
+  const activeCategoryFilterCount =
+    (filters.role !== "all" ? 1 : 0) + (filters.status !== "all" ? 1 : 0);
+
+  const filterSections: FilterOverlaySection[] = [
+    {
+      key: "role",
+      title: "Role",
+      options: roleFilterOptions,
+      value: draftRole,
+      onChange: (value) => setDraftRole(value as FilterRole),
+    },
+    {
+      key: "status",
+      title: "Status Akun",
+      options: statusFilterOptions,
+      value: draftStatus,
+      onChange: (value) => setDraftStatus(value as FilterStatus),
+    },
+  ];
+
+  const activePills: ActiveFilterPill[] = [];
+  if (filters.role !== "all") {
+    activePills.push({
+      key: "role",
+      label: `Role: ${roleLabel(filters.role)}`,
+      onRemove: () => setFilters((current) => ({ ...current, role: "all" })),
+    });
+  }
+  if (filters.status !== "all") {
+    activePills.push({
+      key: "status",
+      label: `Status: ${filters.status === "active" ? "Aktif" : "Nonaktif"}`,
+      onRemove: () => setFilters((current) => ({ ...current, status: "all" })),
+    });
+  }
 
   const describePendingAction = (action: PendingAction): string => {
     if (action.kind === "status") {
@@ -310,30 +363,30 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
           ) : null}
         </View>
 
-        <TextField
-          label="Cari anggota"
-          value={draftSearch}
-          onChangeText={setDraftSearch}
-          onSubmitEditing={applySearch}
-          placeholder="Nama atau email"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          hint="Tekan enter untuk mencari."
-        />
+        <View style={styles.searchRow}>
+          <View style={styles.searchField}>
+            <TextField
+              label="Cari anggota"
+              value={draftSearch}
+              onChangeText={setDraftSearch}
+              onSubmitEditing={applySearch}
+              placeholder="Nama atau email"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+          </View>
+          <View style={styles.filterButtonSlot}>
+            <FilterTriggerButton
+              activeCount={activeCategoryFilterCount}
+              onPress={openFilterModal}
+            />
+          </View>
+        </View>
 
-        <ChoiceChips
-          label="Filter role"
-          options={roleFilterOptions}
-          value={filters.role}
-          onChange={applyRoleFilter}
-        />
-
-        <ChoiceChips
-          label="Filter status"
-          options={statusFilterOptions}
-          value={filters.status}
-          onChange={applyStatusFilter}
+        <ActiveFilterPills
+          pills={activePills}
+          onResetAll={resetFilterModal}
         />
 
         {loading ? (
@@ -386,6 +439,15 @@ function MembersScreen({ actorRole, actorId }: { actorRole: Role; actorId: strin
         )}
       </ScrollView>
 
+      <FilterOverlayModal
+        visible={filterOpen}
+        title="Filter Anggota"
+        sections={filterSections}
+        onApply={applyFilterModal}
+        onReset={resetFilterModal}
+        onClose={() => setFilterOpen(false)}
+      />
+
       <ChangeRoleModal
         visible={roleTarget !== null}
         member={roleTarget}
@@ -428,6 +490,17 @@ const styles = StyleSheet.create({
   headingCopy: {
     flex: 1,
     gap: 2,
+  },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: spacing.sm,
+  },
+  searchField: {
+    flex: 1,
+  },
+  filterButtonSlot: {
+    paddingBottom: 0,
   },
   list: {
     gap: spacing.md,
