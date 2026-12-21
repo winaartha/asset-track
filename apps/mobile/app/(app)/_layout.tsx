@@ -39,6 +39,10 @@ export default function AppLayout() {
       />
       <Stack.Screen name="profile" options={{ title: "Profile & Settings" }} />
       <Stack.Screen
+        name="change-password"
+        options={{ title: "Ubah Kata Sandi" }}
+      />
+      <Stack.Screen
         name="scan"
         options={{
           title: "Scan QR",

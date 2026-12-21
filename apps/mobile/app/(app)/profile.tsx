@@ -1,22 +1,16 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { PasswordField } from "@/components/auth/password-field";
 import { Button, ConfirmDialog, ErrorState, LoadingState } from "@/components/ui";
-import { RoleBadge } from "@/components/users/role-badge";
 import { type ChoiceOption, ChoiceChips } from "@/components/users/choice-chips";
+import { RoleBadge } from "@/components/users/role-badge";
 import { useMe } from "@/hooks/use-me";
 import { useTheme } from "@/hooks/use-theme";
-import { changePassword } from "@/lib/auth-service";
-import { getErrorMessage } from "@/lib/error-message";
 import { roleLabel } from "@/lib/user-management";
-import { changePasswordSchema, type ChangePasswordFormValues } from "@/lib/validation/auth";
 import { authStore, useSession } from "@/store/auth";
 import { useThemeStore, type ThemeMode } from "@/store/theme-store";
-import { toast } from "@/store/toast";
 import { radii, spacing, typography } from "@/theme/tokens";
 
 const THEME_OPTIONS: readonly ChoiceOption<ThemeMode>[] = [
@@ -48,36 +42,8 @@ export default function ProfileScreen() {
   const themeMode = useThemeStore((state) => state.mode);
   const setThemeMode = useThemeStore((state) => state.setMode);
 
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(changePasswordSchema),
-    defaultValues: { current_password: "", password: "", confirm_password: "" },
-    mode: "onTouched",
-  });
-
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      await changePassword({
-        current_password: values.current_password,
-        new_password: values.password,
-      });
-      reset({ current_password: "", password: "", confirm_password: "" });
-      toast.success(
-        "Kata sandi diperbarui. Perangkat lain sudah dikeluarkan.",
-      );
-    } catch (error) {
-      toast.error(
-        getErrorMessage(error, "Kata sandi gagal diubah. Silakan coba lagi."),
-      );
-    }
-  });
 
   const onLogout = async () => {
     setSigningOut(true);
@@ -140,7 +106,9 @@ export default function ProfileScreen() {
             <InfoRow label="Perusahaan" value={companyName} />
             <InfoRow
               label="Kantor"
-              value={officeName ? `${officeName}${officeCode ? ` (${officeCode})` : ""}` : "Semua kantor"}
+              value={
+                officeName ? `${officeName}${officeCode ? ` (${officeCode})` : ""}` : "Semua kantor"
+              }
             />
             <InfoRow
               label="Status Email"
@@ -151,77 +119,30 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.cardHeading}>
-          <Text style={[typography.h3, { color: colors.textPrimary }]}>Ubah Kata Sandi</Text>
-          <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Minimal 8 karakter, berisi huruf dan angka. Perangkat lain otomatis keluar setelah diganti.
-          </Text>
-        </View>
-
-        <Controller
-          control={control}
-          name="current_password"
-          render={({ field }) => (
-            <PasswordField
-              label="Kata Sandi Saat Ini"
-              required
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.current_password?.message}
-              placeholder="Masukkan kata sandi saat ini"
-              autoComplete="current-password"
-              textContentType="password"
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="password"
-          render={({ field }) => (
-            <PasswordField
-              label="Kata Sandi Baru"
-              required
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.password?.message}
-              hint="Minimal 8 karakter, kombinasi huruf dan angka."
-              placeholder="Buat kata sandi baru"
-              autoComplete="new-password"
-              textContentType="newPassword"
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="confirm_password"
-          render={({ field }) => (
-            <PasswordField
-              label="Konfirmasi Kata Sandi"
-              required
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-              error={errors.confirm_password?.message}
-              placeholder="Ulangi kata sandi baru"
-              autoComplete="new-password"
-              textContentType="newPassword"
-              returnKeyType="done"
-              onSubmitEditing={() => void onSubmit()}
-            />
-          )}
-        />
-
-        <Button
-          label="Simpan Kata Sandi"
-          onPress={() => void onSubmit()}
-          loading={isSubmitting}
-          disabled={isSubmitting}
-          fullWidth
-        />
+        <Text style={[typography.h3, { color: colors.textPrimary }]}>Keamanan</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ubah Kata Sandi"
+          onPress={() => router.push("/(app)/change-password")}
+          style={({ pressed }) => [
+            styles.navRow,
+            {
+              backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <View style={[styles.navIcon, { backgroundColor: colors.primarySoft }]}>
+            <Ionicons name="lock-closed-outline" size={18} color={colors.primary} />
+          </View>
+          <View style={styles.navCopy}>
+            <Text style={[typography.body, { color: colors.textPrimary }]}>Ubah Kata Sandi</Text>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>
+              Perbarui kata sandi akun Anda
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -239,20 +160,12 @@ export default function ProfileScreen() {
         />
       </View>
 
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.cardHeading}>
-          <Text style={[typography.h3, { color: colors.textPrimary }]}>Sesi</Text>
-          <Text style={[typography.bodySm, { color: colors.textSecondary }]}>
-            Keluar akan menghapus token dari perangkat ini.
-          </Text>
-        </View>
-        <Button
-          label="Keluar"
-          variant="outline"
-          onPress={() => setLogoutOpen(true)}
-          fullWidth
-        />
-      </View>
+      <Button
+        label="Logout"
+        variant="danger"
+        onPress={() => setLogoutOpen(true)}
+        fullWidth
+      />
 
       <ConfirmDialog
         visible={logoutOpen}
@@ -295,6 +208,25 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   infoRow: {
+    gap: 2,
+  },
+  navRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    padding: spacing.md,
+  },
+  navIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  navCopy: {
+    flex: 1,
     gap: 2,
   },
 });
