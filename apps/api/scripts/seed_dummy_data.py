@@ -4,8 +4,10 @@
 Reads the canonical JSON fixtures in ``docs/testing/dummy-data/`` and seeds:
 - Platform ``super_admin`` (``superadmin@assettrack.id``);
 - Pro tenant ``PT Nusantara Logistik`` (3 offices, 7 users across all tenant roles,
-  10 diverse assets, 4 borrowing workflows, invoices, activity logs, notifications);
-- Free tenant ``CV Sinar Mandiri`` (1 office, 2 users, 2 assets) for paywall tests.
+  24 diverse assets, 4 borrowing workflows, invoices, activity logs, notifications);
+- Free tenant ``CV Sinar Mandiri`` (1 office, 2 users, 6 assets) for paywall tests.
+- Optional AI-generated asset photos in ``docs/testing/dummy-data/photos/`` uploaded
+  to MinIO/S3 when object storage is reachable.
 
 Safe to execute repeatedly without creating duplicates.
 
@@ -39,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.core.database import bypass_rls_session, dispose_engine  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
+from app.core.storage import S3Storage  # noqa: E402
 from app.db.bootstrap import seed_super_admin, verify_subscription_plans  # noqa: E402
 from app.db.models import (  # noqa: E402
     Asset,
@@ -46,6 +49,7 @@ from app.db.models import (  # noqa: E402
     AssetCategory,
     AssetCondition,
     AssetOperationalStatus,
+    AssetPhoto,
     BorrowingItem,
     BorrowingItemStatus,
     BorrowingRequest,
@@ -61,6 +65,8 @@ from app.db.models import (  # noqa: E402
     UserRole,
 )
 from app.db.seeds import DEFAULT_ASSET_CATEGORIES  # noqa: E402
+from app.modules.assets.activity_log import ASSET_PHOTO_ADDED  # noqa: E402
+from app.modules.assets.service import detect_image_format  # noqa: E402
 
 DEFAULT_PASSWORD = "AssetTrack123"
 SUPER_ADMIN_EMAIL = "superadmin@assettrack.id"
@@ -75,6 +81,7 @@ class DummySeedSummary:
     assets_created: int
     borrowings_created: int
     invoices_created: int
+    photos_created: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +182,83 @@ async def _ensure_offices(
         created += 1
     await session.flush()
     return existing, created
+
+
+async def _ensure_asset_photos(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    assets_by_code: dict[str, Asset],
+    asset_specs: list[dict[str, Any]],
+    uploaded_by_id: uuid.UUID,
+    storage: Any | None,
+) -> int:
+    """Upload fixture photos once per asset when object storage is available."""
+    if storage is None:
+        return 0
+
+    created = 0
+    for spec in asset_specs:
+        photo_rel = spec.get("photo_file")
+        if not photo_rel:
+            continue
+        asset = assets_by_code.get(spec["asset_code"])
+        if asset is None:
+            continue
+        photo_path = FIXTURES_DIR / photo_rel
+        if not photo_path.is_file():
+            continue
+
+        has_photo = await session.scalar(
+            select(AssetPhoto.id)
+            .where(AssetPhoto.company_id == company_id, AssetPhoto.asset_id == asset.id)
+            .limit(1)
+        )
+        if has_photo is not None:
+            continue
+
+        data = photo_path.read_bytes()
+        image_format = detect_image_format(data)
+        if image_format is None:
+            continue
+
+        photo_id = uuid.uuid4()
+        object_key = f"{company_id}/assets/{asset.id}/{photo_id}.{image_format.extension}"
+        await storage.upload(object_key, data, content_type=image_format.content_type)
+
+        session.add(
+            AssetPhoto(
+                id=photo_id,
+                company_id=company_id,
+                asset_id=asset.id,
+                object_key=object_key,
+                content_type=image_format.content_type,
+                file_size_bytes=len(data),
+                sort_order=0,
+                uploaded_by_user_id=uploaded_by_id,
+            )
+        )
+        session.add(
+            AssetActivityLog(
+                id=uuid.uuid4(),
+                company_id=company_id,
+                asset_id=asset.id,
+                actor_user_id=uploaded_by_id,
+                action=ASSET_PHOTO_ADDED,
+                description=f"Foto dummy aset {asset.asset_code} diunggah untuk QA.",
+                new_values={
+                    "photo_id": str(photo_id),
+                    "object_key": object_key,
+                    "content_type": image_format.content_type,
+                    "file_size_bytes": len(data),
+                    "sort_order": 0,
+                },
+            )
+        )
+        created += 1
+
+    await session.flush()
+    return created
 
 
 async def _ensure_categories(
@@ -328,6 +412,83 @@ async def _ensure_assets(
             )
     await session.flush()
     return existing, created
+
+
+async def _ensure_asset_photos(
+    session: AsyncSession,
+    *,
+    company_id: uuid.UUID,
+    assets_by_code: dict[str, Asset],
+    asset_specs: list[dict[str, Any]],
+    uploaded_by_id: uuid.UUID,
+    storage: Any | None,
+) -> int:
+    """Upload fixture photos once per asset when object storage is available."""
+    if storage is None:
+        return 0
+
+    created = 0
+    for spec in asset_specs:
+        photo_rel = spec.get("photo_file")
+        if not photo_rel:
+            continue
+        asset = assets_by_code.get(spec["asset_code"])
+        if asset is None:
+            continue
+        photo_path = FIXTURES_DIR / photo_rel
+        if not photo_path.is_file():
+            continue
+
+        has_photo = await session.scalar(
+            select(AssetPhoto.id)
+            .where(AssetPhoto.company_id == company_id, AssetPhoto.asset_id == asset.id)
+            .limit(1)
+        )
+        if has_photo is not None:
+            continue
+
+        data = photo_path.read_bytes()
+        image_format = detect_image_format(data)
+        if image_format is None:
+            continue
+
+        photo_id = uuid.uuid4()
+        object_key = f"{company_id}/assets/{asset.id}/{photo_id}.{image_format.extension}"
+        await storage.upload(object_key, data, content_type=image_format.content_type)
+
+        session.add(
+            AssetPhoto(
+                id=photo_id,
+                company_id=company_id,
+                asset_id=asset.id,
+                object_key=object_key,
+                content_type=image_format.content_type,
+                file_size_bytes=len(data),
+                sort_order=0,
+                uploaded_by_user_id=uploaded_by_id,
+            )
+        )
+        session.add(
+            AssetActivityLog(
+                id=uuid.uuid4(),
+                company_id=company_id,
+                asset_id=asset.id,
+                actor_user_id=uploaded_by_id,
+                action=ASSET_PHOTO_ADDED,
+                description=f"Foto dummy aset {asset.asset_code} diunggah untuk QA.",
+                new_values={
+                    "photo_id": str(photo_id),
+                    "object_key": object_key,
+                    "content_type": image_format.content_type,
+                    "file_size_bytes": len(data),
+                    "sort_order": 0,
+                },
+            )
+        )
+        created += 1
+
+    await session.flush()
+    return created
 
 
 async def _ensure_borrowings(
@@ -551,6 +712,7 @@ async def seed_dummy_dataset(
     session: AsyncSession,
     *,
     password: str = DEFAULT_PASSWORD,
+    storage: Any | None = None,
 ) -> DummySeedSummary:
     """Seed platform + Pro + Free dummy dataset idempotently using ``session``."""
     plans = await verify_subscription_plans(session)
@@ -572,6 +734,7 @@ async def seed_dummy_dataset(
     offices_created = 0
     users_created = 0
     assets_created = 0
+    photos_created = 0
     borrowings_created = 0
     invoices_created = 0
 
@@ -614,6 +777,14 @@ async def seed_dummy_dataset(
             asset_specs=asset_list,
         )
         assets_created += ast_new
+        photos_created += await _ensure_asset_photos(
+            session,
+            company_id=company.id,
+            assets_by_code=assets,
+            asset_specs=asset_list,
+            uploaded_by_id=owner_user.id,
+            storage=storage,
+        )
 
         if is_pro:
             borrowings_created += await _ensure_borrowings(
@@ -635,13 +806,18 @@ async def seed_dummy_dataset(
         assets_created=assets_created,
         borrowings_created=borrowings_created,
         invoices_created=invoices_created,
+        photos_created=photos_created,
     )
 
 
 async def _run(password: str) -> int:
+    storage_client = S3Storage()
+    storage_ready = await storage_client.healthcheck()
+    storage: S3Storage | None = storage_client if storage_ready else None
+
     try:
         async with bypass_rls_session() as session:
-            summary = await seed_dummy_dataset(session, password=password)
+            summary = await seed_dummy_dataset(session, password=password, storage=storage)
     finally:
         await dispose_engine()
 
@@ -650,8 +826,14 @@ async def _run(password: str) -> int:
     print(f"    Kantor baru     : {summary.offices_created}")
     print(f"    Pengguna baru   : {summary.users_created}")
     print(f"    Aset baru       : {summary.assets_created}")
+    print(f"    Foto aset baru  : {summary.photos_created}")
     print(f"    Peminjaman baru : {summary.borrowings_created}")
     print(f"    Invoice baru    : {summary.invoices_created}")
+    if not storage_ready:
+        print(
+            "WARN MinIO/S3 belum terjangkau — foto aset dilewati "
+            "(nyalakan Docker lalu jalankan ulang skrip ini)."
+        )
     print(f"    Super Admin     : {SUPER_ADMIN_EMAIL}")
     print(f"    Password default: {password}")
     return 0

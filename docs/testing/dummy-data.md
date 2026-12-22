@@ -54,9 +54,10 @@ Password default untuk seluruh akun dummy di bawah adalah: **`AssetTrack123`**
 
 ## 3. Ringkasan Data yang Dihasilkan Seeder
 
-1. **Aset (`10` aset di PT Nusantara Logistik + `2` aset di CV Sinar Mandiri)**:
-   - Mencakup aset **depresiasi garis lurus** (`MacBook Pro 14 M4`, `ThinkPad X1 Carbon Gen 12`, `Armada Operasional Avanza`, dll.) dan **non-depresiasi** (`Meja Kerja Ergonomis Oak`).
-   - Mencakup seluruh variasi kondisi (`good`, `damaged`, `under_repair`) dan status operasional (`available`, `borrowed`, `under_maintenance`, `lost`, `retired`).
+1. **Aset (`24` aset di PT Nusantara Logistik + `6` aset di CV Sinar Mandiri = `30` aset)**:
+   - Mencakup aset **depresiasi garis lurus** (`MacBook Pro 14 M4`, `ThinkPad X1 Carbon Gen 12`, `Armada Operasional Avanza`, `Forklift Elektrik Toyota 1.5T`, dll.) dan **non-depresiasi** (`Meja Kerja Ergonomis Oak`, `Meja Rapat Modular 8 Orang`, `Rak Gudang Heavy Duty 5 Susun`, dll.).
+   - Mencakup seluruh variasi kondisi (`good`, `damaged`, `under_repair`) dan status operasional (`available`, `borrowed`, `under_maintenance`, `lost`, `retired`), serta jumlah > 20 aset pada tenant `Pro` untuk menguji pagination daftar aset.
+   - Seluruh `30` aset dilengkapi **foto aset** di folder [`dummy-data/photos/`](./dummy-data/photos/) (`14` foto AI generate + `16` ilustrasi produk studio) yang otomatis diunggah ke MinIO/S3 oleh `seed_dummy_data.py` saat layanan penyimpanan aktif.
    - Kode QR siap uji (`assettrack://assets/<asset_id>`) dapat dipindai dari Detail Aset atau QR Scanner.
 2. **Transaksi Peminjaman Antarkantor (`4` skenario di PT Nusantara Logistik)**:
    - `BRW-DUMMY-001` (`borrowed`): `HQ` → `JKT` (`AST-HQ-002`, Proyektor Epson EB-X51) — siap uji **Request Extension**, **Request Return**, & **Confirm Return**.
@@ -105,6 +106,7 @@ Password default untuk seluruh akun dummy di bawah adalah: **`AssetTrack123`**
 
 - [`dummy-data/auth-payloads.json`](./dummy-data/auth-payloads.json) — contoh payload JSON registrasi, login, undang anggota, dan ganti password.
 - [`dummy-data/company-and-offices.json`](./dummy-data/company-and-offices.json) — definisi tenant `PT Nusantara Logistik` (`Pro`) & `CV Sinar Mandiri` (`Free`), kantor cabang, dan kategori tambahan.
-- [`dummy-data/assets.json`](./dummy-data/assets.json) — daftar 12 aset contoh lengkap (JSON).
-- [`dummy-data/assets.csv`](./dummy-data/assets.csv) — contoh tabel aset dalam format CSV.
+- [`dummy-data/assets.json`](./dummy-data/assets.json) — daftar 30 aset contoh lengkap (JSON).
+- [`dummy-data/assets.csv`](./dummy-data/assets.csv) — contoh tabel 24 aset PT Nusantara Logistik dalam format CSV.
+- [`dummy-data/photos/`](./dummy-data/photos/) — `30` foto aset `.jpg` siap pakai untuk seeder.
 - [`dummy-data/borrowings.json`](./dummy-data/borrowings.json) — contoh payload pembuatan pinjaman, handover, perpanjangan, dan inspeksi pengembalian.

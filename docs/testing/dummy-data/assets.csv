@@ -3,9 +3,23 @@ AST-HQ-001,MacBook Pro 14 M4,Elektronik & IT,HQ,good,available,true,2025-07-01,2
 AST-HQ-002,Proyektor Epson EB-X51,Elektronik & IT,HQ,good,borrowed,true,2025-09-15,8500000.00,500000.00,48
 AST-HQ-003,Meja Kerja Ergonomis Oak,Furnitur,HQ,good,available,false,2026-01-10,3200000.00,0.00,
 AST-HQ-004,Scanner Dokumen Fujitsu ix1600,Peralatan Kantor,HQ,damaged,under_maintenance,true,2025-04-01,7200000.00,600000.00,36
+AST-HQ-005,"Monitor Dell UltraSharp 27""",Elektronik & IT,HQ,good,available,true,2025-10-10,9200000.00,1200000.00,48
+AST-HQ-006,Kursi Kerja Ergonomis Aeron,Furnitur,HQ,good,available,true,2025-05-20,16500000.00,2500000.00,60
+AST-HQ-007,Switch Cisco Catalyst 24-Port,Perangkat Jaringan,HQ,good,available,true,2025-08-01,14000000.00,1500000.00,48
+AST-HQ-008,Mobil Box Daihatsu Gran Max,Kendaraan,HQ,good,available,true,2024-06-15,185000000.00,45000000.00,60
 AST-JKT-001,ThinkPad X1 Carbon Gen 12,Elektronik & IT,JKT,good,available,true,2025-11-01,26500000.00,3500000.00,36
 AST-JKT-002,Router MikroTik RB5009,Perangkat Jaringan,JKT,good,borrowed,true,2025-06-01,4800000.00,300000.00,36
 AST-JKT-003,Kamera Sony Alpha a6400,Elektronik & IT,JKT,under_repair,under_maintenance,true,2024-10-01,15500000.00,1500000.00,48
+AST-JKT-004,iPad Pro 11 M4,Elektronik & IT,JKT,good,available,true,2026-02-01,17500000.00,2500000.00,36
+AST-JKT-005,Access Point UniFi U6 Pro,Perangkat Jaringan,JKT,good,available,true,2025-12-01,3100000.00,200000.00,36
+AST-JKT-006,Mesin Penghancur Kertas Fellowes,Peralatan Kantor,JKT,good,available,true,2025-03-10,5400000.00,400000.00,48
+AST-JKT-007,Meja Rapat Modular 8 Orang,Furnitur,JKT,good,available,false,2026-01-20,6800000.00,0.00,
+AST-JKT-008,Motor Kurir Honda Vario 160,Kendaraan,JKT,under_repair,under_maintenance,true,2024-09-01,29500000.00,6000000.00,48
 AST-SBY-001,Armada Operasional Avanza,Kendaraan,SBY,good,available,true,2024-03-01,240000000.00,60000000.00,60
 AST-SBY-002,Handy Talky Motorola GP338,Peralatan Kantor,SBY,damaged,lost,true,2025-01-15,3600000.00,0.00,36
 AST-SBY-003,Printer Laser HP M404dn,Peralatan Kantor,SBY,damaged,retired,false,2022-05-01,4500000.00,0.00,
+AST-SBY-004,UPS APC Smart-UPS 1500VA,Perangkat Jaringan,SBY,good,available,true,2025-08-15,8900000.00,900000.00,36
+AST-SBY-005,Printer Barcode Zebra ZD421,Peralatan Kantor,SBY,good,available,true,2026-01-05,6200000.00,500000.00,36
+AST-SBY-006,PC Workstation Dell OptiPlex,Elektronik & IT,SBY,good,available,true,2025-09-01,13500000.00,1500000.00,48
+AST-SBY-007,Rak Gudang Heavy Duty 5 Susun,Furnitur,SBY,good,available,false,2025-11-15,4200000.00,0.00,
+AST-SBY-008,Forklift Elektrik Toyota 1.5T,Kendaraan,SBY,good,available,true,2024-01-10,310000000.00,70000000.00,72
