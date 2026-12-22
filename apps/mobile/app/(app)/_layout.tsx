@@ -1,6 +1,7 @@
 import { Redirect, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useLocalNotifications } from "@/hooks/use-local-notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { isSuperAdmin } from "@/lib/session";
 import { useSession } from "@/store/auth";
@@ -11,6 +12,8 @@ export default function AppLayout() {
   const session = useSession();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+
+  useLocalNotifications(session);
 
   if (!session) {
     return <Redirect href="/(auth)/login" />;

@@ -2,6 +2,11 @@ import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react
 import { type ReactNode, useEffect, useState } from "react";
 
 import { getErrorMessage } from "@/lib/error-message";
+import {
+  configureForegroundNotificationHandler,
+  localNotificationSync,
+} from "@/lib/local-notifications";
+import { bindAuthLocalNotificationReset } from "@/lib/local-notifications-core";
 import { bindAuthQueryCacheReset } from "@/lib/query-cache-reset";
 import { resolveMutationToast } from "@/lib/toast";
 import { authStore } from "@/store/auth";
@@ -58,9 +63,17 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    const unsubscribe = bindAuthQueryCacheReset(authStore, queryClient);
+    configureForegroundNotificationHandler();
+    const unsubscribeQueryReset = bindAuthQueryCacheReset(authStore, queryClient);
+    const unsubscribeNotificationReset = bindAuthLocalNotificationReset(
+      authStore,
+      localNotificationSync,
+    );
     void authStore.getState().hydrate();
-    return unsubscribe;
+    return () => {
+      unsubscribeQueryReset();
+      unsubscribeNotificationReset();
+    };
   }, [queryClient]);
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
