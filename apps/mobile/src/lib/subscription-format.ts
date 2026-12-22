@@ -248,6 +248,13 @@ export function periodSummary(
   return "Belum ada periode langganan aktif.";
 }
 
+export type CheckoutFlowKind = "midtrans" | "internal_simulator";
+
+/** Select the checkout modal flow from the backend payment provider identifier. */
+export function resolveCheckoutFlow(provider: string | null | undefined): CheckoutFlowKind {
+  return provider === "midtrans" ? "midtrans" : "internal_simulator";
+}
+
 /** Recommendation shown on the primary upgrade CTA ("upgrade terbaik"). */
 export function nextPlanCode(currentCode: string): PlanCode | null {
   const next = planRank(currentCode) + 1;

@@ -17,8 +17,10 @@ until the end of the period (PRD Bagian 17).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,9 +33,15 @@ from app.modules.subscriptions.notifications import (
     NotificationDispatcher,
 )
 from app.modules.subscriptions.payments import (
+    MIDTRANS_PROVIDER,
     CheckoutSession,
     InternalSimulatorAdapter,
+    MidtransSandboxAdapter,
+    PaymentCallback,
+    PaymentOutcome,
     PaymentProviderAdapter,
+    get_midtrans_adapter,
+    get_payment_adapter,
 )
 
 #: Billing cycle for V1 is monthly with 30 days (PRD Bagian 17).
@@ -154,7 +162,7 @@ async def checkout(
     """
     assert actor.company_id is not None
     timestamp = now or datetime.now(UTC)
-    payment_adapter = adapter or InternalSimulatorAdapter()
+    payment_adapter = adapter or get_payment_adapter()
 
     subscription = await _locked_subscription(session, company_id=actor.company_id)
     current_plan = await session.get(SubscriptionPlan, subscription.plan_id)
@@ -206,13 +214,87 @@ async def checkout(
     return CheckoutResult(invoice=invoice, checkout=checkout_session)
 
 
+async def _apply_payment_callback(
+    session: AsyncSession,
+    *,
+    invoice: Invoice,
+    callback: PaymentCallback,
+    dispatcher: NotificationDispatcher,
+    timestamp: datetime,
+) -> CallbackResult:
+    """Apply a normalized payment callback to a locked invoice."""
+    if (
+        invoice.external_reference is not None
+        and callback.external_reference != invoice.external_reference
+    ):
+        raise ConflictError(
+            "Referensi pembayaran tidak cocok dengan invoice.",
+            code=PAYMENT_REFERENCE_MISMATCH,
+            details={"invoice_id": str(invoice.id)},
+        )
+
+    if callback.outcome is PaymentOutcome.PENDING:
+        return CallbackResult(applied=False, invoice=invoice)
+
+    desired_status = "paid" if callback.succeeded else "failed"
+    if invoice.status != "pending":
+        if invoice.status == desired_status:
+            return CallbackResult(applied=False, invoice=invoice)
+        raise ConflictError(
+            "Invoice sudah diproses dengan hasil lain.",
+            code=INVOICE_NOT_PENDING,
+            details={"invoice_id": str(invoice.id), "status": invoice.status},
+        )
+
+    invoice.status = desired_status
+    invoice.updated_at = timestamp
+    plan = await session.get(SubscriptionPlan, invoice.plan_id)
+    if plan is None:
+        raise ConflictError(
+            "Paket pada invoice tidak ditemukan.",
+            code="SUBSCRIPTION_PLAN_NOT_CONFIGURED",
+        )
+
+    if not callback.succeeded:
+        invoice.paid_at = None
+        await session.flush()
+        await dispatcher.payment_failed(
+            company_id=invoice.company_id,
+            invoice_id=invoice.id,
+            plan_code=plan.code,
+        )
+        return CallbackResult(applied=True, invoice=invoice)
+
+    invoice.paid_at = timestamp
+    subscription = await _locked_subscription(session, company_id=invoice.company_id)
+    subscription.plan_id = plan.id
+    subscription.status = "active"
+    subscription.current_period_start = timestamp
+    subscription.current_period_end = timestamp + timedelta(days=BILLING_PERIOD_DAYS)
+    subscription.grace_period_ends_at = None
+    subscription.pending_downgrade_plan_id = None
+    subscription.updated_at = timestamp
+    await session.flush()
+
+    # An upgrade can lift Soft Lock; a still-over-quota company keeps it.
+    await EntitlementService(session).evaluate_soft_lock(
+        invoice.company_id, now=timestamp
+    )
+    await dispatcher.payment_succeeded(
+        company_id=invoice.company_id,
+        invoice_id=invoice.id,
+        plan_code=plan.code,
+    )
+    return CallbackResult(applied=True, invoice=invoice)
+
+
 async def simulate_callback(
     session: AsyncSession,
     *,
     actor: User,
     invoice_id: uuid.UUID,
     success: bool,
-    adapter: PaymentProviderAdapter | None = None,
+    adapter: InternalSimulatorAdapter | None = None,
     dispatcher: NotificationDispatcher | None = None,
     now: datetime | None = None,
 ) -> CallbackResult:
@@ -249,56 +331,105 @@ async def simulate_callback(
         )
 
     callback = await payment_adapter.simulate(invoice, success=success)
-    if (
-        invoice.external_reference is not None
-        and callback.external_reference != invoice.external_reference
-    ):
-        raise ConflictError(
-            "Referensi pembayaran tidak cocok dengan invoice.",
-            code=PAYMENT_REFERENCE_MISMATCH,
-            details={"invoice_id": str(invoice.id)},
-        )
-
-    invoice.status = desired_status
-    invoice.updated_at = timestamp
-    plan = await session.get(SubscriptionPlan, invoice.plan_id)
-    if plan is None:
-        raise ConflictError(
-            "Paket pada invoice tidak ditemukan.",
-            code="SUBSCRIPTION_PLAN_NOT_CONFIGURED",
-        )
-
-    if not success:
-        invoice.paid_at = None
-        await session.flush()
-        await notifier.payment_failed(
-            company_id=actor.company_id,
-            invoice_id=invoice.id,
-            plan_code=plan.code,
-        )
-        return CallbackResult(applied=True, invoice=invoice)
-
-    invoice.paid_at = timestamp
-    subscription = await _locked_subscription(session, company_id=actor.company_id)
-    subscription.plan_id = plan.id
-    subscription.status = "active"
-    subscription.current_period_start = timestamp
-    subscription.current_period_end = timestamp + timedelta(days=BILLING_PERIOD_DAYS)
-    subscription.grace_period_ends_at = None
-    subscription.pending_downgrade_plan_id = None
-    subscription.updated_at = timestamp
-    await session.flush()
-
-    # An upgrade can lift Soft Lock; a still-over-quota company keeps it.
-    await EntitlementService(session).evaluate_soft_lock(
-        actor.company_id, now=timestamp
+    return await _apply_payment_callback(
+        session,
+        invoice=invoice,
+        callback=callback,
+        dispatcher=notifier,
+        timestamp=timestamp,
     )
-    await notifier.payment_succeeded(
-        company_id=actor.company_id,
+
+
+async def handle_midtrans_webhook(
+    session: AsyncSession,
+    *,
+    payload: Mapping[str, Any],
+    adapter: MidtransSandboxAdapter | None = None,
+    dispatcher: NotificationDispatcher | None = None,
+    now: datetime | None = None,
+) -> CallbackResult:
+    """Verify and apply an incoming Midtrans Sandbox webhook idempotently."""
+    timestamp = now or datetime.now(UTC)
+    midtrans = adapter or get_midtrans_adapter()
+    notifier = dispatcher or CoreNotificationDispatcher(session)
+
+    callback = await midtrans.handle_callback(payload, verify_signature=True)
+
+    invoice = await session.scalar(
+        select(Invoice)
+        .where(Invoice.external_reference == callback.external_reference)
+        .with_for_update()
+    )
+    if invoice is None and callback.invoice_id is not None:
+        invoice = await session.scalar(
+            select(Invoice)
+            .where(Invoice.id == callback.invoice_id)
+            .with_for_update()
+        )
+    if invoice is None:
+        raise NotFoundError(
+            "Invoice untuk order Midtrans tidak ditemukan.",
+            code=INVOICE_NOT_FOUND,
+            details={"order_id": callback.external_reference},
+        )
+
+    return await _apply_payment_callback(
+        session,
+        invoice=invoice,
+        callback=callback,
+        dispatcher=notifier,
+        timestamp=timestamp,
+    )
+
+
+async def sync_invoice_payment(
+    session: AsyncSession,
+    *,
+    actor: User,
+    invoice_id: uuid.UUID,
+    adapter: MidtransSandboxAdapter | None = None,
+    dispatcher: NotificationDispatcher | None = None,
+    now: datetime | None = None,
+) -> CallbackResult:
+    """Poll Midtrans Core API status for a pending invoice (local dev without webhook tunnel)."""
+    assert actor.company_id is not None
+    timestamp = now or datetime.now(UTC)
+    notifier = dispatcher or CoreNotificationDispatcher(session)
+
+    invoice = await session.scalar(
+        select(Invoice)
+        .where(Invoice.id == invoice_id, Invoice.company_id == actor.company_id)
+        .with_for_update()
+    )
+    if invoice is None:
+        raise NotFoundError(
+            "Invoice tidak ditemukan.",
+            code=INVOICE_NOT_FOUND,
+            details={"invoice_id": str(invoice_id)},
+        )
+
+    if invoice.status != "pending" or invoice.provider != MIDTRANS_PROVIDER:
+        return CallbackResult(applied=False, invoice=invoice)
+    if not invoice.external_reference:
+        return CallbackResult(applied=False, invoice=invoice)
+
+    midtrans = adapter or get_midtrans_adapter()
+    raw_status = await midtrans.fetch_transaction_status(invoice.external_reference)
+    if str(raw_status.get("status_code") or "") == "404":
+        return CallbackResult(applied=False, invoice=invoice)
+
+    callback = await midtrans.handle_callback(
+        raw_status,
+        verify_signature=False,
         invoice_id=invoice.id,
-        plan_code=plan.code,
     )
-    return CallbackResult(applied=True, invoice=invoice)
+    return await _apply_payment_callback(
+        session,
+        invoice=invoice,
+        callback=callback,
+        dispatcher=notifier,
+        timestamp=timestamp,
+    )
 
 
 async def schedule_downgrade(
@@ -421,8 +552,10 @@ __all__ = [
     "cancel",
     "checkout",
     "current_subscription",
+    "handle_midtrans_webhook",
     "list_invoices",
     "list_plans",
     "schedule_downgrade",
     "simulate_callback",
+    "sync_invoice_payment",
 ]

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -95,6 +96,15 @@ class Settings(BaseSettings):
     smtp_from_email: str = Field(default="no-reply@asset-track.local")
     smtp_from_name: str = Field(default="AssetTrack")
     smtp_timeout: float = Field(default=10.0)
+
+    # --- Billing / Payment Gateway (Midtrans Sandbox) ----------------------
+    payment_provider: Literal["internal_simulator", "midtrans"] = Field(
+        default="internal_simulator"
+    )
+    midtrans_server_key: str | None = Field(default=None)
+    midtrans_client_key: str | None = Field(default=None)
+    midtrans_is_production: bool = Field(default=False)
+    midtrans_api_base_url: str | None = Field(default=None)
 
 
 @lru_cache

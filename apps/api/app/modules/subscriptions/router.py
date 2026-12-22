@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import get_bypass_rls_db
 from app.core.dependencies import CurrentUser, TenantSession, require_roles
 from app.core.pagination import PaginationParams, pagination_params
 from app.db.models import SubscriptionPlan, User, UserRole
@@ -17,10 +20,12 @@ from app.modules.subscriptions.schemas import (
     DowngradeRequest,
     InvoiceListResponse,
     InvoiceResponse,
+    MidtransWebhookResponse,
     PlanResponse,
     SimulateCallbackRequest,
     SimulateCallbackResponse,
     SubscriptionStateResponse,
+    SyncPaymentResponse,
 )
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
@@ -124,6 +129,51 @@ async def simulate_callback(
         session, company_id=actor.company_id
     )
     return SimulateCallbackResponse(
+        applied=result.applied,
+        invoice=InvoiceResponse.from_invoice(
+            result.invoice, plan_code=plan.code if plan is not None else ""
+        ),
+        subscription=_state(current),
+    )
+
+
+@router.post(
+    "/webhooks/midtrans",
+    response_model=MidtransWebhookResponse,
+    summary="Webhook publik Midtrans Sandbox terverifikasi signature SHA-512",
+)
+async def midtrans_webhook(
+    payload: dict[str, Any],
+    session: Annotated[AsyncSession, Depends(get_bypass_rls_db)],
+) -> MidtransWebhookResponse:
+    result = await service.handle_midtrans_webhook(session, payload=payload)
+    return MidtransWebhookResponse(
+        received=True,
+        applied=result.applied,
+        invoice_id=result.invoice.id,
+        status=result.invoice.status,
+    )
+
+
+@router.post(
+    "/invoices/{invoice_id}/sync-payment",
+    response_model=SyncPaymentResponse,
+    summary="Sinkronisasi status pembayaran Midtrans untuk invoice pending",
+)
+async def sync_payment(
+    invoice_id: UUID,
+    actor: ManageSubscription,
+    session: TenantSession,
+) -> SyncPaymentResponse:
+    result = await service.sync_invoice_payment(
+        session, actor=actor, invoice_id=invoice_id
+    )
+    plan = await session.get(SubscriptionPlan, result.invoice.plan_id)
+    assert actor.company_id is not None
+    current = await service.current_subscription(
+        session, company_id=actor.company_id
+    )
+    return SyncPaymentResponse(
         applied=result.applied,
         invoice=InvoiceResponse.from_invoice(
             result.invoice, plan_code=plan.code if plan is not None else ""

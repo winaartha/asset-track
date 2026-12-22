@@ -19,6 +19,7 @@ import {
   scheduleDowngrade,
   simulateCallback,
   startCheckout,
+  syncInvoicePayment,
 } from "@/lib/subscription-service";
 
 /** Invoice history page size (the API caps `limit` at 100). */
@@ -97,6 +98,22 @@ export function useSimulateCallback() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
       // Billing events also land in the inbox (module 03 dispatcher).
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+/** Sync a pending Midtrans invoice against Midtrans Core API and refresh state. */
+export function useSyncInvoicePayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (invoiceId: string) => syncInvoicePayment(invoiceId),
+    meta: {
+      toast: { success: false, error: "Status pembayaran Midtrans gagal diperiksa." },
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: subscriptionRootKey });
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
