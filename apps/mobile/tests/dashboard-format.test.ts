@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  RECENT_ACTIVITIES_PREVIEW_LIMIT,
   activityActionLabel,
   activityDateLabel,
   bucketCount,
@@ -13,6 +14,7 @@ import {
   officeBookValueModel,
   officeDistributionRows,
   officePendingBorrowingModel,
+  visibleRecentActivities,
   type CompanyOfficeBreakdownLike,
   type DashboardQuotaSummaryLike,
 } from "../src/lib/dashboard-format.ts";
@@ -217,4 +219,27 @@ test("activityActionLabel and activityDateLabel format activity log items", () =
   assert.equal(activityActionLabel(""), "Aktivitas");
   assert.equal(activityDateLabel("2026-06-15T08:30:00Z"), "15 Jun 2026");
   assert.equal(activityDateLabel(null), "—");
+});
+
+test("visibleRecentActivities shows 4 items by default and expands to all items", () => {
+  assert.equal(RECENT_ACTIVITIES_PREVIEW_LIMIT, 4);
+
+  const four = ["a1", "a2", "a3", "a4"];
+  assert.deepEqual(visibleRecentActivities(four, false), {
+    items: four,
+    hasMore: false,
+    remainingCount: 0,
+  });
+
+  const seven = ["a1", "a2", "a3", "a4", "a5", "a6", "a7"];
+  assert.deepEqual(visibleRecentActivities(seven, false), {
+    items: ["a1", "a2", "a3", "a4"],
+    hasMore: true,
+    remainingCount: 3,
+  });
+  assert.deepEqual(visibleRecentActivities(seven, true), {
+    items: seven,
+    hasMore: true,
+    remainingCount: 3,
+  });
 });

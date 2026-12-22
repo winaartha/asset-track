@@ -370,6 +370,29 @@ export function activityActionLabel(action: string): string {
     .join(" ");
 }
 
+/** Default number of activity items shown before expanding "Lihat selengkapnya". */
+export const RECENT_ACTIVITIES_PREVIEW_LIMIT = 4;
+
+/** Slice recent dashboard activities to the preview limit unless expanded. */
+export function visibleRecentActivities<T>(
+  activities: readonly T[],
+  expanded: boolean,
+  previewLimit: number = RECENT_ACTIVITIES_PREVIEW_LIMIT,
+): {
+  items: readonly T[];
+  hasMore: boolean;
+  remainingCount: number;
+} {
+  const limit = Math.max(1, Math.trunc(previewLimit));
+  const hasMore = activities.length > limit;
+  const remainingCount = hasMore ? activities.length - limit : 0;
+  return {
+    items: expanded || !hasMore ? activities : activities.slice(0, limit),
+    hasMore,
+    remainingCount,
+  };
+}
+
 /** Short date label for activity timestamps on the Office Dashboard. */
 export function activityDateLabel(iso: string | null | undefined): string {
   return formatDate(iso);

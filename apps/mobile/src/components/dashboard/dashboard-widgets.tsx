@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Badge } from "@/components/subscription/badge";
@@ -12,11 +14,20 @@ import {
   activityActionLabel,
   activityDateLabel,
   dashboardQuotaItems,
+  visibleRecentActivities,
   type OfficeDistributionRow,
   type PendingBorrowingBannerModel,
 } from "@/lib/dashboard-format";
 import { tierBadge } from "@/lib/subscription-format";
-import { minTouchTarget, radii, spacing, tabularNums, typography } from "@/theme/tokens";
+import {
+  fontFamilies,
+  fontSizes,
+  minTouchTarget,
+  radii,
+  spacing,
+  tabularNums,
+  typography,
+} from "@/theme/tokens";
 
 export type KpiCardItem = {
   key: string;
@@ -440,6 +451,9 @@ export function RecentActivitiesCard({
   onOpenAsset: (assetId: string) => void;
 }) {
   const { colors } = useTheme();
+  const [expanded, setExpanded] = useState(false);
+  const { items: visibleActivities, hasMore, remainingCount } =
+    visibleRecentActivities(activities, expanded);
 
   return (
     <View
@@ -458,7 +472,7 @@ export function RecentActivitiesCard({
         </Text>
       ) : (
         <View style={styles.activityList}>
-          {activities.slice(0, 6).map((item) => (
+          {visibleActivities.map((item) => (
             <Pressable
               key={item.id}
               onPress={() => onOpenAsset(item.asset_id)}
@@ -503,6 +517,41 @@ export function RecentActivitiesCard({
               ) : null}
             </Pressable>
           ))}
+
+          {hasMore ? (
+            <Pressable
+              onPress={() => setExpanded((current) => !current)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              accessibilityLabel={
+                expanded
+                  ? "Tampilkan lebih sedikit aktivitas terbaru"
+                  : `Lihat selengkapnya, ${remainingCount} aktivitas lainnya`
+              }
+              style={({ pressed }) => [
+                styles.activityToggle,
+                {
+                  borderTopColor: colors.border,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <Text
+                style={[styles.activityToggleLabel, { color: colors.primary }]}
+              >
+                {expanded
+                  ? "Tampilkan lebih sedikit"
+                  : `Lihat selengkapnya (${remainingCount} lainnya)`}
+              </Text>
+              <Ionicons
+                name={expanded ? "chevron-up-outline" : "chevron-down-outline"}
+                size={16}
+                color={colors.primary}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+            </Pressable>
+          ) : null}
         </View>
       )}
     </View>
@@ -623,5 +672,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
+  },
+  activityToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    borderTopWidth: 1,
+    paddingTop: spacing.sm,
+    minHeight: minTouchTarget,
+  },
+  activityToggleLabel: {
+    fontSize: fontSizes.bodySm,
+    lineHeight: 20,
+    fontWeight: "600",
+    fontFamily: fontFamilies.bodySemi,
   },
 });

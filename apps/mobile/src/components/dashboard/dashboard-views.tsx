@@ -340,6 +340,7 @@ export function OfficeDashboardView({ query }: { query: OfficeDashboardQuery }) 
       />
 
       <RecentActivitiesCard
+        key={data.office_id}
         activities={data.recent_activities}
         onOpenAsset={(assetId) =>
           router.push({
