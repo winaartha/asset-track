@@ -1,31 +1,192 @@
 /**
- * Presentation helpers for notifications (module 03, task 3.1).
+ * Presentation helpers for notifications (module 03, task 3.1 / issue #190).
  *
- * Pure functions with no React Native imports so they stay unit-testable in
- * Node and screens can share one source of truth for labels, badges, and
- * relative timestamps.
+ * Pure functions with no React Native runtime imports so they stay
+ * unit-testable in Node and screens share one source of truth for Ionicons
+ * glyphs, semantic tones, labels, badges, and relative timestamps.
  */
 
+import type { IconName } from "../components/ui/icon-name.ts";
+
+export type NotificationTone =
+  | "primary"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "neutral";
+
 export type NotificationTypeMeta = {
-  icon: string;
+  icon: IconName;
   label: string;
+  tone: NotificationTone;
+};
+
+const DEFAULT_META: NotificationTypeMeta = {
+  icon: "notifications-outline",
+  label: "Notifikasi",
+  tone: "neutral",
 };
 
 const TYPE_META: Record<string, NotificationTypeMeta> = {
-  borrowing_request: { icon: "↔", label: "Peminjaman" },
-  asset: { icon: "📦", label: "Aset" },
-  asset_lost: { icon: "⚠", label: "Aset Hilang" },
-  asset_damaged: { icon: "🛠", label: "Aset Rusak" },
-  subscription: { icon: "💳", label: "Langganan" },
-  billing: { icon: "🧾", label: "Tagihan" },
-  maintenance: { icon: "🔧", label: "Pemeliharaan" },
-  invitation: { icon: "✉", label: "Undangan" },
+  // Borrowings
+  borrowing_request: {
+    icon: "swap-horizontal-outline",
+    label: "Peminjaman",
+    tone: "primary",
+  },
+  borrowing_requested: {
+    icon: "swap-horizontal-outline",
+    label: "Peminjaman",
+    tone: "primary",
+  },
+  borrowing_approved: {
+    icon: "checkmark-circle-outline",
+    label: "Peminjaman Disetujui",
+    tone: "success",
+  },
+  borrowing_rejected: {
+    icon: "close-circle-outline",
+    label: "Peminjaman Ditolak",
+    tone: "danger",
+  },
+  borrowing_conflict_rejected: {
+    icon: "close-circle-outline",
+    label: "Konflik Peminjaman",
+    tone: "danger",
+  },
+  borrowing_cancelled: {
+    icon: "ban-outline",
+    label: "Peminjaman Dibatalkan",
+    tone: "neutral",
+  },
+  borrowing_ready_for_handover: {
+    icon: "cube-outline",
+    label: "Siap Diserahterimakan",
+    tone: "info",
+  },
+  borrowing_received: {
+    icon: "checkmark-done-outline",
+    label: "Aset Diterima",
+    tone: "success",
+  },
+  borrowing_extension_requested: {
+    icon: "calendar-outline",
+    label: "Perpanjangan",
+    tone: "info",
+  },
+  borrowing_extension_approved: {
+    icon: "checkmark-circle-outline",
+    label: "Perpanjangan Disetujui",
+    tone: "success",
+  },
+  borrowing_extension_rejected: {
+    icon: "close-circle-outline",
+    label: "Perpanjangan Ditolak",
+    tone: "danger",
+  },
+  borrowing_return_requested: {
+    icon: "return-up-back-outline",
+    label: "Pengembalian",
+    tone: "info",
+  },
+  borrowing_returned: {
+    icon: "checkmark-done-circle-outline",
+    label: "Aset Dikembalikan",
+    tone: "success",
+  },
+  borrowing_due_tomorrow: {
+    icon: "time-outline",
+    label: "Jatuh Tempo Besok",
+    tone: "warning",
+  },
+  borrowing_due_today: {
+    icon: "alarm-outline",
+    label: "Jatuh Tempo Hari Ini",
+    tone: "warning",
+  },
+  borrowing_overdue: {
+    icon: "alert-circle-outline",
+    label: "Terlambat",
+    tone: "danger",
+  },
+  borrowing_expired: {
+    icon: "hourglass-outline",
+    label: "Peminjaman Kedaluwarsa",
+    tone: "warning",
+  },
+  borrowing_asset_lost: {
+    icon: "warning-outline",
+    label: "Aset Hilang",
+    tone: "danger",
+  },
+
+  // Assets & Maintenance
+  asset: {
+    icon: "cube-outline",
+    label: "Aset",
+    tone: "primary",
+  },
+  asset_lost: {
+    icon: "warning-outline",
+    label: "Aset Hilang",
+    tone: "danger",
+  },
+  asset_damaged: {
+    icon: "construct-outline",
+    label: "Aset Rusak",
+    tone: "warning",
+  },
+  maintenance: {
+    icon: "build-outline",
+    label: "Pemeliharaan",
+    tone: "warning",
+  },
+
+  // Subscriptions & Billing
+  subscription: {
+    icon: "card-outline",
+    label: "Langganan",
+    tone: "primary",
+  },
+  billing: {
+    icon: "receipt-outline",
+    label: "Tagihan",
+    tone: "info",
+  },
+  payment_succeeded: {
+    icon: "checkmark-circle-outline",
+    label: "Pembayaran Berhasil",
+    tone: "success",
+  },
+  payment_failed: {
+    icon: "card-outline",
+    label: "Pembayaran Gagal",
+    tone: "danger",
+  },
+  subscription_past_due: {
+    icon: "alert-circle-outline",
+    label: "Langganan Jatuh Tempo",
+    tone: "warning",
+  },
+  subscription_downgraded: {
+    icon: "arrow-down-circle-outline",
+    label: "Paket Diturunkan",
+    tone: "warning",
+  },
+
+  // Invitations
+  invitation: {
+    icon: "mail-outline",
+    label: "Undangan",
+    tone: "info",
+  },
 };
 
-/** Label/icon for a notification `type`, with a safe generic fallback. */
+/** Icon, semantic tone, and label for a notification `type`, with a safe generic fallback. */
 export function notificationTypeMeta(type: string | null | undefined): NotificationTypeMeta {
-  if (!type) return { icon: "🔔", label: "Notifikasi" };
-  return TYPE_META[type] ?? { icon: "🔔", label: "Notifikasi" };
+  if (!type) return DEFAULT_META;
+  return TYPE_META[type] ?? DEFAULT_META;
 }
 
 /** Unread badge text; caps large counters so the pill never grows unbounded. */

@@ -7,21 +7,81 @@ import {
   notificationTypeMeta,
 } from "../src/lib/notification-display.ts";
 
-test("notificationTypeMeta maps known types and falls back safely", () => {
+test("notificationTypeMeta maps core types to Ionicons and semantic tones", () => {
   assert.deepEqual(notificationTypeMeta("borrowing_request"), {
-    icon: "↔",
+    icon: "swap-horizontal-outline",
     label: "Peminjaman",
+    tone: "primary",
   });
-  assert.deepEqual(notificationTypeMeta("asset"), { icon: "📦", label: "Aset" });
+  assert.deepEqual(notificationTypeMeta("asset"), {
+    icon: "cube-outline",
+    label: "Aset",
+    tone: "primary",
+  });
   assert.deepEqual(notificationTypeMeta("subscription"), {
-    icon: "💳",
+    icon: "card-outline",
     label: "Langganan",
+    tone: "primary",
   });
   assert.deepEqual(notificationTypeMeta("unknown_type"), {
-    icon: "🔔",
+    icon: "notifications-outline",
     label: "Notifikasi",
+    tone: "neutral",
   });
-  assert.deepEqual(notificationTypeMeta(null), { icon: "🔔", label: "Notifikasi" });
+  assert.deepEqual(notificationTypeMeta(null), {
+    icon: "notifications-outline",
+    label: "Notifikasi",
+    tone: "neutral",
+  });
+});
+
+test("notificationTypeMeta covers all backend borrowing, asset, and subscription events", () => {
+  const backendEvents = [
+    "borrowing_request",
+    "borrowing_requested",
+    "borrowing_approved",
+    "borrowing_rejected",
+    "borrowing_conflict_rejected",
+    "borrowing_cancelled",
+    "borrowing_ready_for_handover",
+    "borrowing_received",
+    "borrowing_extension_requested",
+    "borrowing_extension_approved",
+    "borrowing_extension_rejected",
+    "borrowing_return_requested",
+    "borrowing_returned",
+    "borrowing_due_tomorrow",
+    "borrowing_due_today",
+    "borrowing_overdue",
+    "borrowing_expired",
+    "borrowing_asset_lost",
+    "asset",
+    "asset_lost",
+    "asset_damaged",
+    "maintenance",
+    "subscription",
+    "billing",
+    "payment_succeeded",
+    "payment_failed",
+    "subscription_past_due",
+    "subscription_downgraded",
+    "invitation",
+  ];
+
+  for (const eventType of backendEvents) {
+    const meta = notificationTypeMeta(eventType);
+    assert.notEqual(
+      meta.label,
+      "Notifikasi",
+      `${eventType} should not fall back to generic label`,
+    );
+    assert.notEqual(
+      meta.icon,
+      "notifications-outline",
+      `${eventType} should not fall back to generic icon`,
+    );
+    assert.match(meta.icon, /^[a-z0-9-]+$/);
+  }
 });
 
 test("formatUnreadBadge caps counters and hides invalid values", () => {

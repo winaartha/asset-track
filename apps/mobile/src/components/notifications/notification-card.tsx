@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
@@ -5,6 +6,7 @@ import type { NotificationResponse } from "@/lib/api";
 import {
   formatNotificationTime,
   notificationTypeMeta,
+  type NotificationTone,
 } from "@/lib/notification-display";
 import {
   fontFamilies,
@@ -13,6 +15,7 @@ import {
   radii,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/theme/tokens";
 
 type Props = {
@@ -22,6 +25,39 @@ type Props = {
   markingRead?: boolean;
 };
 
+const LIGHT_WARNING_ICON_INK = "#B45309";
+
+function resolveToneColors(
+  tone: NotificationTone,
+  colors: ThemeColors,
+  isDark: boolean,
+  unread: boolean,
+): { background: string; foreground: string } {
+  switch (tone) {
+    case "primary":
+      return {
+        background: unread ? colors.surface : colors.primarySoft,
+        foreground: colors.primary,
+      };
+    case "success":
+      return { background: colors.successBg, foreground: colors.success };
+    case "warning":
+      return {
+        background: colors.warningBg,
+        foreground: isDark ? colors.warning : LIGHT_WARNING_ICON_INK,
+      };
+    case "danger":
+      return { background: colors.dangerBg, foreground: colors.danger };
+    case "info":
+      return { background: colors.infoBg, foreground: colors.info };
+    case "neutral":
+      return {
+        background: unread ? colors.surface : colors.neutralBg,
+        foreground: colors.neutral,
+      };
+  }
+}
+
 /** Inbox row. Unread rows get a tinted surface plus a dot, so state is not color alone. */
 export function NotificationCard({
   notification,
@@ -29,9 +65,10 @@ export function NotificationCard({
   onMarkRead,
   markingRead = false,
 }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const meta = notificationTypeMeta(notification.type);
   const unread = !notification.is_read;
+  const toneColors = resolveToneColors(meta.tone, colors, isDark, unread);
 
   return (
     <Pressable
@@ -49,12 +86,17 @@ export function NotificationCard({
       ]}
     >
       <View
-        style={[
-          styles.icon,
-          { backgroundColor: unread ? colors.surface : colors.surfaceAlt },
-        ]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.icon, { backgroundColor: toneColors.background }]}
       >
-        <Text style={styles.iconGlyph}>{meta.icon}</Text>
+        <Ionicons
+          name={meta.icon}
+          size={20}
+          color={toneColors.foreground}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
       </View>
 
       <View style={styles.copy}>
@@ -125,10 +167,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radii.sm,
-  },
-  iconGlyph: {
-    fontSize: fontSizes.h2,
-    lineHeight: 22,
   },
   copy: {
     flex: 1,
