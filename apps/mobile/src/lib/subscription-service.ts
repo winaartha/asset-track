@@ -17,6 +17,7 @@ import type {
   SimulateCallbackRequest,
   SimulateCallbackResponse,
   SubscriptionStateResponse,
+  SyncPaymentResponse,
 } from "./api";
 
 export function getSubscriptionState(): Promise<SubscriptionStateResponse> {
@@ -35,6 +36,10 @@ export function simulateCallback(
   body: SimulateCallbackRequest,
 ): Promise<SimulateCallbackResponse> {
   return api.subscriptions.simulateCallback(body);
+}
+
+export function syncInvoicePayment(invoiceId: string): Promise<SyncPaymentResponse> {
+  return api.subscriptions.syncPayment(invoiceId);
 }
 
 export function scheduleDowngrade(body: DowngradeRequest): Promise<SubscriptionStateResponse> {

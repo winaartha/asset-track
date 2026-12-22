@@ -161,7 +161,7 @@ class InvoiceResponse(BaseModel):
 
 
 class CheckoutSessionResponse(BaseModel):
-    """Provider checkout handle returned by the simulator."""
+    """Provider checkout handle returned by the payment adapter."""
 
     provider: str
     external_reference: str
@@ -169,6 +169,7 @@ class CheckoutSessionResponse(BaseModel):
     amount: Decimal
     currency: str
     status: str
+    snap_token: str | None = None
 
     @classmethod
     def from_session(cls, session: CheckoutSession) -> CheckoutSessionResponse:
@@ -179,6 +180,7 @@ class CheckoutSessionResponse(BaseModel):
             amount=session.amount,
             currency=session.currency,
             status=session.status,
+            snap_token=session.snap_token,
         )
 
 
@@ -202,6 +204,23 @@ class SimulateCallbackResponse(BaseModel):
     subscription: SubscriptionStateResponse
 
 
+class SyncPaymentResponse(BaseModel):
+    """Result of syncing a pending Midtrans invoice against Core API."""
+
+    applied: bool
+    invoice: InvoiceResponse
+    subscription: SubscriptionStateResponse
+
+
+class MidtransWebhookResponse(BaseModel):
+    """Acknowledgement returned to Midtrans Sandbox webhook deliveries."""
+
+    received: bool = True
+    applied: bool
+    invoice_id: UUID
+    status: str
+
+
 class DowngradeRequest(BaseModel):
     plan_code: PlanCode
 
@@ -217,6 +236,7 @@ __all__ = [
     "DowngradeRequest",
     "InvoiceListResponse",
     "InvoiceResponse",
+    "MidtransWebhookResponse",
     "PlanCode",
     "PlanResponse",
     "PlanSummary",
@@ -224,4 +244,5 @@ __all__ = [
     "SimulateCallbackRequest",
     "SimulateCallbackResponse",
     "SubscriptionStateResponse",
+    "SyncPaymentResponse",
 ]

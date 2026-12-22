@@ -189,8 +189,10 @@ export type QuotaUsageResponse = components["schemas"]["QuotaUsageResponse"];
 export type SubscriptionStateResponse = components["schemas"]["SubscriptionStateResponse"];
 export type CheckoutRequest = components["schemas"]["CheckoutRequest"];
 export type CheckoutResponse = components["schemas"]["CheckoutResponse"];
+export type CheckoutSessionResponse = components["schemas"]["CheckoutSessionResponse"];
 export type SimulateCallbackRequest = components["schemas"]["SimulateCallbackRequest"];
 export type SimulateCallbackResponse = components["schemas"]["SimulateCallbackResponse"];
+export type SyncPaymentResponse = components["schemas"]["SyncPaymentResponse"];
 export type DowngradeRequest = components["schemas"]["DowngradeRequest"];
 export type InvoiceResponse = components["schemas"]["InvoiceResponse"];
 export type InvoiceListResponse = components["schemas"]["InvoiceListResponse"];
@@ -472,6 +474,11 @@ export type ApiClient = {
       body: SimulateCallbackRequest,
       options?: ApiRequestOptions,
     ): Promise<SimulateCallbackResponse>;
+    /** `POST /api/v1/subscriptions/invoices/{invoice_id}/sync-payment` — sync Midtrans transaction status. */
+    syncPayment(
+      invoiceId: string,
+      options?: ApiRequestOptions,
+    ): Promise<SyncPaymentResponse>;
     /** `POST /api/v1/subscriptions/downgrade` — schedule end-of-period downgrade. */
     downgrade(
       body: DowngradeRequest,
@@ -781,6 +788,12 @@ export function createApiClient(http: ApiTransport): ApiClient {
         http.post<SimulateCallbackResponse>(
           API_ROUTES.subscriptions.simulateCallback,
           body,
+          options,
+        ),
+      syncPayment: (invoiceId, options) =>
+        http.post<SyncPaymentResponse>(
+          `${API_ROUTES.subscriptions.invoices}/${encodeURIComponent(invoiceId)}/sync-payment`,
+          undefined,
           options,
         ),
       downgrade: (body, options) =>

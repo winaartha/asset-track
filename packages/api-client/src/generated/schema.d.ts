@@ -440,6 +440,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/webhooks/midtrans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Webhook publik Midtrans Sandbox terverifikasi signature SHA-512 */
+        post: operations["midtrans_webhook_api_v1_subscriptions_webhooks_midtrans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/invoices/{invoice_id}/sync-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sinkronisasi status pembayaran Midtrans untuk invoice pending */
+        post: operations["sync_payment_api_v1_subscriptions_invoices__invoice_id__sync_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/downgrade": {
         parameters: {
             query?: never;
@@ -1494,7 +1528,10 @@ export interface components {
         };
         /** Body_upload_asset_photo_api_v1_assets__asset_id__photos_post */
         Body_upload_asset_photo_api_v1_assets__asset_id__photos_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
@@ -1915,7 +1952,7 @@ export interface components {
         };
         /**
          * CheckoutSessionResponse
-         * @description Provider checkout handle returned by the simulator.
+         * @description Provider checkout handle returned by the payment adapter.
          */
         CheckoutSessionResponse: {
             /** Provider */
@@ -1930,6 +1967,8 @@ export interface components {
             currency: string;
             /** Status */
             status: string;
+            /** Snap Token */
+            snap_token?: string | null;
         };
         /**
          * CompanyDashboardResponse
@@ -2355,6 +2394,26 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * MidtransWebhookResponse
+         * @description Acknowledgement returned to Midtrans Sandbox webhook deliveries.
+         */
+        MidtransWebhookResponse: {
+            /**
+             * Received
+             * @default true
+             */
+            received: boolean;
+            /** Applied */
+            applied: boolean;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Status */
+            status: string;
         };
         /**
          * NotificationResponse
@@ -2961,6 +3020,16 @@ export interface components {
             soft_locked?: boolean | null;
             /** Extend Days */
             extend_days?: number | null;
+        };
+        /**
+         * SyncPaymentResponse
+         * @description Result of syncing a pending Midtrans invoice against Core API.
+         */
+        SyncPaymentResponse: {
+            /** Applied */
+            applied: boolean;
+            invoice: components["schemas"]["InvoiceResponse"];
+            subscription: components["schemas"]["SubscriptionStateResponse"];
         };
         /**
          * TokenPair
@@ -4041,6 +4110,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulateCallbackResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    midtrans_webhook_api_v1_subscriptions_webhooks_midtrans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MidtransWebhookResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_payment_api_v1_subscriptions_invoices__invoice_id__sync_payment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncPaymentResponse"];
                 };
             };
             /** @description Validation Error */

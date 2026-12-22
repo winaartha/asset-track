@@ -13,6 +13,7 @@ import {
   quotaLabel,
   quotaPercent,
   quotaTone,
+  resolveCheckoutFlow,
   statusBadge,
   tierBadge,
   type PlanLike,
@@ -170,4 +171,11 @@ test("period summary prioritises soft lock, grace period, and scheduled changes"
     periodSummary(state({ current_period_end: null }), "Free"),
     /Belum ada periode/,
   );
+});
+
+test("resolveCheckoutFlow routes midtrans to snap flow and defaults to internal simulator", () => {
+  assert.equal(resolveCheckoutFlow("midtrans"), "midtrans");
+  assert.equal(resolveCheckoutFlow("internal_simulator"), "internal_simulator");
+  assert.equal(resolveCheckoutFlow(null), "internal_simulator");
+  assert.equal(resolveCheckoutFlow(undefined), "internal_simulator");
 });

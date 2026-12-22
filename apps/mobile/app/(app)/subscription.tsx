@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CheckoutSimulatorModal } from "@/components/subscription/checkout-simulator-modal";
+import { MidtransCheckoutModal } from "@/components/subscription/midtrans-checkout-modal";
 import { Badge } from "@/components/subscription/badge";
 import { QuotaMeter } from "@/components/subscription/quota-meter";
 import {
@@ -21,8 +23,9 @@ import {
   useSimulateCallback,
   useSubscriptionPlans,
   useSubscriptionState,
+  useSyncInvoicePayment,
 } from "@/hooks/use-subscription";
-import type { InvoiceResponse, PlanResponse } from "@/lib/api";
+import type { CheckoutSessionResponse, InvoiceResponse, PlanResponse } from "@/lib/api";
 import { getErrorMessage } from "@/lib/error-message";
 import { canManageSubscription } from "@/lib/menu-access";
 import type { Role } from "@/lib/session";
@@ -34,6 +37,7 @@ import {
   periodSummary,
   planFeatures,
   planRelationship,
+  resolveCheckoutFlow,
   statusBadge,
   tierBadge,
 } from "@/lib/subscription-format";
@@ -74,12 +78,19 @@ function SubscriptionManagement({
   const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [simulatorInvoice, setSimulatorInvoice] = useState<InvoiceResponse | null>(null);
   const [simulatorPlanName, setSimulatorPlanName] = useState("");
+  const [midtransSession, setMidtransSession] = useState<{
+    invoice: InvoiceResponse;
+    checkout: CheckoutSessionResponse;
+    planName: string;
+  } | null>(null);
+  const [openingMidtrans, setOpeningMidtrans] = useState(false);
 
   const stateQuery = useSubscriptionState(companyId, hasCompanyScope);
   const plansQuery = useSubscriptionPlans(hasCompanyScope);
 
   const checkoutMutation = useCheckout();
   const simulateMutation = useSimulateCallback();
+  const syncPaymentMutation = useSyncInvoicePayment();
   const downgradeMutation = useScheduleDowngrade();
   const cancelMutation = useCancelSubscription();
 
@@ -91,12 +102,62 @@ function SubscriptionManagement({
       { plan_code: plan.code as "free" | "pro" | "enterprise" },
       {
         onSuccess: (result) => {
+          if (resolveCheckoutFlow(result.checkout.provider) === "midtrans") {
+            setMidtransSession({
+              invoice: result.invoice,
+              checkout: result.checkout,
+              planName: plan.name,
+            });
+            return;
+          }
           setSimulatorInvoice(result.invoice);
           setSimulatorPlanName(plan.name);
           setSimulatorOpen(true);
         },
       },
     );
+  };
+
+  const handleSyncMidtrans = () => {
+    if (!midtransSession || syncPaymentMutation.isPending) return;
+    const activePlanName = midtransSession.planName;
+    syncPaymentMutation.mutate(midtransSession.invoice.id, {
+      onSuccess: (result) => {
+        if (result.invoice.status === "paid") {
+          setMidtransSession(null);
+          toast.success(`Pembayaran paket ${activePlanName} berhasil. Paket baru kini aktif.`);
+          return;
+        }
+        if (result.invoice.status === "failed") {
+          setMidtransSession(null);
+          toast.info("Pembayaran gagal atau kedaluwarsa. Paket aktif tidak berubah.");
+          return;
+        }
+        setMidtransSession((prev) =>
+          prev ? { ...prev, invoice: result.invoice } : null,
+        );
+        toast.info("Pembayaran masih menunggu konfirmasi di Midtrans.");
+      },
+    });
+  };
+
+  const handleOpenMidtransCheckout = async () => {
+    if (!midtransSession?.checkout.checkout_url || openingMidtrans) return;
+    setOpeningMidtrans(true);
+    try {
+      await WebBrowser.openBrowserAsync(midtransSession.checkout.checkout_url);
+    } catch {
+      toast.error("Halaman pembayaran Midtrans gagal dibuka.");
+      return;
+    } finally {
+      setOpeningMidtrans(false);
+    }
+    handleSyncMidtrans();
+  };
+
+  const closeMidtransModal = () => {
+    if (openingMidtrans || syncPaymentMutation.isPending) return;
+    setMidtransSession(null);
   };
 
   const handleSimulate = (outcome: "success" | "failed") => {
@@ -380,6 +441,18 @@ function SubscriptionManagement({
           onClose={closeSimulator}
         />
 
+        <MidtransCheckoutModal
+          visible={midtransSession !== null}
+          invoice={midtransSession?.invoice ?? null}
+          checkout={midtransSession?.checkout ?? null}
+          planName={midtransSession?.planName ?? ""}
+          openingBrowser={openingMidtrans}
+          syncing={syncPaymentMutation.isPending}
+          onOpenCheckout={() => void handleOpenMidtransCheckout()}
+          onSyncStatus={handleSyncMidtrans}
+          onClose={closeMidtransModal}
+        />
+
         <ConfirmDialog
           visible={confirm !== null}
           title={confirmProps?.title ?? ""}
@@ -491,7 +564,7 @@ function PlanComparisonCard({
           loading={primary && busy}
           accessibilityHint={
             canManage
-              ? "Membuat invoice lalu membuka checkout simulator"
+              ? "Membuat invoice lalu membuka halaman pembayaran"
               : "Hanya Company Owner yang dapat melakukan upgrade"
           }
         />
